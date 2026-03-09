@@ -1,0 +1,19 @@
+import { PublicUser, User } from '../entities/User';
+
+export type CreateUserDTO = {
+  email: string;
+  username: string;
+  passwordHash: string;
+  avatarUrl?: string | null;
+};
+
+export interface IUserRepository {
+  findById(id: string): Promise<User | null>;
+  findByEmail(email: string): Promise<User | null>;
+  findByUsername(username: string): Promise<User | null>;
+  findPublicByIds(ids: string[]): Promise<PublicUser[]>;
+  create(dto: CreateUserDTO): Promise<User>;
+  markEmailVerified(userId: string): Promise<void>;
+  updatePassword(userId: string, passwordHash: string): Promise<void>;
+  softDelete(userId: string, deletedBy: string): Promise<void>;
+}

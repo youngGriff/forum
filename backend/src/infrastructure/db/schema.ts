@@ -1,0 +1,284 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
+import { desc } from 'drizzle-orm';
+
+export const roleEnum = pgEnum('role', ['admin', 'moderator', 'member']);
+export const reportStatusEnum = pgEnum('report_status', ['open', 'resolved', 'dismissed']);
+export const reactionTypeEnum = pgEnum('reaction_type', [
+  'like',
+  'heart',
+  'fire',
+  'thinking',
+  'laugh',
+]);
+
+export const users = pgTable('users', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  email: varchar('email', { length: 255 }).notNull().unique(),
+  username: varchar('username', { length: 50 }).notNull().unique(),
+  passwordHash: varchar('password_hash', { length: 60 }).notNull(),
+  avatarUrl: text('avatar_url'),
+  emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  deletedBy: uuid('deleted_by').references(() => users.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const categories = pgTable('categories', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: varchar('name', { length: 100 }).notNull(),
+  slug: varchar('slug', { length: 100 }).notNull().unique(),
+  description: text('description').notNull(),
+  displayOrder: integer('display_order').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const userRoles = pgTable(
+  'user_roles',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    categoryId: uuid('category_id').references(() => categories.id),
+    role: roleEnum('role').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userCategoryUnique: uniqueIndex('user_roles_user_category_unique').on(
+      table.userId,
+      table.categoryId,
+    ),
+    oneAdminPerUser: uniqueIndex('user_roles_one_admin_per_user')
+      .on(table.userId)
+      .where(sql`category_id IS NULL`),
+    userIdIdx: index('user_roles_user_id_idx').on(table.userId),
+    moderatorCategoryRequired: check(
+      'user_roles_moderator_category_required',
+      sql`role <> 'moderator' OR category_id IS NOT NULL`,
+    ),
+  }),
+);
+
+export const threads = pgTable(
+  'threads',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    title: varchar('title', { length: 255 }).notNull(),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => categories.id),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id),
+    isPinned: boolean('is_pinned').notNull().default(false),
+    isLocked: boolean('is_locked').notNull().default(false),
+    viewCount: integer('view_count').notNull().default(0),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedBy: uuid('deleted_by').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    categoryIdx: index('threads_category_id_idx').on(table.categoryId),
+    authorIdx: index('threads_author_id_idx').on(table.authorId),
+  }),
+);
+
+export const posts = pgTable(
+  'posts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    content: text('content').notNull(),
+    threadId: uuid('thread_id')
+      .notNull()
+      .references(() => threads.id),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id),
+    quoteIds: uuid('quote_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedBy: uuid('deleted_by').references(() => users.id),
+    deleteReason: text('delete_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    threadIdx: index('posts_thread_id_idx').on(table.threadId),
+    authorIdx: index('posts_author_id_idx').on(table.authorId),
+  }),
+);
+
+export const threadSubscriptions = pgTable(
+  'thread_subscriptions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    threadId: uuid('thread_id')
+      .notNull()
+      .references(() => threads.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userThreadUnique: uniqueIndex('thread_subscriptions_user_thread_unique').on(
+      table.userId,
+      table.threadId,
+    ),
+    userThreadIdx: index('thread_subscriptions_user_thread_idx').on(table.userId, table.threadId),
+  }),
+);
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    type: varchar('type', { length: 50 }).notNull(),
+    payload: jsonb('payload').notNull(),
+    isRead: boolean('is_read').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userReadIdx: index('notifications_user_is_read_idx').on(table.userId, table.isRead),
+    userCreatedIdx: index('notifications_user_created_idx').on(table.userId, desc(table.createdAt)),
+  }),
+);
+
+export const bans = pgTable(
+  'bans',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    bannedBy: uuid('banned_by')
+      .notNull()
+      .references(() => users.id),
+    reason: text('reason').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    revokedBy: uuid('revoked_by').references(() => users.id),
+  },
+  (table) => ({
+    userIdx: index('bans_user_id_idx').on(table.userId),
+    userRevokedIdx: index('bans_user_revoked_idx').on(table.userId, table.revokedAt),
+  }),
+);
+
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    reporterId: uuid('reporter_id')
+      .notNull()
+      .references(() => users.id),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => posts.id),
+    reason: text('reason').notNull(),
+    status: reportStatusEnum('status').notNull().default('open'),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolveNote: text('resolve_note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    statusIdx: index('reports_status_idx').on(table.status),
+    postIdx: index('reports_post_id_idx').on(table.postId),
+    reporterIdx: index('reports_reporter_id_idx').on(table.reporterId),
+  }),
+);
+
+export const postReactions = pgTable(
+  'post_reactions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => posts.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    type: reactionTypeEnum('type').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    postUserUnique: uniqueIndex('post_reactions_post_user_unique').on(table.postId, table.userId),
+    postUserIdx: index('post_reactions_post_user_idx').on(table.postId, table.userId),
+  }),
+);
+
+export const refreshTokens = pgTable(
+  'refresh_tokens',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    tokenHash: varchar('token_hash', { length: 255 }).notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    tokenHashIdx: index('refresh_tokens_token_hash_idx').on(table.tokenHash),
+    userIdIdx: index('refresh_tokens_user_id_idx').on(table.userId),
+  }),
+);
+
+export const emailVerificationTokens = pgTable(
+  'email_verification_tokens',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    tokenHash: varchar('token_hash', { length: 255 }).notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    tokenHashIdx: index('email_verification_tokens_token_hash_idx').on(table.tokenHash),
+    userIdIdx: index('email_verification_tokens_user_id_idx').on(table.userId),
+  }),
+);
+
+export const passwordResetTokens = pgTable(
+  'password_reset_tokens',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    tokenHash: varchar('token_hash', { length: 255 }).notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    tokenHashIdx: index('password_reset_tokens_token_hash_idx').on(table.tokenHash),
+    userIdIdx: index('password_reset_tokens_user_id_idx').on(table.userId),
+  }),
+);

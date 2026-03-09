@@ -1,0 +1,94 @@
+export type PublicUser = {
+  id: string;
+  username: string;
+  avatarUrl: string | null;
+};
+
+export type ActiveBan = {
+  reason: string;
+  expiresAt: string | null;
+};
+
+export type AuthResponse = {
+  data: {
+    user: PublicUser;
+    activeBan: ActiveBan | null;
+    csrfToken?: string;
+  };
+};
+
+export type RegisterResponse = {
+  data: {
+    emailSent: boolean;
+  };
+};
+
+export type MessageResponse = {
+  data: {
+    sent: boolean;
+    message: string;
+  };
+};
+
+export type VerifyEmailResponse = {
+  data: {
+    verified: boolean;
+  };
+};
+
+export type ResetPasswordResponse = {
+  data: {
+    reset: boolean;
+  };
+};
+
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  displayOrder: number;
+  createdAt: string;
+};
+
+export type ThreadSummary = {
+  id: string;
+  title: string;
+  categoryId: string;
+  authorId: string;
+  isPinned: boolean;
+  isLocked: boolean;
+  viewCount: number;
+  deletedAt: string | null;
+  deletedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  author: PublicUser;
+};
+
+export type PostItem = {
+  id: string;
+  content: string;
+  threadId: string;
+  authorId: string;
+  quoteIds: string[];
+  deletedAt: string | null;
+  deletedBy: string | null;
+  deleteReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  author: PublicUser;
+};
+
+export type PaginatedResponse<T, TMeta = { total: number; page: number; limit: number }> = {
+  data: T;
+  meta: TMeta;
+};
+
+export type ThreadPageResponse = PaginatedResponse<
+  {
+    thread: ThreadSummary;
+    category: Category;
+    posts: PostItem[];
+  }
+>;

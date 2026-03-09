@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1772481206509,
+      "tag": "0000_opposite_kylun",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1772647201123,
+      "tag": "0001_email_verification_and_password_reset",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+import { Notification } from '../entities/Notification';
+import { Pagination } from '../types/Pagination';
+
+export type CreateNotificationDTO = {
+  userId: string;
+  type: string;
+  payload: Record<string, unknown>;
+};
+
+export interface INotificationRepository {
+  create(dto: CreateNotificationDTO): Promise<Notification>;
+  createMany(dtos: CreateNotificationDTO[]): Promise<void>;
+  findByUser(
+    userId: string,
+    pagination: Pagination,
+  ): Promise<{ notifications: Notification[]; total: number; unreadCount: number }>;
+  markAllRead(userId: string): Promise<void>;
+  markRead(id: string, userId: string): Promise<void>;
+  findThreadSubscribers(threadId: string): Promise<string[]>;
+  countUnread(userId: string): Promise<number>;
+}
