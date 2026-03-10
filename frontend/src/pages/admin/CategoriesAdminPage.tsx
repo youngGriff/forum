@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Category } from '../../api/types';
 import { createCategory, getCategories, updateCategory } from '../../api/threads.api';
 import { normalizeApiError } from '../../lib/apiErrors';
+import { Link } from 'react-router-dom';
 
 type FormState = {
   name: string;
@@ -10,6 +11,18 @@ type FormState = {
   description: string;
   displayOrder: string;
 };
+
+const slugify = (raw: string): string => {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+};
+
+const isValidSlug = (slug: string): boolean => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 
 const toFormState = (category: Category): FormState => ({
   name: category.name,
@@ -43,6 +56,10 @@ export const CategoriesAdminPage = () => {
   });
 
   const categories = useMemo(() => data?.data ?? [], [data]);
+  const nextDisplayOrder = useMemo(() => {
+    if (categories.length === 0) return 0;
+    return Math.max(...categories.map((c) => c.displayOrder)) + 1;
+  }, [categories]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const editingCategory = useMemo(
     () => categories.find((c) => c.id === editingId) ?? null,
@@ -101,16 +118,40 @@ export const CategoriesAdminPage = () => {
     setSuccess(null);
     setFormError(null);
 
-    const displayOrder = parseDisplayOrder(createForm.displayOrder);
+    const name = createForm.name.trim();
+    const description = createForm.description.trim();
+    const slug = slugify(createForm.slug);
+
+    if (!name) {
+      setFormError('Name is required.');
+      return;
+    }
+    if (!slug) {
+      setFormError('Slug is required.');
+      return;
+    }
+    if (!isValidSlug(slug)) {
+      setFormError('Slug format is invalid. Use lowercase letters, numbers, and hyphens.');
+      return;
+    }
+    if (!description) {
+      setFormError('Description is required.');
+      return;
+    }
+
+    const displayOrderRaw = createForm.displayOrder.trim()
+      ? createForm.displayOrder
+      : String(nextDisplayOrder);
+    const displayOrder = parseDisplayOrder(displayOrderRaw);
     if (displayOrder == null) {
       setFormError('Display order must be a number.');
       return;
     }
 
     createMutation.mutate({
-      name: createForm.name.trim(),
-      slug: createForm.slug.trim(),
-      description: createForm.description.trim(),
+      name,
+      slug,
+      description,
       displayOrder,
     });
   };
@@ -119,6 +160,27 @@ export const CategoriesAdminPage = () => {
     if (!editingId || !editForm || !editingCategory) return;
     setSuccess(null);
     setFormError(null);
+
+    const name = editForm.name.trim();
+    const slug = slugify(editForm.slug);
+    const description = editForm.description.trim();
+
+    if (!name) {
+      setFormError('Name is required.');
+      return;
+    }
+    if (!slug) {
+      setFormError('Slug is required.');
+      return;
+    }
+    if (!isValidSlug(slug)) {
+      setFormError('Slug format is invalid. Use lowercase letters, numbers, and hyphens.');
+      return;
+    }
+    if (!description) {
+      setFormError('Description is required.');
+      return;
+    }
 
     const displayOrder = parseDisplayOrder(editForm.displayOrder);
     if (displayOrder == null) {
@@ -132,10 +194,6 @@ export const CategoriesAdminPage = () => {
       description: string;
       displayOrder: number;
     }> = {};
-
-    const name = editForm.name.trim();
-    const slug = editForm.slug.trim();
-    const description = editForm.description.trim();
 
     if (name !== editingCategory.name) patch.name = name;
     if (slug !== editingCategory.slug) patch.slug = slug;
@@ -174,7 +232,16 @@ export const CategoriesAdminPage = () => {
             <input
               className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
               value={createForm.name}
-              onChange={(e) => setCreateForm((s) => ({ ...s, name: e.target.value }))}
+              onChange={(e) =>
+                setCreateForm((s) => {
+                  const nextName = e.target.value;
+                  const next = { ...s, name: nextName };
+                  if (!s.slug.trim()) {
+                    next.slug = slugify(nextName);
+                  }
+                  return next;
+                })
+              }
             />
           </div>
           <div>
@@ -183,6 +250,9 @@ export const CategoriesAdminPage = () => {
               className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
               value={createForm.slug}
               onChange={(e) => setCreateForm((s) => ({ ...s, slug: e.target.value }))}
+              onBlur={() =>
+                setCreateForm((s) => ({ ...s, slug: s.slug ? slugify(s.slug) : s.slug }))
+              }
               placeholder="dev, gaming, ..."
             />
           </div>
@@ -201,6 +271,7 @@ export const CategoriesAdminPage = () => {
               value={createForm.displayOrder}
               onChange={(e) => setCreateForm((s) => ({ ...s, displayOrder: e.target.value }))}
               inputMode="numeric"
+              placeholder={String(nextDisplayOrder)}
             />
           </div>
           <div className="flex items-end">
@@ -233,7 +304,13 @@ export const CategoriesAdminPage = () => {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm text-white/60">{category.slug}</p>
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-white/60">
+                      <span>{category.slug}</span>
+                      <span className="text-white/30">·</span>
+                      <Link className="text-cyan-200/90 hover:text-cyan-200" to={`/c/${category.slug}`}>
+                        Open
+                      </Link>
+                    </div>
                     <h3 className="text-lg font-medium">{category.name}</h3>
                     <p className="mt-2 text-sm text-white/60">{category.description}</p>
                     <p className="mt-2 text-xs text-white/50">Order: {category.displayOrder}</p>
@@ -255,7 +332,15 @@ export const CategoriesAdminPage = () => {
                         className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
                         value={editForm.name}
                         onChange={(e) =>
-                          setEditForm((s) => (s ? { ...s, name: e.target.value } : s))
+                          setEditForm((s) => {
+                            if (!s) return s;
+                            const nextName = e.target.value;
+                            const next = { ...s, name: nextName };
+                            if (!s.slug.trim()) {
+                              next.slug = slugify(nextName);
+                            }
+                            return next;
+                          })
                         }
                       />
                     </div>
@@ -266,6 +351,9 @@ export const CategoriesAdminPage = () => {
                         value={editForm.slug}
                         onChange={(e) =>
                           setEditForm((s) => (s ? { ...s, slug: e.target.value } : s))
+                        }
+                        onBlur={() =>
+                          setEditForm((s) => (s ? { ...s, slug: s.slug ? slugify(s.slug) : s.slug } : s))
                         }
                       />
                     </div>
@@ -318,4 +406,3 @@ export const CategoriesAdminPage = () => {
     </div>
   );
 };
-

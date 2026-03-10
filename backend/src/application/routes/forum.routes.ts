@@ -39,7 +39,12 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
           required: ['name', 'slug', 'description', 'displayOrder'],
           properties: {
             name: { type: 'string', minLength: 2, maxLength: 100 },
-            slug: { type: 'string', minLength: 1, maxLength: 100 },
+            slug: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 100,
+              pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$',
+            },
             description: { type: 'string', minLength: 1, maxLength: 1000 },
             displayOrder: { type: 'integer', minimum: 0, maximum: 100000 },
           },
@@ -81,9 +86,15 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
         },
         body: {
           type: 'object',
+          minProperties: 1,
           properties: {
             name: { type: 'string', minLength: 2, maxLength: 100 },
-            slug: { type: 'string', minLength: 1, maxLength: 100 },
+            slug: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 100,
+              pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$',
+            },
             description: { type: 'string', minLength: 1, maxLength: 1000 },
             displayOrder: { type: 'integer', minimum: 0, maximum: 100000 },
           },
