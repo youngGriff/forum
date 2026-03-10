@@ -13,6 +13,8 @@ import { DrizzlePasswordResetTokenRepository } from './infrastructure/repositori
 import { DrizzleCategoryRepository } from './infrastructure/repositories/DrizzleCategoryRepository';
 import { DrizzleThreadRepository } from './infrastructure/repositories/DrizzleThreadRepository';
 import { DrizzlePostRepository } from './infrastructure/repositories/DrizzlePostRepository';
+import { DrizzleUserRoleRepository } from './infrastructure/repositories/DrizzleUserRoleRepository';
+import { DrizzleThreadSubscriptionRepository } from './infrastructure/repositories/DrizzleThreadSubscriptionRepository';
 import { BcryptPasswordHasher } from './infrastructure/services/BcryptPasswordHasher';
 import { CryptoRefreshTokenService } from './infrastructure/services/CryptoRefreshTokenService';
 import { CryptoOneTimeTokenService } from './infrastructure/services/CryptoOneTimeTokenService';
@@ -30,8 +32,13 @@ import { GetCategoriesUseCase } from './domain/use-cases/GetCategoriesUseCase';
 import { GetCategoryThreadsUseCase } from './domain/use-cases/GetCategoryThreadsUseCase';
 import { CreateThreadUseCase } from './domain/use-cases/CreateThreadUseCase';
 import { GetThreadUseCase } from './domain/use-cases/GetThreadUseCase';
+import { CreateCategoryUseCase } from './domain/use-cases/CreateCategoryUseCase';
+import { UpdateCategoryUseCase } from './domain/use-cases/UpdateCategoryUseCase';
+import { IsAdminUseCase } from './domain/use-cases/IsAdminUseCase';
+import { CreatePostUseCase } from './domain/use-cases/CreatePostUseCase';
 import { apiRoutes } from './application/routes';
 import { registerGlobalErrorHandlers } from './application/errors/globalErrorHandler';
+import { DrizzleUnitOfWork } from './infrastructure/db/DrizzleUnitOfWork';
 
 dotenv.config();
 dotenv.config({ path: '../.env' });
@@ -66,10 +73,17 @@ const build = async () => {
   const categoryRepository = new DrizzleCategoryRepository(db);
   const threadRepository = new DrizzleThreadRepository(db);
   const postRepository = new DrizzlePostRepository(db);
+  const userRoleRepository = new DrizzleUserRoleRepository(db);
   const passwordHasher = new BcryptPasswordHasher();
   const refreshTokenService = new CryptoRefreshTokenService();
   const oneTimeTokenService = new CryptoOneTimeTokenService();
   const emailService = createEmailService();
+  const uow = new DrizzleUnitOfWork(db, (dbOrTx) => ({
+    postRepository: new DrizzlePostRepository(dbOrTx),
+    threadRepository: new DrizzleThreadRepository(dbOrTx),
+    categoryRepository: new DrizzleCategoryRepository(dbOrTx),
+    threadSubscriptionRepository: new DrizzleThreadSubscriptionRepository(dbOrTx),
+  }));
 
   const registerUserUseCase = new RegisterUserUseCase(
     userRepository,
@@ -137,6 +151,10 @@ const build = async () => {
     categoryRepository,
     userRepository,
   );
+  const createCategoryUseCase = new CreateCategoryUseCase(categoryRepository, userRoleRepository);
+  const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepository, userRoleRepository);
+  const isAdminUseCase = new IsAdminUseCase(userRoleRepository);
+  const createPostUseCase = new CreatePostUseCase(uow, userRepository, banRepository);
 
   await app.register(apiRoutes, {
     prefix: '/api/v1',
@@ -148,10 +166,14 @@ const build = async () => {
     resendVerificationEmailUseCase,
     requestPasswordResetUseCase,
     resetPasswordUseCase,
+    isAdminUseCase,
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
     createThreadUseCase,
     getThreadUseCase,
+    createCategoryUseCase,
+    updateCategoryUseCase,
+    createPostUseCase,
   });
 };
 

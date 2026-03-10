@@ -20,4 +20,44 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
     const rows = await this.db.select().from(categories).where(eq(categories.slug, slug)).limit(1);
     return rows[0] ?? null;
   }
+
+  async create(input: {
+    name: string;
+    slug: string;
+    description: string;
+    displayOrder: number;
+  }): Promise<Category> {
+    const rows = await this.db
+      .insert(categories)
+      .values({
+        name: input.name,
+        slug: input.slug,
+        description: input.description,
+        displayOrder: input.displayOrder,
+      })
+      .returning();
+    return rows[0];
+  }
+
+  async update(
+    id: string,
+    input: Partial<{
+      name: string;
+      slug: string;
+      description: string;
+      displayOrder: number;
+    }>,
+  ): Promise<Category> {
+    const rows = await this.db
+      .update(categories)
+      .set({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.slug !== undefined ? { slug: input.slug } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.displayOrder !== undefined ? { displayOrder: input.displayOrder } : {}),
+      })
+      .where(eq(categories.id, id))
+      .returning();
+    return rows[0];
+  }
 }

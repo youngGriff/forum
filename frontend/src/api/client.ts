@@ -1,5 +1,4 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { authStore } from '../store/authStore';
 import { normalizeApiError } from '../lib/apiErrors';
@@ -42,7 +41,7 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   }
 
   if (!isSafeMethod(config.method)) {
-    const csrfToken = Cookies.get('csrfToken');
+    const csrfToken = authStore.getState().csrfToken;
     if (csrfToken) {
       config.headers['X-CSRF-Token'] = csrfToken;
     }
@@ -69,7 +68,7 @@ const flushQueueError = (error: unknown) => {
 const isAuthEndpoint = (url?: string) => {
   if (!url) return false;
   return (
-    url.includes('/auth/login') || url.includes('/auth/register') || url.includes('/auth/refresh')
+    url.includes('auth/login') || url.includes('auth/register') || url.includes('auth/refresh')
   );
 };
 
@@ -94,7 +93,14 @@ api.interceptors.response.use(
 
       isRefreshing = true;
       try {
-        await api.post('/auth/refresh');
+        const refreshResponse = await api.post('auth/refresh');
+        const refreshed = refreshResponse.data as { data?: { csrfToken?: string; isAdmin?: boolean; user?: unknown; activeBan?: unknown } };
+        if (refreshed?.data?.csrfToken) {
+          authStore.getState().setCsrfToken(refreshed.data.csrfToken);
+        }
+        if (typeof refreshed?.data?.isAdmin === 'boolean') {
+          authStore.getState().setIsAdmin(refreshed.data.isAdmin);
+        }
         flushQueueSuccess();
         return api(original);
       } catch (refreshError) {

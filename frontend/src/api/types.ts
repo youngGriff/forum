@@ -14,6 +14,7 @@ export type AuthResponse = {
     user: PublicUser;
     activeBan: ActiveBan | null;
     csrfToken?: string;
+    isAdmin?: boolean;
   };
 };
 

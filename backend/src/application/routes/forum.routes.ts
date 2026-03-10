@@ -1,14 +1,20 @@
 import { FastifyPluginAsync } from 'fastify';
 import { CreateThreadUseCase } from '../../domain/use-cases/CreateThreadUseCase';
+import { CreateCategoryUseCase } from '../../domain/use-cases/CreateCategoryUseCase';
+import { CreatePostUseCase } from '../../domain/use-cases/CreatePostUseCase';
 import { GetCategoriesUseCase } from '../../domain/use-cases/GetCategoriesUseCase';
 import { GetCategoryThreadsUseCase } from '../../domain/use-cases/GetCategoryThreadsUseCase';
 import { GetThreadUseCase } from '../../domain/use-cases/GetThreadUseCase';
+import { UpdateCategoryUseCase } from '../../domain/use-cases/UpdateCategoryUseCase';
 
 type ForumRoutesOptions = {
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
   createThreadUseCase: CreateThreadUseCase;
   getThreadUseCase: GetThreadUseCase;
+  createCategoryUseCase: CreateCategoryUseCase;
+  updateCategoryUseCase: UpdateCategoryUseCase;
+  createPostUseCase: CreatePostUseCase;
 };
 
 const toPagination = (query: { page?: number; limit?: number }) => {
@@ -22,6 +28,87 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     const categories = await options.getCategoriesUseCase.execute();
     return reply.send({ data: categories });
   });
+
+  fastify.post(
+    '/categories',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        body: {
+          type: 'object',
+          required: ['name', 'slug', 'description', 'displayOrder'],
+          properties: {
+            name: { type: 'string', minLength: 2, maxLength: 100 },
+            slug: { type: 'string', minLength: 1, maxLength: 100 },
+            description: { type: 'string', minLength: 1, maxLength: 1000 },
+            displayOrder: { type: 'integer', minimum: 0, maximum: 100000 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { name, slug, description, displayOrder } = request.body as {
+        name: string;
+        slug: string;
+        description: string;
+        displayOrder: number;
+      };
+
+      const category = await options.createCategoryUseCase.execute({
+        requesterId: request.user.id,
+        name,
+        slug,
+        description,
+        displayOrder,
+      });
+
+      return reply.code(201).send({ data: category });
+    },
+  );
+
+  fastify.patch(
+    '/categories/:id',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        body: {
+          type: 'object',
+          properties: {
+            name: { type: 'string', minLength: 2, maxLength: 100 },
+            slug: { type: 'string', minLength: 1, maxLength: 100 },
+            description: { type: 'string', minLength: 1, maxLength: 1000 },
+            displayOrder: { type: 'integer', minimum: 0, maximum: 100000 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const body = request.body as {
+        name?: string;
+        slug?: string;
+        description?: string;
+        displayOrder?: number;
+      };
+
+      const category = await options.updateCategoryUseCase.execute({
+        requesterId: request.user.id,
+        id,
+        ...body,
+      });
+
+      return reply.send({ data: category });
+    },
+  );
 
   fastify.get(
     '/categories/:slug/threads',
@@ -72,6 +159,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
             title: { type: 'string', minLength: 3, maxLength: 255 },
             categoryId: { type: 'string', format: 'uuid' },
           },
+          additionalProperties: false,
         },
       },
     },
@@ -84,6 +172,42 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       });
 
       return reply.code(201).send({ data: thread });
+    },
+  );
+
+  fastify.post(
+    '/threads/:id/posts',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        body: {
+          type: 'object',
+          required: ['content'],
+          properties: {
+            content: { type: 'string', minLength: 1, maxLength: 10000 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { content } = request.body as { content: string };
+
+      const post = await options.createPostUseCase.execute({
+        threadId: id,
+        authorId: request.user.id,
+        content,
+      });
+
+      return reply.code(201).send({ data: post });
     },
   );
 

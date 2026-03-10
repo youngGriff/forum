@@ -32,32 +32,32 @@ export type ResetPasswordInput = {
 };
 
 export const registerUser = async (input: RegisterInput) => {
-  const { data } = await api.post<RegisterResponse>('/auth/register', input, {
+  const { data } = await api.post<RegisterResponse>('auth/register', input, {
     validationScope: 'register',
   });
   return data;
 };
 
 export const loginUser = async (input: LoginInput) => {
-  const { data } = await api.post<AuthResponse>('/auth/login', input, {
+  const { data } = await api.post<AuthResponse>('auth/login', input, {
     validationScope: 'login',
   });
   return data;
 };
 
 export const refreshSession = async () => {
-  const { data } = await api.post<AuthResponse>('/auth/refresh');
+  const { data } = await api.post<AuthResponse>('auth/refresh');
   return data;
 };
 
 export const verifyEmail = async (input: VerifyEmailInput) => {
-  const { data } = await api.post<VerifyEmailResponse>('/auth/verify-email', input);
+  const { data } = await api.post<VerifyEmailResponse>('auth/verify-email', input);
   return data;
 };
 
 export const resendVerificationEmail = async (email: string) => {
   const { data } = await api.post<MessageResponse>(
-    '/auth/resend-verification',
+    'auth/resend-verification',
     { email },
     { validationScope: 'resendVerification' },
   );
@@ -65,20 +65,20 @@ export const resendVerificationEmail = async (email: string) => {
 };
 
 export const requestPasswordReset = async (input: RequestPasswordResetInput) => {
-  const { data } = await api.post<MessageResponse>('/auth/forgot-password', input, {
+  const { data } = await api.post<MessageResponse>('auth/forgot-password', input, {
     validationScope: 'forgotPassword',
   });
   return data;
 };
 
 export const resetPassword = async (input: ResetPasswordInput) => {
-  const { data } = await api.post<ResetPasswordResponse>('/auth/reset-password', input, {
+  const { data } = await api.post<ResetPasswordResponse>('auth/reset-password', input, {
     validationScope: 'resetPassword',
   });
   return data;
 };
 
 export const logoutUser = async () => {
-  const { data } = await api.delete<{ data: { success: boolean } }>('/auth/logout');
+  const { data } = await api.delete<{ data: { success: boolean } }>('auth/logout');
   return data;
 };

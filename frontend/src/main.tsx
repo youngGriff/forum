@@ -20,6 +20,7 @@ import { ResendVerificationPage } from './pages/ResendVerificationPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ReportsPage } from './pages/moderation/ReportsPage';
 import { BanPage } from './pages/moderation/BanPage';
+import { CategoriesAdminPage } from './pages/admin/CategoriesAdminPage';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -47,6 +48,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               </Route>
 
               <Route element={<AdminRoute />}>
+                <Route path="/admin/categories" element={<CategoriesAdminPage />} />
                 <Route path="/moderation/users/:id/ban" element={<BanPage />} />
               </Route>
             </Route>

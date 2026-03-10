@@ -9,6 +9,7 @@ import { ResendVerificationEmailUseCase } from '../../domain/use-cases/ResendVer
 import { RequestPasswordResetUseCase } from '../../domain/use-cases/RequestPasswordResetUseCase';
 import { ResetPasswordUseCase } from '../../domain/use-cases/ResetPasswordUseCase';
 import { ApplicationError } from '../../domain/ApplicationError.ts';
+import { IsAdminUseCase } from '../../domain/use-cases/IsAdminUseCase';
 
 type AuthRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -19,6 +20,7 @@ type AuthRoutesOptions = {
   resendVerificationEmailUseCase: ResendVerificationEmailUseCase;
   requestPasswordResetUseCase: RequestPasswordResetUseCase;
   resetPasswordUseCase: ResetPasswordUseCase;
+  isAdminUseCase: IsAdminUseCase;
 };
 
 const cookieBase = {
@@ -102,10 +104,11 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
 
       const accessToken = fastify.jwt.sign({ id: result.user.id }, { expiresIn: '15m' });
       setAuthCookies(reply, accessToken, result.refreshToken);
-      const csrfToken = await reply.generateCsrf({ userInfo: result.user.id });
+      const csrfToken = reply.generateCsrf({ userInfo: result.user.id });
+      const isAdmin = await options.isAdminUseCase.execute(result.user.id);
 
       return reply.send({
-        data: { user: result.user, activeBan: result.activeBan, csrfToken },
+        data: { user: result.user, activeBan: result.activeBan, csrfToken, isAdmin },
       });
     },
   );
@@ -119,10 +122,11 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
     const result = await options.refreshSessionUseCase.execute({ refreshToken });
     const accessToken = fastify.jwt.sign({ id: result.user.id }, { expiresIn: '15m' });
     setAuthCookies(reply, accessToken, result.refreshToken);
-    const csrfToken = await reply.generateCsrf({ userInfo: result.user.id });
+    const csrfToken = reply.generateCsrf({ userInfo: result.user.id });
+    const isAdmin = await options.isAdminUseCase.execute(result.user.id);
 
     return reply.send({
-      data: { user: result.user, activeBan: result.activeBan, csrfToken },
+      data: { user: result.user, activeBan: result.activeBan, csrfToken, isAdmin },
     });
   });
 

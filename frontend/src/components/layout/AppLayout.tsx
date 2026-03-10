@@ -28,7 +28,12 @@ export const AppLayout = () => {
     getBootstrapRefreshPromise()
       .then((result) => {
         if (mounted && result) {
-          setAuth({ user: result.data.user, activeBan: result.data.activeBan });
+          setAuth({
+            user: result.data.user,
+            activeBan: result.data.activeBan,
+            csrfToken: result.data.csrfToken,
+            isAdmin: result.data.isAdmin,
+          });
         }
       })
       .finally(() => {

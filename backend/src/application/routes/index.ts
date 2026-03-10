@@ -13,6 +13,10 @@ import { GetCategoriesUseCase } from '../../domain/use-cases/GetCategoriesUseCas
 import { GetCategoryThreadsUseCase } from '../../domain/use-cases/GetCategoryThreadsUseCase';
 import { CreateThreadUseCase } from '../../domain/use-cases/CreateThreadUseCase';
 import { GetThreadUseCase } from '../../domain/use-cases/GetThreadUseCase';
+import { CreateCategoryUseCase } from '../../domain/use-cases/CreateCategoryUseCase';
+import { UpdateCategoryUseCase } from '../../domain/use-cases/UpdateCategoryUseCase';
+import { IsAdminUseCase } from '../../domain/use-cases/IsAdminUseCase';
+import { CreatePostUseCase } from '../../domain/use-cases/CreatePostUseCase';
 
 type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -23,10 +27,14 @@ type ApiRoutesOptions = {
   resendVerificationEmailUseCase: ResendVerificationEmailUseCase;
   requestPasswordResetUseCase: RequestPasswordResetUseCase;
   resetPasswordUseCase: ResetPasswordUseCase;
+  isAdminUseCase: IsAdminUseCase;
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
   createThreadUseCase: CreateThreadUseCase;
   getThreadUseCase: GetThreadUseCase;
+  createCategoryUseCase: CreateCategoryUseCase;
+  updateCategoryUseCase: UpdateCategoryUseCase;
+  createPostUseCase: CreatePostUseCase;
 };
 
 export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, options) => {
@@ -39,10 +47,14 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     resendVerificationEmailUseCase,
     requestPasswordResetUseCase,
     resetPasswordUseCase,
+    isAdminUseCase,
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
     createThreadUseCase,
     getThreadUseCase,
+    createCategoryUseCase,
+    updateCategoryUseCase,
+    createPostUseCase,
   } = options;
 
   await fastify.register(authRoutes, {
@@ -54,6 +66,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     resendVerificationEmailUseCase,
     requestPasswordResetUseCase,
     resetPasswordUseCase,
+    isAdminUseCase,
   });
 
   await fastify.register(forumRoutes, {
@@ -61,5 +74,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     getCategoryThreadsUseCase,
     createThreadUseCase,
     getThreadUseCase,
+    createCategoryUseCase,
+    updateCategoryUseCase,
+    createPostUseCase,
   });
 };

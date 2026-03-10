@@ -33,7 +33,12 @@ export const LoginPage = () => {
     setFormError(null);
     return loginUser(values)
       .then((result) => {
-        setAuth({ user: result.data.user, activeBan: result.data.activeBan });
+        setAuth({
+          user: result.data.user,
+          activeBan: result.data.activeBan,
+          csrfToken: result.data.csrfToken,
+          isAdmin: result.data.isAdmin,
+        });
         navigate('/');
       })
       .catch((err) => {

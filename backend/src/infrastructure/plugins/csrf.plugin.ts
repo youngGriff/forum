@@ -17,13 +17,15 @@ const plugin: FastifyPluginAsync = async (fastify) => {
       hmacKey,
     },
     cookieOpts: {
-      httpOnly: false,
+      httpOnly: true,
       signed: true,
       sameSite: 'strict',
       secure: process.env.NODE_ENV === 'production',
       path: '/',
     },
-    getUserInfo: (req) => req.user?.id ?? 'anonymous',
+    getUserInfo: (req) => {
+      return req.user?.id ?? 'anonymous';
+    },
   });
 };
 

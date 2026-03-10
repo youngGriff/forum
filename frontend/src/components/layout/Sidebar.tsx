@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getCategories } from '../../api/threads.api';
+import { authStore } from '../../store/authStore';
 
 export const Sidebar = () => {
+  const user = authStore((s) => s.user);
+  const isAdmin = authStore((s) => s.isAdmin);
   const { data } = useQuery({
     queryKey: ['categories'],
     queryFn: getCategories,
@@ -12,6 +15,11 @@ export const Sidebar = () => {
     <aside className="hidden w-64 border-r border-white/10 p-4 md:block">
       <nav className="flex flex-col gap-2 text-sm text-white/70">
         <Link to="/">Home</Link>
+        {user && isAdmin && (
+          <Link to="/admin/categories" className="text-cyan-200/90">
+            Admin: Categories
+          </Link>
+        )}
         {data?.data.map((category) => (
           <Link key={category.id} to={`/c/${category.slug}`}>
             {category.name}
