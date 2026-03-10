@@ -28,7 +28,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
   fastify.get(
     '/reports',
     {
-      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      onRequest: [fastify.authenticate],
       schema: {
         querystring: {
           type: 'object',
@@ -199,7 +199,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
   fastify.get(
     '/users/:id/bans',
     {
-      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      onRequest: [fastify.authenticate],
       schema: {
         params: {
           type: 'object',
@@ -218,4 +218,3 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     },
   );
 };
-
