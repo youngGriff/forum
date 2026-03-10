@@ -7,6 +7,7 @@ import { DeleteThreadUseCase } from '../../domain/use-cases/DeleteThreadUseCase'
 import { GetCategoriesUseCase } from '../../domain/use-cases/GetCategoriesUseCase';
 import { GetCategoryThreadsUseCase } from '../../domain/use-cases/GetCategoryThreadsUseCase';
 import { GetThreadUseCase } from '../../domain/use-cases/GetThreadUseCase';
+import { ReportPostUseCase } from '../../domain/use-cases/ReportPostUseCase';
 import { UpdateCategoryUseCase } from '../../domain/use-cases/UpdateCategoryUseCase';
 
 type ForumRoutesOptions = {
@@ -19,6 +20,7 @@ type ForumRoutesOptions = {
   createPostUseCase: CreatePostUseCase;
   deletePostUseCase: DeletePostUseCase;
   deleteThreadUseCase: DeleteThreadUseCase;
+  reportPostUseCase: ReportPostUseCase;
 };
 
 const toPagination = (query: { page?: number; limit?: number }) => {
@@ -223,6 +225,42 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       });
 
       return reply.code(201).send({ data: post });
+    },
+  );
+
+  fastify.post(
+    '/posts/:id/report',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        body: {
+          type: 'object',
+          required: ['reason'],
+          properties: {
+            reason: { type: 'string', minLength: 10, maxLength: 1000 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { reason } = request.body as { reason: string };
+
+      const report = await options.reportPostUseCase.execute({
+        requesterId: request.user.id,
+        postId: id,
+        reason,
+      });
+
+      return reply.code(201).send({ data: report });
     },
   );
 

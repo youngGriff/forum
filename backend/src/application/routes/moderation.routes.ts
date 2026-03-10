@@ -1,0 +1,221 @@
+import { FastifyPluginAsync } from 'fastify';
+import { GetReportsUseCase } from '../../domain/use-cases/GetReportsUseCase';
+import { ResolveReportUseCase } from '../../domain/use-cases/ResolveReportUseCase';
+import { DismissReportUseCase } from '../../domain/use-cases/DismissReportUseCase';
+import { BanUserUseCase } from '../../domain/use-cases/BanUserUseCase';
+import { UnbanUserUseCase } from '../../domain/use-cases/UnbanUserUseCase';
+import { GetUserBansUseCase } from '../../domain/use-cases/GetUserBansUseCase';
+
+type ModerationRoutesOptions = {
+  getReportsUseCase: GetReportsUseCase;
+  resolveReportUseCase: ResolveReportUseCase;
+  dismissReportUseCase: DismissReportUseCase;
+  banUserUseCase: BanUserUseCase;
+  unbanUserUseCase: UnbanUserUseCase;
+  getUserBansUseCase: GetUserBansUseCase;
+};
+
+const toPagination = (query: { page?: number; limit?: number }) => {
+  const page = Math.max(1, Number(query.page ?? 1));
+  const limit = Math.min(100, Math.max(1, Number(query.limit ?? 20)));
+  return { page, limit };
+};
+
+export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = async (
+  fastify,
+  options,
+) => {
+  fastify.get(
+    '/reports',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: {
+            status: { type: 'string', enum: ['open', 'resolved', 'dismissed'] },
+            page: { type: 'integer', minimum: 1 },
+            limit: { type: 'integer', minimum: 1, maximum: 100 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { status } = request.query as { status?: 'open' | 'resolved' | 'dismissed' };
+      const pagination = toPagination(request.query as { page?: number; limit?: number });
+
+      const result = await options.getReportsUseCase.execute({
+        requesterId: request.user.id,
+        status: status ?? 'open',
+        pagination,
+      });
+
+      return reply.send({
+        data: result.reports,
+        meta: { total: result.total, page: pagination.page, limit: pagination.limit },
+      });
+    },
+  );
+
+  fastify.post(
+    '/reports/:id/resolve',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        body: {
+          type: 'object',
+          required: ['note'],
+          properties: {
+            note: { type: 'string', minLength: 1, maxLength: 1000 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { note } = request.body as { note: string };
+
+      await options.resolveReportUseCase.execute({
+        requesterId: request.user.id,
+        reportId: id,
+        note,
+      });
+
+      return reply.send({ data: { resolved: true } });
+    },
+  );
+
+  fastify.post(
+    '/reports/:id/dismiss',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        body: {
+          type: 'object',
+          required: ['note'],
+          properties: {
+            note: { type: 'string', minLength: 1, maxLength: 1000 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { note } = request.body as { note: string };
+
+      await options.dismissReportUseCase.execute({
+        requesterId: request.user.id,
+        reportId: id,
+        note,
+      });
+
+      return reply.send({ data: { dismissed: true } });
+    },
+  );
+
+  fastify.post(
+    '/users/:id/ban',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        body: {
+          type: 'object',
+          required: ['reason'],
+          properties: {
+            reason: { type: 'string', minLength: 10, maxLength: 500 },
+            expiresAt: {
+              anyOf: [{ type: 'string', format: 'date-time' }, { type: 'null' }],
+            },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { reason, expiresAt } = request.body as { reason: string; expiresAt?: string | null };
+
+      const ban = await options.banUserUseCase.execute({
+        requesterId: request.user.id,
+        userId: id,
+        reason,
+        expiresAt: expiresAt ? new Date(expiresAt) : null,
+      });
+
+      return reply.code(201).send({ data: ban });
+    },
+  );
+
+  fastify.post(
+    '/users/:id/unban',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+
+      const result = await options.unbanUserUseCase.execute({
+        requesterId: request.user.id,
+        userId: id,
+      });
+
+      return reply.send({ data: result });
+    },
+  );
+
+  fastify.get(
+    '/users/:id/bans',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+
+      const bans = await options.getUserBansUseCase.execute(request.user.id, id);
+      return reply.send({ data: bans });
+    },
+  );
+};
+

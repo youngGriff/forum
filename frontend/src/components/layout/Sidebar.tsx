@@ -16,9 +16,14 @@ export const Sidebar = () => {
       <nav className="flex flex-col gap-2 text-sm text-white/70">
         <Link to="/">Home</Link>
         {user && isAdmin && (
-          <Link to="/admin/categories" className="text-cyan-200/90">
-            Admin: Categories
-          </Link>
+          <>
+            <Link to="/admin/categories" className="text-cyan-200/90">
+              Admin: Categories
+            </Link>
+            <Link to="/moderation/reports" className="text-cyan-200/90">
+              Admin: Reports
+            </Link>
+          </>
         )}
         {data?.data.map((category) => (
           <Link key={category.id} to={`/c/${category.slug}`}>

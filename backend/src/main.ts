@@ -15,6 +15,7 @@ import { DrizzleThreadRepository } from './infrastructure/repositories/DrizzleTh
 import { DrizzlePostRepository } from './infrastructure/repositories/DrizzlePostRepository';
 import { DrizzleUserRoleRepository } from './infrastructure/repositories/DrizzleUserRoleRepository';
 import { DrizzleThreadSubscriptionRepository } from './infrastructure/repositories/DrizzleThreadSubscriptionRepository';
+import { DrizzleReportRepository } from './infrastructure/repositories/DrizzleReportRepository';
 import { BcryptPasswordHasher } from './infrastructure/services/BcryptPasswordHasher';
 import { CryptoRefreshTokenService } from './infrastructure/services/CryptoRefreshTokenService';
 import { CryptoOneTimeTokenService } from './infrastructure/services/CryptoOneTimeTokenService';
@@ -38,6 +39,13 @@ import { IsAdminUseCase } from './domain/use-cases/IsAdminUseCase';
 import { CreatePostUseCase } from './domain/use-cases/CreatePostUseCase';
 import { DeletePostUseCase } from './domain/use-cases/DeletePostUseCase';
 import { DeleteThreadUseCase } from './domain/use-cases/DeleteThreadUseCase';
+import { ReportPostUseCase } from './domain/use-cases/ReportPostUseCase';
+import { GetReportsUseCase } from './domain/use-cases/GetReportsUseCase';
+import { ResolveReportUseCase } from './domain/use-cases/ResolveReportUseCase';
+import { DismissReportUseCase } from './domain/use-cases/DismissReportUseCase';
+import { BanUserUseCase } from './domain/use-cases/BanUserUseCase';
+import { UnbanUserUseCase } from './domain/use-cases/UnbanUserUseCase';
+import { GetUserBansUseCase } from './domain/use-cases/GetUserBansUseCase';
 import { apiRoutes } from './application/routes';
 import { registerGlobalErrorHandlers } from './application/errors/globalErrorHandler';
 import { DrizzleUnitOfWork } from './infrastructure/db/DrizzleUnitOfWork';
@@ -78,6 +86,7 @@ const build = async () => {
   const postRepository = new DrizzlePostRepository(db);
   const userRoleRepository = new DrizzleUserRoleRepository(db);
   const passwordHasher = new BcryptPasswordHasher();
+  const reportRepository = new DrizzleReportRepository(db);
   const refreshTokenService = new CryptoRefreshTokenService();
   const oneTimeTokenService = new CryptoOneTimeTokenService();
   const emailService = createEmailService();
@@ -172,6 +181,27 @@ const build = async () => {
     permissionService,
     banRepository,
   );
+  const reportPostUseCase = new ReportPostUseCase(postRepository, reportRepository, banRepository);
+  const getReportsUseCase = new GetReportsUseCase(reportRepository, userRoleRepository, permissionService);
+  const resolveReportUseCase = new ResolveReportUseCase(
+    reportRepository,
+    userRoleRepository,
+    permissionService,
+  );
+  const dismissReportUseCase = new DismissReportUseCase(
+    reportRepository,
+    userRoleRepository,
+    permissionService,
+  );
+  const banUserUseCase = new BanUserUseCase(
+    userRepository,
+    userRoleRepository,
+    permissionService,
+    banRepository,
+    refreshTokenRepository,
+  );
+  const unbanUserUseCase = new UnbanUserUseCase(banRepository, userRoleRepository, permissionService);
+  const getUserBansUseCase = new GetUserBansUseCase(banRepository, userRoleRepository, permissionService);
 
   await app.register(apiRoutes, {
     prefix: '/api/v1',
@@ -193,6 +223,13 @@ const build = async () => {
     createPostUseCase,
     deletePostUseCase,
     deleteThreadUseCase,
+    reportPostUseCase,
+    getReportsUseCase,
+    resolveReportUseCase,
+    dismissReportUseCase,
+    banUserUseCase,
+    unbanUserUseCase,
+    getUserBansUseCase,
   });
 };
 

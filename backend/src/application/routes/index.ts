@@ -1,6 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import { authRoutes } from './auth.routes';
 import { forumRoutes } from './forum.routes';
+import { moderationRoutes } from './moderation.routes';
 import { LoginUserUseCase } from '../../domain/use-cases/LoginUserUseCase';
 import { LogoutUserUseCase } from '../../domain/use-cases/LogoutUserUseCase';
 import { RefreshSessionUseCase } from '../../domain/use-cases/RefreshSessionUseCase';
@@ -19,6 +20,13 @@ import { IsAdminUseCase } from '../../domain/use-cases/IsAdminUseCase';
 import { CreatePostUseCase } from '../../domain/use-cases/CreatePostUseCase';
 import { DeletePostUseCase } from '../../domain/use-cases/DeletePostUseCase';
 import { DeleteThreadUseCase } from '../../domain/use-cases/DeleteThreadUseCase';
+import { ReportPostUseCase } from '../../domain/use-cases/ReportPostUseCase';
+import { GetReportsUseCase } from '../../domain/use-cases/GetReportsUseCase';
+import { ResolveReportUseCase } from '../../domain/use-cases/ResolveReportUseCase';
+import { DismissReportUseCase } from '../../domain/use-cases/DismissReportUseCase';
+import { BanUserUseCase } from '../../domain/use-cases/BanUserUseCase';
+import { UnbanUserUseCase } from '../../domain/use-cases/UnbanUserUseCase';
+import { GetUserBansUseCase } from '../../domain/use-cases/GetUserBansUseCase';
 
 type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -39,6 +47,13 @@ type ApiRoutesOptions = {
   createPostUseCase: CreatePostUseCase;
   deletePostUseCase: DeletePostUseCase;
   deleteThreadUseCase: DeleteThreadUseCase;
+  reportPostUseCase: ReportPostUseCase;
+  getReportsUseCase: GetReportsUseCase;
+  resolveReportUseCase: ResolveReportUseCase;
+  dismissReportUseCase: DismissReportUseCase;
+  banUserUseCase: BanUserUseCase;
+  unbanUserUseCase: UnbanUserUseCase;
+  getUserBansUseCase: GetUserBansUseCase;
 };
 
 export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, options) => {
@@ -61,6 +76,13 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     createPostUseCase,
     deletePostUseCase,
     deleteThreadUseCase,
+    reportPostUseCase,
+    getReportsUseCase,
+    resolveReportUseCase,
+    dismissReportUseCase,
+    banUserUseCase,
+    unbanUserUseCase,
+    getUserBansUseCase,
   } = options;
 
   await fastify.register(authRoutes, {
@@ -85,5 +107,16 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     createPostUseCase,
     deletePostUseCase,
     deleteThreadUseCase,
+    reportPostUseCase,
+  });
+
+  await fastify.register(moderationRoutes, {
+    prefix: '/moderation',
+    getReportsUseCase,
+    resolveReportUseCase,
+    dismissReportUseCase,
+    banUserUseCase,
+    unbanUserUseCase,
+    getUserBansUseCase,
   });
 };

@@ -1,0 +1,39 @@
+import { api } from './client';
+import { Ban, PaginatedResponse, Report, ReportStatus } from './types';
+
+export const getReports = async (input?: { status?: ReportStatus; page?: number }) => {
+  const { data } = await api.get<PaginatedResponse<Report[]>>('moderation/reports', {
+    params: { status: input?.status ?? 'open', page: input?.page ?? 1, limit: 20 },
+  });
+  return data;
+};
+
+export const resolveReport = async (reportId: string, note: string) => {
+  const { data } = await api.post<{ data: { resolved: boolean } }>(`moderation/reports/${reportId}/resolve`, {
+    note,
+  });
+  return data;
+};
+
+export const dismissReport = async (reportId: string, note: string) => {
+  const { data } = await api.post<{ data: { dismissed: boolean } }>(`moderation/reports/${reportId}/dismiss`, {
+    note,
+  });
+  return data;
+};
+
+export const banUser = async (userId: string, input: { reason: string; expiresAt: string | null }) => {
+  const { data } = await api.post<{ data: Ban }>(`moderation/users/${userId}/ban`, input);
+  return data;
+};
+
+export const unbanUser = async (userId: string) => {
+  const { data } = await api.post<{ data: { unbanned: boolean } }>(`moderation/users/${userId}/unban`);
+  return data;
+};
+
+export const getUserBans = async (userId: string) => {
+  const { data } = await api.get<{ data: Ban[] }>(`moderation/users/${userId}/bans`);
+  return data;
+};
+

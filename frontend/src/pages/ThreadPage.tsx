@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { createPost, deletePost, getThread } from '../api/posts.api';
+import { createPost, deletePost, getThread, reportPost } from '../api/posts.api';
 import { deleteThread } from '../api/threads.api';
 import { queryKeys } from '../lib/queryKeys';
 import { authStore } from '../store/authStore';
@@ -18,6 +18,7 @@ export const ThreadPage = () => {
   const [content, setContent] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.posts.byThread(id ?? '', 1),
@@ -78,7 +79,20 @@ export const ThreadPage = () => {
     mutationFn: async (input: { postId: string }) => deletePost(input.postId),
     onSuccess: async () => {
       setActionError(null);
+      setActionNotice('Post deleted.');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+    },
+    onError: (err) => {
+      const parsed = normalizeApiError(err);
+      setActionError(parsed.message);
+    },
+  });
+
+  const reportPostMutation = useMutation({
+    mutationFn: async (input: { postId: string; reason: string }) => reportPost(input.postId, input.reason),
+    onSuccess: async () => {
+      setActionError(null);
+      setActionNotice('Report sent. Thanks.');
     },
     onError: (err) => {
       const parsed = normalizeApiError(err);
@@ -119,6 +133,7 @@ export const ThreadPage = () => {
         </div>
       </div>
       {actionError ? <p className="mt-3 text-sm text-red-400">{actionError}</p> : null}
+      {actionNotice ? <p className="mt-3 text-sm text-emerald-200/90">{actionNotice}</p> : null}
 
       {isLoading ? <p className="mt-6 text-white/50">Loading thread...</p> : null}
 
@@ -173,20 +188,50 @@ export const ThreadPage = () => {
           <article key={post.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm text-cyan-200">{post.author.username}</p>
-              {user && !activeBan && (isAdmin || user.id === post.authorId) ? (
-                <button
-                  type="button"
-                  disabled={deletePostMutation.isPending}
-                  onClick={() => {
-                    setActionError(null);
-                    if (!confirm('Delete this post? This cannot be undone.')) return;
-                    deletePostMutation.mutate({ postId: post.id });
-                  }}
-                  className="rounded-md border border-red-300/25 bg-red-500/10 px-2 py-1 text-xs font-medium text-red-200 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  Delete
-                </button>
-              ) : null}
+              <div className="flex items-center gap-2">
+                {userId && !activeBan && post.authorId !== userId ? (
+                  <button
+                    type="button"
+                    disabled={reportPostMutation.isPending}
+                    onClick={() => {
+                      setActionError(null);
+                      setActionNotice(null);
+                      const reason = prompt('Why are you reporting this post?');
+                      if (!reason) return;
+                      reportPostMutation.mutate({ postId: post.id, reason });
+                    }}
+                    className="rounded-md border border-white/15 bg-white/[0.04] px-2 py-1 text-xs font-medium text-white/80 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Report
+                  </button>
+                ) : null}
+
+                {isAdmin && post.authorId !== userId ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/moderation/users/${post.authorId}/ban`)}
+                    className="rounded-md border border-amber-300/20 bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-200/90 transition hover:bg-amber-500/15"
+                  >
+                    Ban
+                  </button>
+                ) : null}
+
+                {userId && !activeBan && (isAdmin || userId === post.authorId) ? (
+                  <button
+                    type="button"
+                    disabled={deletePostMutation.isPending}
+                    onClick={() => {
+                      setActionError(null);
+                      setActionNotice(null);
+                      if (!confirm('Delete this post? This cannot be undone.')) return;
+                      deletePostMutation.mutate({ postId: post.id });
+                    }}
+                    className="rounded-md border border-red-300/25 bg-red-500/10 px-2 py-1 text-xs font-medium text-red-200 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Delete
+                  </button>
+                ) : null}
+              </div>
             </div>
             <p className="mt-3 whitespace-pre-wrap text-white/85">{post.content}</p>
           </article>

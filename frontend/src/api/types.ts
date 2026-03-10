@@ -81,6 +81,30 @@ export type PostItem = {
   author: PublicUser;
 };
 
+export type ReportStatus = 'open' | 'resolved' | 'dismissed';
+
+export type Report = {
+  id: string;
+  reporterId: string;
+  postId: string;
+  reason: string;
+  status: ReportStatus;
+  resolvedBy: string | null;
+  resolveNote: string | null;
+  createdAt: string;
+};
+
+export type Ban = {
+  id: string;
+  userId: string;
+  bannedBy: string;
+  reason: string;
+  expiresAt: string | null;
+  createdAt: string;
+  revokedAt: string | null;
+  revokedBy: string | null;
+};
+
 export type PaginatedResponse<T, TMeta = { total: number; page: number; limit: number }> = {
   data: T;
   meta: TMeta;

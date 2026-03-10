@@ -1,0 +1,52 @@
+import { ForbiddenError, NotFoundError } from '../errors';
+import { Ban } from '../entities/Ban';
+import { IBanRepository } from '../repositories/IBanRepository';
+import { IRefreshTokenRepository } from '../repositories/IRefreshTokenRepository';
+import { IUserRepository } from '../repositories/IUserRepository';
+import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
+import { IPermissionService } from '../services/IPermissionService';
+
+export type BanUserInput = {
+  requesterId: string;
+  userId: string;
+  reason: string;
+  expiresAt: Date | null;
+};
+
+export class BanUserUseCase {
+  constructor(
+    private readonly userRepository: IUserRepository,
+    private readonly userRoleRepository: IUserRoleRepository,
+    private readonly permissionService: IPermissionService,
+    private readonly banRepository: IBanRepository,
+    private readonly refreshTokenRepository: IRefreshTokenRepository,
+  ) {}
+
+  async execute(input: BanUserInput): Promise<Ban> {
+    const requesterRoles = await this.userRoleRepository.findByUserId(input.requesterId);
+    if (!this.permissionService.isAdmin(requesterRoles)) {
+      throw new ForbiddenError('Admin only');
+    }
+
+    const user = await this.userRepository.findById(input.userId);
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    const targetRoles = await this.userRoleRepository.findByUserId(input.userId);
+    if (this.permissionService.isAdmin(targetRoles)) {
+      throw new ForbiddenError('Admins cannot be banned');
+    }
+
+    const ban = await this.banRepository.create({
+      userId: input.userId,
+      bannedBy: input.requesterId,
+      reason: input.reason,
+      expiresAt: input.expiresAt,
+    });
+
+    await this.refreshTokenRepository.revokeAllForUser(input.userId);
+    return ban;
+  }
+}
+
