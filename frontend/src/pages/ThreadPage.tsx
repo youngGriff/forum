@@ -1,18 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { createPost, getThread } from '../api/posts.api';
+import { useNavigate, useParams } from 'react-router-dom';
+import { createPost, deletePost, getThread } from '../api/posts.api';
+import { deleteThread } from '../api/threads.api';
 import { queryKeys } from '../lib/queryKeys';
 import { authStore } from '../store/authStore';
 import { normalizeApiError } from '../lib/apiErrors';
 
 export const ThreadPage = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = authStore((s) => s.user);
+  const userId = user?.id ?? null;
   const activeBan = authStore((s) => s.activeBan);
+  const isAdmin = authStore((s) => s.isAdmin);
   const [content, setContent] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.posts.byThread(id ?? '', 1),
@@ -21,7 +26,11 @@ export const ThreadPage = () => {
   });
 
   const threadLocked = Boolean(data?.data.thread.isLocked);
-  const canWrite = Boolean(user) && !activeBan && !threadLocked;
+  const canWrite = Boolean(userId) && !activeBan && !threadLocked;
+  const canDeleteThread =
+    Boolean(userId) &&
+    !activeBan &&
+    (Boolean(isAdmin) || data?.data.thread.authorId === userId);
 
   const banMessage = useMemo(() => {
     if (!activeBan) return null;
@@ -45,25 +54,78 @@ export const ThreadPage = () => {
     },
   });
 
+  const deleteThreadMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) throw new Error('Missing thread id');
+      return deleteThread(id);
+    },
+    onSuccess: async () => {
+      setActionError(null);
+      await queryClient.invalidateQueries({ queryKey: ['threads'] });
+      if (data?.data.category.slug) {
+        navigate(`/c/${data.data.category.slug}`, { replace: true });
+      } else {
+        navigate('/', { replace: true });
+      }
+    },
+    onError: (err) => {
+      const parsed = normalizeApiError(err);
+      setActionError(parsed.message);
+    },
+  });
+
+  const deletePostMutation = useMutation({
+    mutationFn: async (input: { postId: string }) => deletePost(input.postId),
+    onSuccess: async () => {
+      setActionError(null);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+    },
+    onError: (err) => {
+      const parsed = normalizeApiError(err);
+      setActionError(parsed.message);
+    },
+  });
+
   return (
     <div>
-      <h1 className="text-2xl font-semibold">{data?.data.thread.title ?? `Thread: ${id}`}</h1>
-      <p className="mt-2 text-white/70">
-        {data?.data.category.name
-          ? `In ${data.data.category.name} · ${data.data.thread.viewCount} views`
-          : 'Posts will appear here.'}
-      </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">{data?.data.thread.title ?? `Thread: ${id}`}</h1>
+          <p className="mt-2 text-white/70">
+            {data?.data.category.name
+              ? `In ${data.data.category.name} · ${data.data.thread.viewCount} views`
+              : 'Posts will appear here.'}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {threadLocked ? (
+            <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs text-amber-200">Locked</span>
+          ) : null}
+          {canDeleteThread ? (
+            <button
+              type="button"
+              disabled={deleteThreadMutation.isPending}
+              onClick={() => {
+                setActionError(null);
+                if (!confirm('Delete this thread? This cannot be undone.')) return;
+                deleteThreadMutation.mutate();
+              }}
+              className="rounded-lg border border-red-300/30 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-200 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Delete thread
+            </button>
+          ) : null}
+        </div>
+      </div>
+      {actionError ? <p className="mt-3 text-sm text-red-400">{actionError}</p> : null}
 
       {isLoading ? <p className="mt-6 text-white/50">Loading thread...</p> : null}
 
       <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
         <div className="flex items-center justify-between gap-4">
           <p className="text-sm text-white/70">Reply</p>
-          {threadLocked ? (
-            <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs text-amber-200">
-              Locked
-            </span>
-          ) : null}
+          {threadLocked ? <span className="text-xs text-amber-200/90">Thread is locked</span> : null}
         </div>
 
         {!user ? (
@@ -109,7 +171,23 @@ export const ThreadPage = () => {
       <div className="mt-6 space-y-4">
         {data?.data.posts.map((post) => (
           <article key={post.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <p className="text-sm text-cyan-200">{post.author.username}</p>
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm text-cyan-200">{post.author.username}</p>
+              {user && !activeBan && (isAdmin || user.id === post.authorId) ? (
+                <button
+                  type="button"
+                  disabled={deletePostMutation.isPending}
+                  onClick={() => {
+                    setActionError(null);
+                    if (!confirm('Delete this post? This cannot be undone.')) return;
+                    deletePostMutation.mutate({ postId: post.id });
+                  }}
+                  className="rounded-md border border-red-300/25 bg-red-500/10 px-2 py-1 text-xs font-medium text-red-200 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Delete
+                </button>
+              ) : null}
+            </div>
             <p className="mt-3 whitespace-pre-wrap text-white/85">{post.content}</p>
           </article>
         ))}

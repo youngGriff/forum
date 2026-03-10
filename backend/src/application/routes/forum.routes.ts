@@ -2,6 +2,8 @@ import { FastifyPluginAsync } from 'fastify';
 import { CreateThreadUseCase } from '../../domain/use-cases/CreateThreadUseCase';
 import { CreateCategoryUseCase } from '../../domain/use-cases/CreateCategoryUseCase';
 import { CreatePostUseCase } from '../../domain/use-cases/CreatePostUseCase';
+import { DeletePostUseCase } from '../../domain/use-cases/DeletePostUseCase';
+import { DeleteThreadUseCase } from '../../domain/use-cases/DeleteThreadUseCase';
 import { GetCategoriesUseCase } from '../../domain/use-cases/GetCategoriesUseCase';
 import { GetCategoryThreadsUseCase } from '../../domain/use-cases/GetCategoryThreadsUseCase';
 import { GetThreadUseCase } from '../../domain/use-cases/GetThreadUseCase';
@@ -15,6 +17,8 @@ type ForumRoutesOptions = {
   createCategoryUseCase: CreateCategoryUseCase;
   updateCategoryUseCase: UpdateCategoryUseCase;
   createPostUseCase: CreatePostUseCase;
+  deletePostUseCase: DeletePostUseCase;
+  deleteThreadUseCase: DeleteThreadUseCase;
 };
 
 const toPagination = (query: { page?: number; limit?: number }) => {
@@ -255,6 +259,67 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
           limit: pagination.limit,
         },
       });
+    },
+  );
+
+  fastify.delete(
+    '/posts/:id',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        querystring: {
+          type: 'object',
+          properties: {
+            reason: { type: 'string', minLength: 1, maxLength: 500 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { reason } = request.query as { reason?: string };
+
+      await options.deletePostUseCase.execute({
+        requesterId: request.user.id,
+        postId: id,
+        reason: reason ?? null,
+      });
+
+      return reply.send({ data: { deleted: true } });
+    },
+  );
+
+  fastify.delete(
+    '/threads/:id',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+
+      await options.deleteThreadUseCase.execute({
+        requesterId: request.user.id,
+        threadId: id,
+      });
+
+      return reply.send({ data: { deleted: true } });
     },
   );
 };

@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import Fastify from 'fastify';
 import { sql } from 'drizzle-orm';
-import { createDb } from './infrastructure/db';
+import { createDb, type Db } from './infrastructure/db';
 import { corsPlugin } from './infrastructure/plugins/cors.plugin';
 import { csrfPlugin } from './infrastructure/plugins/csrf.plugin';
 import { authPlugin } from './infrastructure/plugins/auth.plugin';
@@ -36,9 +36,12 @@ import { CreateCategoryUseCase } from './domain/use-cases/CreateCategoryUseCase'
 import { UpdateCategoryUseCase } from './domain/use-cases/UpdateCategoryUseCase';
 import { IsAdminUseCase } from './domain/use-cases/IsAdminUseCase';
 import { CreatePostUseCase } from './domain/use-cases/CreatePostUseCase';
+import { DeletePostUseCase } from './domain/use-cases/DeletePostUseCase';
+import { DeleteThreadUseCase } from './domain/use-cases/DeleteThreadUseCase';
 import { apiRoutes } from './application/routes';
 import { registerGlobalErrorHandlers } from './application/errors/globalErrorHandler';
 import { DrizzleUnitOfWork } from './infrastructure/db/DrizzleUnitOfWork';
+import { PermissionService } from './infrastructure/services/PermissionService';
 
 dotenv.config();
 dotenv.config({ path: '../.env' });
@@ -78,7 +81,8 @@ const build = async () => {
   const refreshTokenService = new CryptoRefreshTokenService();
   const oneTimeTokenService = new CryptoOneTimeTokenService();
   const emailService = createEmailService();
-  const uow = new DrizzleUnitOfWork(db, (dbOrTx) => ({
+  const permissionService = new PermissionService();
+  const uow = new DrizzleUnitOfWork(db, (dbOrTx: Db) => ({
     postRepository: new DrizzlePostRepository(dbOrTx),
     threadRepository: new DrizzleThreadRepository(dbOrTx),
     categoryRepository: new DrizzleCategoryRepository(dbOrTx),
@@ -155,6 +159,19 @@ const build = async () => {
   const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepository, userRoleRepository);
   const isAdminUseCase = new IsAdminUseCase(userRoleRepository);
   const createPostUseCase = new CreatePostUseCase(uow, userRepository, banRepository);
+  const deletePostUseCase = new DeletePostUseCase(
+    postRepository,
+    threadRepository,
+    userRoleRepository,
+    permissionService,
+    banRepository,
+  );
+  const deleteThreadUseCase = new DeleteThreadUseCase(
+    threadRepository,
+    userRoleRepository,
+    permissionService,
+    banRepository,
+  );
 
   await app.register(apiRoutes, {
     prefix: '/api/v1',
@@ -174,6 +191,8 @@ const build = async () => {
     createCategoryUseCase,
     updateCategoryUseCase,
     createPostUseCase,
+    deletePostUseCase,
+    deleteThreadUseCase,
   });
 };
 

@@ -17,6 +17,8 @@ import { CreateCategoryUseCase } from '../../domain/use-cases/CreateCategoryUseC
 import { UpdateCategoryUseCase } from '../../domain/use-cases/UpdateCategoryUseCase';
 import { IsAdminUseCase } from '../../domain/use-cases/IsAdminUseCase';
 import { CreatePostUseCase } from '../../domain/use-cases/CreatePostUseCase';
+import { DeletePostUseCase } from '../../domain/use-cases/DeletePostUseCase';
+import { DeleteThreadUseCase } from '../../domain/use-cases/DeleteThreadUseCase';
 
 type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -35,6 +37,8 @@ type ApiRoutesOptions = {
   createCategoryUseCase: CreateCategoryUseCase;
   updateCategoryUseCase: UpdateCategoryUseCase;
   createPostUseCase: CreatePostUseCase;
+  deletePostUseCase: DeletePostUseCase;
+  deleteThreadUseCase: DeleteThreadUseCase;
 };
 
 export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, options) => {
@@ -55,6 +59,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     createCategoryUseCase,
     updateCategoryUseCase,
     createPostUseCase,
+    deletePostUseCase,
+    deleteThreadUseCase,
   } = options;
 
   await fastify.register(authRoutes, {
@@ -77,5 +83,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     createCategoryUseCase,
     updateCategoryUseCase,
     createPostUseCase,
+    deletePostUseCase,
+    deleteThreadUseCase,
   });
 };

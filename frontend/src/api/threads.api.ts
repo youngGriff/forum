@@ -42,3 +42,8 @@ export const createThread = async (input: { title: string; categoryId: string })
   const { data } = await api.post<{ data: ThreadSummary }>('threads', input);
   return data;
 };
+
+export const deleteThread = async (threadId: string) => {
+  const { data } = await api.delete<{ data: { deleted: boolean } }>(`threads/${threadId}`);
+  return data;
+};

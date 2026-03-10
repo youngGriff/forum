@@ -12,3 +12,10 @@ export const createPost = async (threadId: string, content: string) => {
   const { data } = await api.post<{ data: PostItem }>(`threads/${threadId}/posts`, { content });
   return data;
 };
+
+export const deletePost = async (postId: string, reason?: string) => {
+  const { data } = await api.delete<{ data: { deleted: boolean } }>(`posts/${postId}`, {
+    params: reason ? { reason } : undefined,
+  });
+  return data;
+};
