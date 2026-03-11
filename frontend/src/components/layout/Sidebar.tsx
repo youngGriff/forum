@@ -1,15 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getCategories } from '../../api/threads.api';
-import { authStore } from '../../store/authStore';
 import { useIsAdmin } from '../../store/useIsAdmin';
 import { useIsAuthenticated } from '../../store/useIsAuthenticated';
+import { useModerationAccess } from '../../store/useModerationAccess';
 
 export const Sidebar = () => {
   const isAuthenticated = useIsAuthenticated();
   const isAdmin = useIsAdmin();
-  const moderatorCategoryIds = authStore((s) => s.moderatorCategoryIds);
-  const canModerate = isAdmin || moderatorCategoryIds.length > 0;
+  const { canModerate } = useModerationAccess();
   const { data } = useQuery({
     queryKey: ['categories'],
     queryFn: getCategories,
