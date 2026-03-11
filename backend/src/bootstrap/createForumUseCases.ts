@@ -1,0 +1,75 @@
+import { Infrastructure } from './createInfrastructure';
+import { GetCategoriesUseCase } from '../domain/use-cases/GetCategoriesUseCase';
+import { GetCategoryThreadsUseCase } from '../domain/use-cases/GetCategoryThreadsUseCase';
+import { CreateThreadUseCase } from '../domain/use-cases/CreateThreadUseCase';
+import { GetThreadUseCase } from '../domain/use-cases/GetThreadUseCase';
+import { CreateCategoryUseCase } from '../domain/use-cases/CreateCategoryUseCase';
+import { UpdateCategoryUseCase } from '../domain/use-cases/UpdateCategoryUseCase';
+import { CreatePostUseCase } from '../domain/use-cases/CreatePostUseCase';
+import { DeletePostUseCase } from '../domain/use-cases/DeletePostUseCase';
+import { DeleteThreadUseCase } from '../domain/use-cases/DeleteThreadUseCase';
+import { ReportPostUseCase } from '../domain/use-cases/ReportPostUseCase';
+
+export const createForumUseCases = (infra: Infrastructure) => {
+  const {
+    repositories: {
+      categoryRepository,
+      threadRepository,
+      postRepository,
+      userRepository,
+      userRoleRepository,
+      banRepository,
+      reportRepository,
+    },
+    services: { permissionService },
+    uow,
+  } = infra;
+
+  const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepository);
+  const getCategoryThreadsUseCase = new GetCategoryThreadsUseCase(
+    categoryRepository,
+    threadRepository,
+    userRepository,
+  );
+  const createThreadUseCase = new CreateThreadUseCase(
+    threadRepository,
+    categoryRepository,
+    userRepository,
+    banRepository,
+  );
+  const getThreadUseCase = new GetThreadUseCase(threadRepository, postRepository, categoryRepository, userRepository);
+  const createCategoryUseCase = new CreateCategoryUseCase(categoryRepository, userRoleRepository);
+  const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepository, userRoleRepository);
+
+  const createPostUseCase = new CreatePostUseCase(uow, userRepository, banRepository);
+  const deletePostUseCase = new DeletePostUseCase(
+    postRepository,
+    threadRepository,
+    userRoleRepository,
+    permissionService,
+    banRepository,
+  );
+  const deleteThreadUseCase = new DeleteThreadUseCase(
+    threadRepository,
+    userRoleRepository,
+    permissionService,
+    banRepository,
+  );
+  const reportPostUseCase = new ReportPostUseCase(postRepository, reportRepository, banRepository);
+
+  return {
+    getCategoriesUseCase,
+    getCategoryThreadsUseCase,
+    createThreadUseCase,
+    getThreadUseCase,
+    createCategoryUseCase,
+    updateCategoryUseCase,
+    createPostUseCase,
+    deletePostUseCase,
+    deleteThreadUseCase,
+    reportPostUseCase,
+  };
+};
+
+export type ForumUseCases = ReturnType<typeof createForumUseCases>;
+
