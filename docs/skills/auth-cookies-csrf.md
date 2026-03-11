@@ -11,6 +11,7 @@
 
 ## Backend Rules
 
+- Env is centralized in `backend/src/infrastructure/config/env.ts` (required vars validated on boot)
 - Auth reads `request.cookies.accessToken`
 - Refresh route is public: `POST /api/v1/auth/refresh` (cookies carry refresh token)
 - CSRF exempt routes (no token yet):
@@ -31,4 +32,3 @@
 - CORS with credentials requires a specific `origin` (not `*`)
 - Cookie `path` matters (refresh token only sent to refresh endpoint)
 - `sameSite: 'strict'` is good for same-site dev; if cross-site in prod, revisit
-

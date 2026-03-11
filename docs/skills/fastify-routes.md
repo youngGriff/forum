@@ -50,6 +50,9 @@ fastify.post(
 
 1. Add use-case to `ApiRoutesOptions` in `backend/src/application/routes/index.ts`
 2. Pass it into `fastify.register(featureRoutes, { ... })`
-3. Create the use-case instance in `backend/src/main.ts`
-4. Pass it into `app.register(apiRoutes, { ... })`
-
+3. Create the use-case instance in the correct feature factory:
+   - `backend/src/bootstrap/createAuthUseCases.ts`
+   - `backend/src/bootstrap/createForumUseCases.ts`
+   - `backend/src/bootstrap/createModerationUseCases.ts`
+4. Ensure it’s included in `backend/src/bootstrap/createUseCases.ts`
+5. It will be passed into `app.register(apiRoutes, { ... })` via `backend/src/bootstrap/registerRoutes.ts`

@@ -25,8 +25,10 @@ Inner layers know nothing about outer layers:
   - Call use-cases, return `{ data: ... }`
   - Auth/CSRF enforced via `onRequest` hooks (not inside use-case)
 - DI:
-  - Instantiate infra repos/services once in `main.ts`
-  - Pass use-cases to plugins via `app.register(..., options)`
+  - Instantiate infra repos/services once in `backend/src/bootstrap/createInfrastructure.ts`
+  - Create per-feature use-cases in `backend/src/bootstrap/create*UseCases.ts`
+  - Pass use-cases to routes via `backend/src/bootstrap/registerRoutes.ts`
+  - Centralize env validation in `backend/src/infrastructure/config/env.ts`
 
 ## Common Footguns
 
@@ -34,4 +36,3 @@ Inner layers know nothing about outer layers:
 - Putting authorization logic inside a route handler (should be use-case + PermissionService)
 - Returning raw Fastify validation errors (must be normalized via global error handler)
 - N+1 queries in use-cases (batch `findPublicByIds`, bulk insert notifications, etc.)
-

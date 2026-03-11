@@ -9,7 +9,7 @@ Thematic forum (dev/gaming style). Clean Architecture with strict layer separati
 - **Backend:** Node.js, Fastify, Drizzle ORM v0.36+, PostgreSQL
 - **DB Driver:** postgres.js (NOT node-postgres)
 - **Frontend:** React + Vite (no Next.js)
-- **Auth:** JWT access tokens via @fastify/jwt + opaque refresh tokens
+- **Auth:** JWT access tokens via @fastify/jwt + opaque refresh tokens (random bytes, stored as hashes in DB)
 - **Realtime:** WebSockets (@fastify/websocket)
 - **Containerization:** Docker + docker-compose
 
@@ -40,6 +40,7 @@ routes → thin layer, calls use-cases only
 ```
 backend/
 └── src/
+    ├── bootstrap/                # App composition root helpers (manual DI factories)
     ├── domain/
     │   ├── entities/              # Pure TypeScript types, no dependencies
     │   ├── repositories/          # Interfaces: IThreadRepository, IPostRepository, etc.
@@ -53,6 +54,9 @@ backend/
     │   │   ├── schema.ts          # Drizzle schema
     │   │   ├── index.ts           # DB connection via postgres.js
     │   │   └── DrizzleUnitOfWork.ts
+    │   ├── config/
+    │   │   ├── env.ts            # Centralized env parsing/validation (dotenv) + typed config
+    │   │   └── getFrontendUrl.ts
     │   ├── repositories/          # Drizzle implementations of domain interfaces
     │   ├── services/
     │   │   ├── WebSocketNotificationService.ts
@@ -64,7 +68,7 @@ backend/
     ├── application/
     │   └── routes/                # Fastify route handlers, grouped by feature
     │
-    └── main.ts                    # Bootstrap + manual DI
+    └── main.ts                    # Entrypoint (create app, register plugins/routes, listen)
 
 frontend/
 └── src/
@@ -831,7 +835,7 @@ WS     /ws
 
 ## Dependency Injection
 
-Manual DI in `main.ts` — no DI containers (no InversifyJS, no tsyringe).
+Manual DI in `src/bootstrap/*.ts` (wired in `main.ts`) — no DI containers (no InversifyJS, no tsyringe).
 
 ```typescript
 const db = drizzle(postgres(connectionString))

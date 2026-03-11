@@ -32,8 +32,15 @@ return { items: rows, total: Number(totalRows[0]?.count ?? 0) };
 
 Use `INSERT ... ON CONFLICT ... DO UPDATE` / `DO NOTHING` where needed (subscriptions, reactions, etc.).
 
+## Context Joins (Moderation)
+
+When a list needs context (e.g. reports list showing thread + category), prefer returning a list item type
+that includes the context, using a single join query:
+
+- `reports -> posts -> threads -> categories`
+- Keep the shape in the repository layer (e.g. `ReportListItem`) so use-cases remain thin.
+
 ## Unit of Work
 
 - Use `IUnitOfWork.run()` when a use-case touches multiple tables atomically.
 - Infra: `backend/src/infrastructure/db/DrizzleUnitOfWork.ts`
-

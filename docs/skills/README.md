@@ -12,4 +12,4 @@ These are lightweight, project-specific "skills" (playbooks) for common tasks in
 - `auth-cookies-csrf.md` — access/refresh cookies + CSRF + axios interceptor gotchas
 - `react-query-pages.md` — React Router + TanStack Query page patterns
 - `clean-architecture-guardrails.md` — Clean Architecture rules (where code goes, what not to import)
-
+- `bootstrap-di.md` — backend composition root (env, infrastructure, per-feature use-case factories)
