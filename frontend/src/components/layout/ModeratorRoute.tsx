@@ -1,14 +1,18 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { authStore } from '../../store/authStore';
+import { useIsAdmin } from '../../store/useIsAdmin';
+import { useIsAuthenticated } from '../../store/useIsAuthenticated';
 
 export const ModeratorRoute = () => {
-  const user = authStore((s) => s.user);
-  const isAdmin = authStore((s) => s.isAdmin);
+  const isAuthenticated = useIsAuthenticated();
+  const isAdmin = useIsAdmin();
   const moderatorCategoryIds = authStore((s) => s.moderatorCategoryIds);
-  if (!user) {
+  const canModerate = isAdmin || moderatorCategoryIds.length > 0;
+
+  if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
-  if (!isAdmin && moderatorCategoryIds.length === 0) {
+  if (!canModerate) {
     return <Navigate to="/" replace />;
   }
   return <Outlet />;
