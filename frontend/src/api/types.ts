@@ -106,6 +106,18 @@ export type Ban = {
   revokedBy: string | null;
 };
 
+export type ReportDetails = {
+  report: Report;
+  category: { id: string; name: string; slug: string };
+  thread: { id: string; title: string };
+  post: { id: string; authorId: string; content: string };
+  users: {
+    reporter: PublicUser | null;
+    postAuthor: PublicUser | null;
+    resolvedBy: PublicUser | null;
+  };
+};
+
 export type PaginatedResponse<T, TMeta = { total: number; page: number; limit: number }> = {
   data: T;
   meta: TMeta;

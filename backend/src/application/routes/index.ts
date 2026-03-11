@@ -32,6 +32,7 @@ import { LockThreadUseCase } from '../../domain/use-cases/LockThreadUseCase';
 import { UnlockThreadUseCase } from '../../domain/use-cases/UnlockThreadUseCase';
 import { PinThreadUseCase } from '../../domain/use-cases/PinThreadUseCase';
 import { UnpinThreadUseCase } from '../../domain/use-cases/UnpinThreadUseCase';
+import { GetReportDetailsUseCase } from '../../domain/use-cases/GetReportDetailsUseCase';
 
 type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -55,6 +56,7 @@ type ApiRoutesOptions = {
   deleteThreadUseCase: DeleteThreadUseCase;
   reportPostUseCase: ReportPostUseCase;
   getReportsUseCase: GetReportsUseCase;
+  getReportDetailsUseCase: GetReportDetailsUseCase;
   resolveReportUseCase: ResolveReportUseCase;
   dismissReportUseCase: DismissReportUseCase;
   banUserUseCase: BanUserUseCase;
@@ -89,6 +91,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     deleteThreadUseCase,
     reportPostUseCase,
     getReportsUseCase,
+    getReportDetailsUseCase,
     resolveReportUseCase,
     dismissReportUseCase,
     banUserUseCase,
@@ -129,6 +132,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
   await fastify.register(moderationRoutes, {
     prefix: '/moderation',
     getReportsUseCase,
+    getReportDetailsUseCase,
     resolveReportUseCase,
     dismissReportUseCase,
     banUserUseCase,

@@ -9,9 +9,11 @@ import { LockThreadUseCase } from '../../domain/use-cases/LockThreadUseCase';
 import { UnlockThreadUseCase } from '../../domain/use-cases/UnlockThreadUseCase';
 import { PinThreadUseCase } from '../../domain/use-cases/PinThreadUseCase';
 import { UnpinThreadUseCase } from '../../domain/use-cases/UnpinThreadUseCase';
+import { GetReportDetailsUseCase } from '../../domain/use-cases/GetReportDetailsUseCase';
 
 type ModerationRoutesOptions = {
   getReportsUseCase: GetReportsUseCase;
+  getReportDetailsUseCase: GetReportDetailsUseCase;
   resolveReportUseCase: ResolveReportUseCase;
   dismissReportUseCase: DismissReportUseCase;
   banUserUseCase: BanUserUseCase;
@@ -63,6 +65,30 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
         data: result.reports,
         meta: { total: result.total, page: pagination.page, limit: pagination.limit },
       });
+    },
+  );
+
+  fastify.get(
+    '/reports/:id',
+    {
+      onRequest: [fastify.authenticate],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const details = await options.getReportDetailsUseCase.execute({
+        requesterId: request.user.id,
+        reportId: id,
+      });
+      return reply.send({ data: details });
     },
   );
 

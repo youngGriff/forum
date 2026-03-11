@@ -11,6 +11,12 @@ export interface IReportRepository {
   create(dto: CreateReportDTO): Promise<Report>;
   findById(id: string): Promise<Report | null>;
   findByIdWithCategoryId(id: string): Promise<{ report: Report; categoryId: string } | null>;
+  findByIdWithContext(id: string): Promise<{
+    report: Report;
+    category: { id: string; name: string; slug: string };
+    thread: { id: string; title: string };
+    post: { id: string; authorId: string; content: string };
+  } | null>;
   findByStatus(
     status: ReportStatus,
     pagination: Pagination,

@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { Db } from '../db';
-import { posts, reports, threads } from '../db/schema';
+import { categories, posts, reports, threads } from '../db/schema';
 import { Report, ReportStatus } from '../../domain/entities/Report';
 import { CreateReportDTO, IReportRepository } from '../../domain/repositories/IReportRepository';
 import { Pagination } from '../../domain/types/Pagination';
@@ -39,6 +39,31 @@ export class DrizzleReportRepository implements IReportRepository {
     const row = rows[0];
     if (!row) return null;
     return { report: row.report, categoryId: row.categoryId };
+  }
+
+  async findByIdWithContext(id: string): Promise<{
+    report: Report;
+    category: { id: string; name: string; slug: string };
+    thread: { id: string; title: string };
+    post: { id: string; authorId: string; content: string };
+  } | null> {
+    const rows = await this.db
+      .select({
+        report: reports,
+        category: { id: categories.id, name: categories.name, slug: categories.slug },
+        thread: { id: threads.id, title: threads.title },
+        post: { id: posts.id, authorId: posts.authorId, content: posts.content },
+      })
+      .from(reports)
+      .innerJoin(posts, eq(posts.id, reports.postId))
+      .innerJoin(threads, eq(threads.id, posts.threadId))
+      .innerJoin(categories, eq(categories.id, threads.categoryId))
+      .where(eq(reports.id, id))
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) return null;
+    return { report: row.report, category: row.category, thread: row.thread, post: row.post };
   }
 
   async findByStatus(

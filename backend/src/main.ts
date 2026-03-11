@@ -51,6 +51,7 @@ import { LockThreadUseCase } from './domain/use-cases/LockThreadUseCase';
 import { UnlockThreadUseCase } from './domain/use-cases/UnlockThreadUseCase';
 import { PinThreadUseCase } from './domain/use-cases/PinThreadUseCase';
 import { UnpinThreadUseCase } from './domain/use-cases/UnpinThreadUseCase';
+import { GetReportDetailsUseCase } from './domain/use-cases/GetReportDetailsUseCase';
 import { apiRoutes } from './application/routes';
 import { registerGlobalErrorHandlers } from './application/errors/globalErrorHandler';
 import { DrizzleUnitOfWork } from './infrastructure/db/DrizzleUnitOfWork';
@@ -189,6 +190,12 @@ const build = async () => {
   );
   const reportPostUseCase = new ReportPostUseCase(postRepository, reportRepository, banRepository);
   const getReportsUseCase = new GetReportsUseCase(reportRepository, userRoleRepository, permissionService);
+  const getReportDetailsUseCase = new GetReportDetailsUseCase(
+    reportRepository,
+    userRepository,
+    userRoleRepository,
+    permissionService,
+  );
   const resolveReportUseCase = new ResolveReportUseCase(
     reportRepository,
     userRoleRepository,
@@ -256,6 +263,7 @@ const build = async () => {
     deleteThreadUseCase,
     reportPostUseCase,
     getReportsUseCase,
+    getReportDetailsUseCase,
     resolveReportUseCase,
     dismissReportUseCase,
     banUserUseCase,
