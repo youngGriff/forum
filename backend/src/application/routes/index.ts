@@ -20,6 +20,7 @@ import { IsAdminUseCase } from '../../domain/use-cases/IsAdminUseCase';
 import { CreatePostUseCase } from '../../domain/use-cases/CreatePostUseCase';
 import { DeletePostUseCase } from '../../domain/use-cases/DeletePostUseCase';
 import { DeleteThreadUseCase } from '../../domain/use-cases/DeleteThreadUseCase';
+import { GetModeratorCategoryIdsUseCase } from '../../domain/use-cases/GetModeratorCategoryIdsUseCase';
 import { ReportPostUseCase } from '../../domain/use-cases/ReportPostUseCase';
 import { GetReportsUseCase } from '../../domain/use-cases/GetReportsUseCase';
 import { ResolveReportUseCase } from '../../domain/use-cases/ResolveReportUseCase';
@@ -38,6 +39,7 @@ type ApiRoutesOptions = {
   requestPasswordResetUseCase: RequestPasswordResetUseCase;
   resetPasswordUseCase: ResetPasswordUseCase;
   isAdminUseCase: IsAdminUseCase;
+  getModeratorCategoryIdsUseCase: GetModeratorCategoryIdsUseCase;
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
   createThreadUseCase: CreateThreadUseCase;
@@ -67,6 +69,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     requestPasswordResetUseCase,
     resetPasswordUseCase,
     isAdminUseCase,
+    getModeratorCategoryIdsUseCase,
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
     createThreadUseCase,
@@ -95,6 +98,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     requestPasswordResetUseCase,
     resetPasswordUseCase,
     isAdminUseCase,
+    getModeratorCategoryIdsUseCase,
   });
 
   await fastify.register(forumRoutes, {

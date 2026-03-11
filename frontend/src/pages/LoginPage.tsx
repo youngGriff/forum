@@ -38,6 +38,7 @@ export const LoginPage = () => {
           activeBan: result.data.activeBan,
           csrfToken: result.data.csrfToken,
           isAdmin: result.data.isAdmin,
+          moderatorCategoryIds: result.data.moderatorCategoryIds,
         });
         navigate('/');
       })

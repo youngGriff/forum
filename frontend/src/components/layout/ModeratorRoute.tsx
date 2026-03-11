@@ -4,11 +4,11 @@ import { authStore } from '../../store/authStore';
 export const ModeratorRoute = () => {
   const user = authStore((s) => s.user);
   const isAdmin = authStore((s) => s.isAdmin);
+  const moderatorCategoryIds = authStore((s) => s.moderatorCategoryIds);
   if (!user) {
     return <Navigate to="/login" replace />;
   }
-  // MVP: moderation UI is admin-only until we expose moderator scopes to the frontend.
-  if (!isAdmin) {
+  if (!isAdmin && moderatorCategoryIds.length === 0) {
     return <Navigate to="/" replace />;
   }
   return <Outlet />;

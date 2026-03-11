@@ -33,6 +33,7 @@ export const AppLayout = () => {
             activeBan: result.data.activeBan,
             csrfToken: result.data.csrfToken,
             isAdmin: result.data.isAdmin,
+            moderatorCategoryIds: result.data.moderatorCategoryIds,
           });
         }
       })

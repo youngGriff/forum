@@ -39,6 +39,7 @@ import { IsAdminUseCase } from './domain/use-cases/IsAdminUseCase';
 import { CreatePostUseCase } from './domain/use-cases/CreatePostUseCase';
 import { DeletePostUseCase } from './domain/use-cases/DeletePostUseCase';
 import { DeleteThreadUseCase } from './domain/use-cases/DeleteThreadUseCase';
+import { GetModeratorCategoryIdsUseCase } from './domain/use-cases/GetModeratorCategoryIdsUseCase';
 import { ReportPostUseCase } from './domain/use-cases/ReportPostUseCase';
 import { GetReportsUseCase } from './domain/use-cases/GetReportsUseCase';
 import { ResolveReportUseCase } from './domain/use-cases/ResolveReportUseCase';
@@ -167,6 +168,7 @@ const build = async () => {
   const createCategoryUseCase = new CreateCategoryUseCase(categoryRepository, userRoleRepository);
   const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepository, userRoleRepository);
   const isAdminUseCase = new IsAdminUseCase(userRoleRepository);
+  const getModeratorCategoryIdsUseCase = new GetModeratorCategoryIdsUseCase(userRoleRepository);
   const createPostUseCase = new CreatePostUseCase(uow, userRepository, banRepository);
   const deletePostUseCase = new DeletePostUseCase(
     postRepository,
@@ -214,6 +216,7 @@ const build = async () => {
     requestPasswordResetUseCase,
     resetPasswordUseCase,
     isAdminUseCase,
+    getModeratorCategoryIdsUseCase,
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
     createThreadUseCase,

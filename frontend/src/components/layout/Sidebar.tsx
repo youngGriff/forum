@@ -6,6 +6,8 @@ import { authStore } from '../../store/authStore';
 export const Sidebar = () => {
   const user = authStore((s) => s.user);
   const isAdmin = authStore((s) => s.isAdmin);
+  const moderatorCategoryIds = authStore((s) => s.moderatorCategoryIds);
+  const canModerate = Boolean(isAdmin) || moderatorCategoryIds.length > 0;
   const { data } = useQuery({
     queryKey: ['categories'],
     queryFn: getCategories,
@@ -20,10 +22,12 @@ export const Sidebar = () => {
             <Link to="/admin/categories" className="text-cyan-200/90">
               Admin: Categories
             </Link>
-            <Link to="/moderation/reports" className="text-cyan-200/90">
-              Admin: Reports
-            </Link>
           </>
+        )}
+        {user && canModerate && (
+          <Link to="/moderation/reports" className="text-cyan-200/90">
+            Moderation: Reports
+          </Link>
         )}
         {data?.data.map((category) => (
           <Link key={category.id} to={`/c/${category.slug}`}>

@@ -10,6 +10,7 @@ import { RequestPasswordResetUseCase } from '../../domain/use-cases/RequestPassw
 import { ResetPasswordUseCase } from '../../domain/use-cases/ResetPasswordUseCase';
 import { ApplicationError } from '../../domain/ApplicationError.ts';
 import { IsAdminUseCase } from '../../domain/use-cases/IsAdminUseCase';
+import { GetModeratorCategoryIdsUseCase } from '../../domain/use-cases/GetModeratorCategoryIdsUseCase';
 
 type AuthRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -21,6 +22,7 @@ type AuthRoutesOptions = {
   requestPasswordResetUseCase: RequestPasswordResetUseCase;
   resetPasswordUseCase: ResetPasswordUseCase;
   isAdminUseCase: IsAdminUseCase;
+  getModeratorCategoryIdsUseCase: GetModeratorCategoryIdsUseCase;
 };
 
 const cookieBase = {
@@ -106,9 +108,10 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
       setAuthCookies(reply, accessToken, result.refreshToken);
       const csrfToken = reply.generateCsrf({ userInfo: result.user.id });
       const isAdmin = await options.isAdminUseCase.execute(result.user.id);
+      const moderatorCategoryIds = await options.getModeratorCategoryIdsUseCase.execute(result.user.id);
 
       return reply.send({
-        data: { user: result.user, activeBan: result.activeBan, csrfToken, isAdmin },
+        data: { user: result.user, activeBan: result.activeBan, csrfToken, isAdmin, moderatorCategoryIds },
       });
     },
   );
@@ -124,9 +127,10 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
     setAuthCookies(reply, accessToken, result.refreshToken);
     const csrfToken = reply.generateCsrf({ userInfo: result.user.id });
     const isAdmin = await options.isAdminUseCase.execute(result.user.id);
+    const moderatorCategoryIds = await options.getModeratorCategoryIdsUseCase.execute(result.user.id);
 
     return reply.send({
-      data: { user: result.user, activeBan: result.activeBan, csrfToken, isAdmin },
+      data: { user: result.user, activeBan: result.activeBan, csrfToken, isAdmin, moderatorCategoryIds },
     });
   });
 

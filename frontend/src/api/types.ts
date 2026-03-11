@@ -15,6 +15,7 @@ export type AuthResponse = {
     activeBan: ActiveBan | null;
     csrfToken?: string;
     isAdmin?: boolean;
+    moderatorCategoryIds?: string[];
   };
 };
 

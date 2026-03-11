@@ -22,11 +22,22 @@ export class GetReportsUseCase {
     input: GetReportsInput,
   ): Promise<{ reports: Report[]; total: number }> {
     const roles = await this.userRoleRepository.findByUserId(input.requesterId);
-    if (!this.permissionService.isAdmin(roles)) {
-      throw new ForbiddenError('Admin only');
+    if (this.permissionService.isAdmin(roles)) {
+      return this.reportRepository.findByStatus(input.status, input.pagination);
     }
 
-    return this.reportRepository.findByStatus(input.status, input.pagination);
+    const moderatedCategoryIds = roles
+      .filter((r) => r.role === 'moderator' && r.categoryId !== null)
+      .map((r) => r.categoryId) as string[];
+
+    if (moderatedCategoryIds.length === 0) {
+      throw new ForbiddenError('Not allowed');
+    }
+
+    return this.reportRepository.findByStatusForCategoryIds(
+      input.status,
+      moderatedCategoryIds,
+      input.pagination,
+    );
   }
 }
-
