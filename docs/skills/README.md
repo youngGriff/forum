@@ -2,8 +2,8 @@
 
 These are lightweight, project-specific "skills" (playbooks) for common tasks in this repo.
 
-- They are **not** Codex app skills.
 - They are meant to be quick references for humans (and for future us).
+- The Codex-readable project skills live in `.agents/skills/**/SKILL.md` and reference these documents.
 
 ## Index
 
