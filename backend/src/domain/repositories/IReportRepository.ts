@@ -7,6 +7,11 @@ export type CreateReportDTO = {
   reason: string;
 };
 
+export type ReportListItem = Report & {
+  category: { id: string; name: string; slug: string };
+  thread: { id: string; title: string };
+};
+
 export interface IReportRepository {
   create(dto: CreateReportDTO): Promise<Report>;
   findById(id: string): Promise<Report | null>;
@@ -26,6 +31,15 @@ export interface IReportRepository {
     categoryIds: string[],
     pagination: Pagination,
   ): Promise<{ reports: Report[]; total: number }>;
+  findListByStatus(
+    status: ReportStatus,
+    pagination: Pagination,
+  ): Promise<{ reports: ReportListItem[]; total: number }>;
+  findListByStatusForCategoryIds(
+    status: ReportStatus,
+    categoryIds: string[],
+    pagination: Pagination,
+  ): Promise<{ reports: ReportListItem[]; total: number }>;
   resolve(reportId: string, resolvedBy: string, note: string): Promise<void>;
   dismiss(reportId: string, resolvedBy: string, note: string): Promise<void>;
 }

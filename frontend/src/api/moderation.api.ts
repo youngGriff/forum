@@ -1,8 +1,8 @@
 import { api } from './client';
-import { Ban, PaginatedResponse, Report, ReportDetails, ReportStatus } from './types';
+import { Ban, PaginatedResponse, ReportDetails, ReportListItem, ReportStatus } from './types';
 
 export const getReports = async (input?: { status?: ReportStatus; page?: number }) => {
-  const { data } = await api.get<PaginatedResponse<Report[]>>('moderation/reports', {
+  const { data } = await api.get<PaginatedResponse<ReportListItem[]>>('moderation/reports', {
     params: { status: input?.status ?? 'open', page: input?.page ?? 1, limit: 20 },
   });
   return data;

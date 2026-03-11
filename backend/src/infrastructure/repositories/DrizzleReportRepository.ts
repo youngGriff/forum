@@ -2,7 +2,11 @@ import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { Db } from '../db';
 import { categories, posts, reports, threads } from '../db/schema';
 import { Report, ReportStatus } from '../../domain/entities/Report';
-import { CreateReportDTO, IReportRepository } from '../../domain/repositories/IReportRepository';
+import {
+  CreateReportDTO,
+  IReportRepository,
+  ReportListItem,
+} from '../../domain/repositories/IReportRepository';
 import { Pagination } from '../../domain/types/Pagination';
 
 export class DrizzleReportRepository implements IReportRepository {
@@ -117,6 +121,77 @@ export class DrizzleReportRepository implements IReportRepository {
     ]);
 
     return { reports: rows.map((r) => r.report), total: Number(totalRows[0]?.count ?? 0) };
+  }
+
+  async findListByStatus(
+    status: ReportStatus,
+    pagination: Pagination,
+  ): Promise<{ reports: ReportListItem[]; total: number }> {
+    const offset = (pagination.page - 1) * pagination.limit;
+
+    const [rows, totalRows] = await Promise.all([
+      this.db
+        .select({
+          report: reports,
+          category: { id: categories.id, name: categories.name, slug: categories.slug },
+          thread: { id: threads.id, title: threads.title },
+        })
+        .from(reports)
+        .innerJoin(posts, eq(posts.id, reports.postId))
+        .innerJoin(threads, eq(threads.id, posts.threadId))
+        .innerJoin(categories, eq(categories.id, threads.categoryId))
+        .where(eq(reports.status, status))
+        .orderBy(desc(reports.createdAt))
+        .limit(pagination.limit)
+        .offset(offset),
+      this.db.select({ count: count() }).from(reports).where(eq(reports.status, status)),
+    ]);
+
+    return {
+      reports: rows.map((r) => ({ ...r.report, category: r.category, thread: r.thread })),
+      total: Number(totalRows[0]?.count ?? 0),
+    };
+  }
+
+  async findListByStatusForCategoryIds(
+    status: ReportStatus,
+    categoryIds: string[],
+    pagination: Pagination,
+  ): Promise<{ reports: ReportListItem[]; total: number }> {
+    if (categoryIds.length === 0) {
+      return { reports: [], total: 0 };
+    }
+
+    const offset = (pagination.page - 1) * pagination.limit;
+    const where = and(eq(reports.status, status), inArray(threads.categoryId, categoryIds));
+
+    const [rows, totalRows] = await Promise.all([
+      this.db
+        .select({
+          report: reports,
+          category: { id: categories.id, name: categories.name, slug: categories.slug },
+          thread: { id: threads.id, title: threads.title },
+        })
+        .from(reports)
+        .innerJoin(posts, eq(posts.id, reports.postId))
+        .innerJoin(threads, eq(threads.id, posts.threadId))
+        .innerJoin(categories, eq(categories.id, threads.categoryId))
+        .where(where)
+        .orderBy(desc(reports.createdAt))
+        .limit(pagination.limit)
+        .offset(offset),
+      this.db
+        .select({ count: count() })
+        .from(reports)
+        .innerJoin(posts, eq(posts.id, reports.postId))
+        .innerJoin(threads, eq(threads.id, posts.threadId))
+        .where(where),
+    ]);
+
+    return {
+      reports: rows.map((r) => ({ ...r.report, category: r.category, thread: r.thread })),
+      total: Number(totalRows[0]?.count ?? 0),
+    };
   }
 
   async resolve(reportId: string, resolvedBy: string, note: string): Promise<void> {

@@ -95,6 +95,11 @@ export type Report = {
   createdAt: string;
 };
 
+export type ReportListItem = Report & {
+  category: { id: string; name: string; slug: string };
+  thread: { id: string; title: string };
+};
+
 export type Ban = {
   id: string;
   userId: string;

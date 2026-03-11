@@ -1,6 +1,7 @@
 import { ForbiddenError } from '../errors';
 import { Pagination } from '../types/Pagination';
-import { Report, ReportStatus } from '../entities/Report';
+import { ReportStatus } from '../entities/Report';
+import { ReportListItem } from '../repositories/IReportRepository';
 import { IReportRepository } from '../repositories/IReportRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
 import { IPermissionService } from '../services/IPermissionService';
@@ -20,10 +21,10 @@ export class GetReportsUseCase {
 
   async execute(
     input: GetReportsInput,
-  ): Promise<{ reports: Report[]; total: number }> {
+  ): Promise<{ reports: ReportListItem[]; total: number }> {
     const roles = await this.userRoleRepository.findByUserId(input.requesterId);
     if (this.permissionService.isAdmin(roles)) {
-      return this.reportRepository.findByStatus(input.status, input.pagination);
+      return this.reportRepository.findListByStatus(input.status, input.pagination);
     }
 
     const moderatedCategoryIds = roles
@@ -34,7 +35,7 @@ export class GetReportsUseCase {
       throw new ForbiddenError('Not allowed');
     }
 
-    return this.reportRepository.findByStatusForCategoryIds(
+    return this.reportRepository.findListByStatusForCategoryIds(
       input.status,
       moderatedCategoryIds,
       input.pagination,

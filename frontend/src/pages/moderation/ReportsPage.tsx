@@ -79,6 +79,17 @@ export const ReportsPage = () => {
                     {r.status}
                   </span>
                 </p>
+                <p className="mt-2 text-sm text-white/70">
+                  Category:{' '}
+                  <Link className="text-cyan-200/90 hover:text-cyan-200" to={`/c/${r.category.slug}`}>
+                    {r.category.name}
+                  </Link>
+                  {' · '}
+                  Thread:{' '}
+                  <Link className="text-cyan-200/90 hover:text-cyan-200" to={`/t/${r.thread.id}`}>
+                    {r.thread.title}
+                  </Link>
+                </p>
                 <p className="mt-2 whitespace-pre-wrap text-white/85">{r.reason}</p>
                 <p className="mt-3 text-xs text-white/50">
                   Post: {r.postId} · Reporter: {r.reporterId} · {new Date(r.createdAt).toLocaleString()}
