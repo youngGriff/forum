@@ -6,6 +6,7 @@ import { deleteThread } from '../api/threads.api';
 import { lockThread, pinThread, unlockThread, unpinThread } from '../api/moderation.api';
 import { queryKeys } from '../lib/queryKeys';
 import { authStore } from '../store/authStore';
+import { useCanModerateCategory } from '../store/useCanModerateCategory';
 import { normalizeApiError } from '../lib/apiErrors';
 
 export const ThreadPage = () => {
@@ -16,7 +17,6 @@ export const ThreadPage = () => {
   const userId = user?.id ?? null;
   const activeBan = authStore((s) => s.activeBan);
   const isAdmin = authStore((s) => s.isAdmin);
-  const moderatorCategoryIds = authStore((s) => s.moderatorCategoryIds);
   const [content, setContent] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -35,10 +35,7 @@ export const ThreadPage = () => {
     Boolean(userId) &&
     !activeBan &&
     (Boolean(isAdmin) || data?.data.thread.authorId === userId);
-  const canModerateThisCategory =
-    Boolean(userId) &&
-    !activeBan &&
-    (isAdmin || (data?.data.category.id ? moderatorCategoryIds.includes(data.data.category.id) : false));
+  const canModerateThisCategory = useCanModerateCategory(data?.data.category.id);
 
   const banMessage = useMemo(() => {
     if (!activeBan) return null;
