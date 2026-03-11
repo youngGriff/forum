@@ -2,15 +2,12 @@ import cookie from '@fastify/cookie';
 import csrf from '@fastify/csrf-protection';
 import fp from 'fastify-plugin';
 import { FastifyPluginAsync } from 'fastify';
+import { env, getCsrfHmacKey } from '../config/env';
 
 const plugin: FastifyPluginAsync = async (fastify) => {
-  const secret = process.env.COOKIE_SECRET;
-  if (!secret) {
-    throw new Error('COOKIE_SECRET is required');
-  }
-  const hmacKey = process.env.CSRF_HMAC_KEY ?? secret;
+  const hmacKey = getCsrfHmacKey();
 
-  await fastify.register(cookie, { secret });
+  await fastify.register(cookie, { secret: env.cookieSecret });
   await fastify.register(csrf, {
     sessionPlugin: '@fastify/cookie',
     csrfOpts: {
@@ -20,7 +17,7 @@ const plugin: FastifyPluginAsync = async (fastify) => {
       httpOnly: true,
       signed: true,
       sameSite: 'strict',
-      secure: process.env.NODE_ENV === 'production',
+      secure: env.isProduction,
       path: '/',
     },
     getUserInfo: (req) => {

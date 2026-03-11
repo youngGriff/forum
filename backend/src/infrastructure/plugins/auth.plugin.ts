@@ -3,15 +3,11 @@ import fp from 'fastify-plugin';
 import { FastifyPluginAsync } from 'fastify';
 import { UnauthorizedError } from '../../domain/errors';
 import { ApplicationError } from '../../domain/ApplicationError.ts';
+import { env } from '../config/env';
 
 const plugin: FastifyPluginAsync = async (fastify) => {
-  const secret = process.env.JWT_ACCESS_SECRET;
-  if (!secret) {
-    throw new Error('JWT_ACCESS_SECRET is required');
-  }
-
   await fastify.register(jwt, {
-    secret,
+    secret: env.jwtAccessSecret,
     cookie: {
       cookieName: 'accessToken',
       signed: false,

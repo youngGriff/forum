@@ -2,11 +2,10 @@ import cors from '@fastify/cors';
 import fp from 'fastify-plugin';
 import { FastifyPluginAsync } from 'fastify';
 import { getFrontendUrl } from '../config/getFrontendUrl';
+import { env } from '../config/env';
 
 const plugin: FastifyPluginAsync = async (fastify) => {
-  const isProduction = process.env.NODE_ENV === 'production';
-
-  if (!isProduction) {
+  if (!env.isProduction) {
     await fastify.register(cors, {
       // In local development we reflect any Origin.
       origin: true,

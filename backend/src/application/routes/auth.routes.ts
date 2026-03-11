@@ -11,6 +11,7 @@ import { ResetPasswordUseCase } from '../../domain/use-cases/ResetPasswordUseCas
 import { ApplicationError } from '../../domain/ApplicationError.ts';
 import { IsAdminUseCase } from '../../domain/use-cases/IsAdminUseCase';
 import { GetModeratorCategoryIdsUseCase } from '../../domain/use-cases/GetModeratorCategoryIdsUseCase';
+import { env } from '../../infrastructure/config/env';
 
 type AuthRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -27,7 +28,7 @@ type AuthRoutesOptions = {
 
 const cookieBase = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
+  secure: env.isProduction,
   sameSite: 'strict' as const,
 };
 
