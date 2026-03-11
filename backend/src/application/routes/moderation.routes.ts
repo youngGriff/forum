@@ -5,6 +5,10 @@ import { DismissReportUseCase } from '../../domain/use-cases/DismissReportUseCas
 import { BanUserUseCase } from '../../domain/use-cases/BanUserUseCase';
 import { UnbanUserUseCase } from '../../domain/use-cases/UnbanUserUseCase';
 import { GetUserBansUseCase } from '../../domain/use-cases/GetUserBansUseCase';
+import { LockThreadUseCase } from '../../domain/use-cases/LockThreadUseCase';
+import { UnlockThreadUseCase } from '../../domain/use-cases/UnlockThreadUseCase';
+import { PinThreadUseCase } from '../../domain/use-cases/PinThreadUseCase';
+import { UnpinThreadUseCase } from '../../domain/use-cases/UnpinThreadUseCase';
 
 type ModerationRoutesOptions = {
   getReportsUseCase: GetReportsUseCase;
@@ -13,6 +17,10 @@ type ModerationRoutesOptions = {
   banUserUseCase: BanUserUseCase;
   unbanUserUseCase: UnbanUserUseCase;
   getUserBansUseCase: GetUserBansUseCase;
+  lockThreadUseCase: LockThreadUseCase;
+  unlockThreadUseCase: UnlockThreadUseCase;
+  pinThreadUseCase: PinThreadUseCase;
+  unpinThreadUseCase: UnpinThreadUseCase;
 };
 
 const toPagination = (query: { page?: number; limit?: number }) => {
@@ -215,6 +223,102 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
 
       const bans = await options.getUserBansUseCase.execute(request.user.id, id);
       return reply.send({ data: bans });
+    },
+  );
+
+  fastify.patch(
+    '/threads/:id/lock',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      await options.lockThreadUseCase.execute({
+        requesterId: request.user.id,
+        threadId: id,
+      });
+      return reply.send({ data: { locked: true } });
+    },
+  );
+
+  fastify.patch(
+    '/threads/:id/unlock',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      await options.unlockThreadUseCase.execute({
+        requesterId: request.user.id,
+        threadId: id,
+      });
+      return reply.send({ data: { locked: false } });
+    },
+  );
+
+  fastify.patch(
+    '/threads/:id/pin',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      await options.pinThreadUseCase.execute({
+        requesterId: request.user.id,
+        threadId: id,
+      });
+      return reply.send({ data: { pinned: true } });
+    },
+  );
+
+  fastify.patch(
+    '/threads/:id/unpin',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      await options.unpinThreadUseCase.execute({
+        requesterId: request.user.id,
+        threadId: id,
+      });
+      return reply.send({ data: { pinned: false } });
     },
   );
 };

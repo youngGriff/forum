@@ -37,3 +37,22 @@ export const getUserBans = async (userId: string) => {
   return data;
 };
 
+export const lockThread = async (threadId: string) => {
+  const { data } = await api.patch<{ data: { locked: boolean } }>(`moderation/threads/${threadId}/lock`);
+  return data;
+};
+
+export const unlockThread = async (threadId: string) => {
+  const { data } = await api.patch<{ data: { locked: boolean } }>(`moderation/threads/${threadId}/unlock`);
+  return data;
+};
+
+export const pinThread = async (threadId: string) => {
+  const { data } = await api.patch<{ data: { pinned: boolean } }>(`moderation/threads/${threadId}/pin`);
+  return data;
+};
+
+export const unpinThread = async (threadId: string) => {
+  const { data } = await api.patch<{ data: { pinned: boolean } }>(`moderation/threads/${threadId}/unpin`);
+  return data;
+};

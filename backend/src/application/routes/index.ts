@@ -28,6 +28,10 @@ import { DismissReportUseCase } from '../../domain/use-cases/DismissReportUseCas
 import { BanUserUseCase } from '../../domain/use-cases/BanUserUseCase';
 import { UnbanUserUseCase } from '../../domain/use-cases/UnbanUserUseCase';
 import { GetUserBansUseCase } from '../../domain/use-cases/GetUserBansUseCase';
+import { LockThreadUseCase } from '../../domain/use-cases/LockThreadUseCase';
+import { UnlockThreadUseCase } from '../../domain/use-cases/UnlockThreadUseCase';
+import { PinThreadUseCase } from '../../domain/use-cases/PinThreadUseCase';
+import { UnpinThreadUseCase } from '../../domain/use-cases/UnpinThreadUseCase';
 
 type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -56,6 +60,10 @@ type ApiRoutesOptions = {
   banUserUseCase: BanUserUseCase;
   unbanUserUseCase: UnbanUserUseCase;
   getUserBansUseCase: GetUserBansUseCase;
+  lockThreadUseCase: LockThreadUseCase;
+  unlockThreadUseCase: UnlockThreadUseCase;
+  pinThreadUseCase: PinThreadUseCase;
+  unpinThreadUseCase: UnpinThreadUseCase;
 };
 
 export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, options) => {
@@ -86,6 +94,10 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     banUserUseCase,
     unbanUserUseCase,
     getUserBansUseCase,
+    lockThreadUseCase,
+    unlockThreadUseCase,
+    pinThreadUseCase,
+    unpinThreadUseCase,
   } = options;
 
   await fastify.register(authRoutes, {
@@ -122,5 +134,9 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     banUserUseCase,
     unbanUserUseCase,
     getUserBansUseCase,
+    lockThreadUseCase,
+    unlockThreadUseCase,
+    pinThreadUseCase,
+    unpinThreadUseCase,
   });
 };

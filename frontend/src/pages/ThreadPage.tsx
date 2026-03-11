@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { createPost, deletePost, getThread, reportPost } from '../api/posts.api';
 import { deleteThread } from '../api/threads.api';
+import { lockThread, pinThread, unlockThread, unpinThread } from '../api/moderation.api';
 import { queryKeys } from '../lib/queryKeys';
 import { authStore } from '../store/authStore';
 import { normalizeApiError } from '../lib/apiErrors';
@@ -15,6 +16,7 @@ export const ThreadPage = () => {
   const userId = user?.id ?? null;
   const activeBan = authStore((s) => s.activeBan);
   const isAdmin = authStore((s) => s.isAdmin);
+  const moderatorCategoryIds = authStore((s) => s.moderatorCategoryIds);
   const [content, setContent] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -27,11 +29,16 @@ export const ThreadPage = () => {
   });
 
   const threadLocked = Boolean(data?.data.thread.isLocked);
+  const threadPinned = Boolean(data?.data.thread.isPinned);
   const canWrite = Boolean(userId) && !activeBan && !threadLocked;
   const canDeleteThread =
     Boolean(userId) &&
     !activeBan &&
     (Boolean(isAdmin) || data?.data.thread.authorId === userId);
+  const canModerateThisCategory =
+    Boolean(userId) &&
+    !activeBan &&
+    (isAdmin || (data?.data.category.id ? moderatorCategoryIds.includes(data.data.category.id) : false));
 
   const banMessage = useMemo(() => {
     if (!activeBan) return null;
@@ -75,6 +82,70 @@ export const ThreadPage = () => {
     },
   });
 
+  const lockMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) throw new Error('Missing thread id');
+      return lockThread(id);
+    },
+    onSuccess: async () => {
+      setActionError(null);
+      setActionNotice('Thread locked.');
+      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      if (data?.data.category.slug) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(data.data.category.slug) });
+      }
+    },
+    onError: (err) => setActionError(normalizeApiError(err).message),
+  });
+
+  const unlockMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) throw new Error('Missing thread id');
+      return unlockThread(id);
+    },
+    onSuccess: async () => {
+      setActionError(null);
+      setActionNotice('Thread unlocked.');
+      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      if (data?.data.category.slug) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(data.data.category.slug) });
+      }
+    },
+    onError: (err) => setActionError(normalizeApiError(err).message),
+  });
+
+  const pinMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) throw new Error('Missing thread id');
+      return pinThread(id);
+    },
+    onSuccess: async () => {
+      setActionError(null);
+      setActionNotice('Thread pinned.');
+      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      if (data?.data.category.slug) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(data.data.category.slug) });
+      }
+    },
+    onError: (err) => setActionError(normalizeApiError(err).message),
+  });
+
+  const unpinMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) throw new Error('Missing thread id');
+      return unpinThread(id);
+    },
+    onSuccess: async () => {
+      setActionError(null);
+      setActionNotice('Thread unpinned.');
+      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      if (data?.data.category.slug) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(data.data.category.slug) });
+      }
+    },
+    onError: (err) => setActionError(normalizeApiError(err).message),
+  });
+
   const deletePostMutation = useMutation({
     mutationFn: async (input: { postId: string }) => deletePost(input.postId),
     onSuccess: async () => {
@@ -112,16 +183,52 @@ export const ThreadPage = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {threadPinned ? (
+            <span className="rounded-full bg-cyan-400/15 px-2 py-1 text-xs text-cyan-200">Pinned</span>
+          ) : null}
           {threadLocked ? (
             <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs text-amber-200">Locked</span>
           ) : null}
+
+          {canModerateThisCategory ? (
+            <>
+              <button
+                type="button"
+                disabled={pinMutation.isPending || unpinMutation.isPending}
+                onClick={() => {
+                  setActionError(null);
+                  setActionNotice(null);
+                  if (threadPinned) unpinMutation.mutate();
+                  else pinMutation.mutate();
+                }}
+                className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {threadPinned ? 'Unpin' : 'Pin'}
+              </button>
+              <button
+                type="button"
+                disabled={lockMutation.isPending || unlockMutation.isPending}
+                onClick={() => {
+                  setActionError(null);
+                  setActionNotice(null);
+                  if (threadLocked) unlockMutation.mutate();
+                  else lockMutation.mutate();
+                }}
+                className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {threadLocked ? 'Unlock' : 'Lock'}
+              </button>
+            </>
+          ) : null}
+
           {canDeleteThread ? (
             <button
               type="button"
               disabled={deleteThreadMutation.isPending}
               onClick={() => {
                 setActionError(null);
+                setActionNotice(null);
                 if (!confirm('Delete this thread? This cannot be undone.')) return;
                 deleteThreadMutation.mutate();
               }}
