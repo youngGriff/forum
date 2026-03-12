@@ -90,4 +90,3 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
 };
 
 export type AuthUseCases = ReturnType<typeof createAuthUseCases>;
-

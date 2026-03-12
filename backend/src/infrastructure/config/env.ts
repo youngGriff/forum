@@ -27,7 +27,10 @@ export const env = {
   port: Number(process.env.PORT ?? 3000),
 
   databaseUrl: requireEnv('DATABASE_URL', process.env.DATABASE_URL),
-  frontendUrl: normalizeSingleUrl('FRONTEND_URL', requireEnv('FRONTEND_URL', process.env.FRONTEND_URL)),
+  frontendUrl: normalizeSingleUrl(
+    'FRONTEND_URL',
+    requireEnv('FRONTEND_URL', process.env.FRONTEND_URL),
+  ),
 
   cookieSecret: requireEnv('COOKIE_SECRET', process.env.COOKIE_SECRET),
   csrfHmacKey: (process.env.CSRF_HMAC_KEY ?? '').trim(),
@@ -38,4 +41,3 @@ export const env = {
 export const getCsrfHmacKey = () => {
   return env.csrfHmacKey || env.cookieSecret;
 };
-

@@ -64,4 +64,3 @@ describe('RevokeRoleUseCase', () => {
     expect(revokeRole).toHaveBeenCalledWith('u1', 'moderator', 'c1');
   });
 });
-

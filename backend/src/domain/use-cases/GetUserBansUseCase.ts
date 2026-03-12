@@ -20,4 +20,3 @@ export class GetUserBansUseCase {
     return this.banRepository.findByUserId(userId);
   }
 }
-

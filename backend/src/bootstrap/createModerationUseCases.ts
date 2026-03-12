@@ -26,7 +26,11 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     services: { permissionService, notificationService },
   } = infra;
 
-  const getReportsUseCase = new GetReportsUseCase(reportRepository, userRoleRepository, permissionService);
+  const getReportsUseCase = new GetReportsUseCase(
+    reportRepository,
+    userRoleRepository,
+    permissionService,
+  );
   const getReportDetailsUseCase = new GetReportDetailsUseCase(
     reportRepository,
     userRepository,
@@ -60,7 +64,11 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     permissionService,
     notificationService,
   );
-  const getUserBansUseCase = new GetUserBansUseCase(banRepository, userRoleRepository, permissionService);
+  const getUserBansUseCase = new GetUserBansUseCase(
+    banRepository,
+    userRoleRepository,
+    permissionService,
+  );
 
   const lockThreadUseCase = new LockThreadUseCase(
     threadRepository,
@@ -75,7 +83,12 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     permissionService,
     banRepository,
   );
-  const pinThreadUseCase = new PinThreadUseCase(threadRepository, userRoleRepository, permissionService, banRepository);
+  const pinThreadUseCase = new PinThreadUseCase(
+    threadRepository,
+    userRoleRepository,
+    permissionService,
+    banRepository,
+  );
   const unpinThreadUseCase = new UnpinThreadUseCase(
     threadRepository,
     userRoleRepository,
@@ -83,7 +96,11 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     banRepository,
   );
 
-  const assignRoleUseCase = new AssignRoleUseCase(userRepository, userRoleRepository, permissionService);
+  const assignRoleUseCase = new AssignRoleUseCase(
+    userRepository,
+    userRoleRepository,
+    permissionService,
+  );
   const revokeRoleUseCase = new RevokeRoleUseCase(userRoleRepository, permissionService);
 
   return {

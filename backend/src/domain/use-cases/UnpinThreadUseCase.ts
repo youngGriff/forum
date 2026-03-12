@@ -38,4 +38,3 @@ export class UnpinThreadUseCase {
     return updated;
   }
 }
-

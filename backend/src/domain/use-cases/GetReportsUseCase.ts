@@ -19,9 +19,7 @@ export class GetReportsUseCase {
     private readonly permissionService: IPermissionService,
   ) {}
 
-  async execute(
-    input: GetReportsInput,
-  ): Promise<{ reports: ReportListItem[]; total: number }> {
+  async execute(input: GetReportsInput): Promise<{ reports: ReportListItem[]; total: number }> {
     const roles = await this.userRoleRepository.findByUserId(input.requesterId);
     if (this.permissionService.isAdmin(roles)) {
       return this.reportRepository.findListByStatus(input.status, input.pagination);

@@ -2,7 +2,7 @@ import { UnauthorizedError } from '../errors';
 import { IEmailVerificationTokenRepository } from '../repositories/IEmailVerificationTokenRepository';
 import { IUserRepository } from '../repositories/IUserRepository';
 import { IOneTimeTokenService } from '../services/IOneTimeTokenService';
-import {ApplicationError} from "../../domain/ApplicationError.ts";
+import { ApplicationError } from '../../domain/ApplicationError.ts';
 
 export type VerifyEmailInput = { token: string };
 

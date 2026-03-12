@@ -33,42 +33,59 @@ export class WebSocketNotificationService implements INotificationService {
     );
 
     const message: WsMessage =
-      event === 'new_post' && post ? { type: 'new_post', threadId, post } : { type: event, threadId };
+      event === 'new_post' && post
+        ? { type: 'new_post', threadId, post }
+        : { type: event, threadId };
 
     uniqueSubscribers.forEach((userId) => this.connectionManager.send(userId, message));
   }
 
   async notifyQuote(dto: QuoteNotificationDTO): Promise<void> {
-    await this.notifyUser(dto.recipientId, 'quote', {
-      postId: dto.postId,
-      threadId: dto.threadId,
-      quotedById: dto.quotedById,
-    }, {
-      type: 'quote',
-      postId: dto.postId,
-      threadId: dto.threadId,
-      quotedById: dto.quotedById,
-    });
+    await this.notifyUser(
+      dto.recipientId,
+      'quote',
+      {
+        postId: dto.postId,
+        threadId: dto.threadId,
+        quotedById: dto.quotedById,
+      },
+      {
+        type: 'quote',
+        postId: dto.postId,
+        threadId: dto.threadId,
+        quotedById: dto.quotedById,
+      },
+    );
   }
 
   async notifyModeration(dto: ModerationNotificationDTO): Promise<void> {
-    await this.notifyUser(dto.recipientId, 'moderation', {
-      action: dto.action,
-      reason: dto.reason,
-      expiresAt: dto.expiresAt ?? null,
-    }, {
-      type: 'moderation',
-      action: dto.action,
-      reason: dto.reason,
-      expiresAt: dto.expiresAt ?? undefined,
-    });
+    await this.notifyUser(
+      dto.recipientId,
+      'moderation',
+      {
+        action: dto.action,
+        reason: dto.reason,
+        expiresAt: dto.expiresAt ?? null,
+      },
+      {
+        type: 'moderation',
+        action: dto.action,
+        reason: dto.reason,
+        expiresAt: dto.expiresAt ?? undefined,
+      },
+    );
   }
 
   async notifyReportReceived(moderatorIds: string[], reportId: string): Promise<void> {
-    await this.notifyUsers(moderatorIds, 'report_received', { reportId }, {
-      type: 'report_received',
-      reportId,
-    });
+    await this.notifyUsers(
+      moderatorIds,
+      'report_received',
+      { reportId },
+      {
+        type: 'report_received',
+        reportId,
+      },
+    );
   }
 
   async notifyReportResolved(
@@ -76,11 +93,16 @@ export class WebSocketNotificationService implements INotificationService {
     reportId: string,
     outcome: 'resolved' | 'dismissed',
   ): Promise<void> {
-    await this.notifyUser(reporterId, 'report_resolved', { reportId, outcome }, {
-      type: 'report_resolved',
-      reportId,
-      outcome,
-    });
+    await this.notifyUser(
+      reporterId,
+      'report_resolved',
+      { reportId, outcome },
+      {
+        type: 'report_resolved',
+        reportId,
+        outcome,
+      },
+    );
   }
 
   async notifyReaction(dto: ReactionNotificationDTO): Promise<void> {

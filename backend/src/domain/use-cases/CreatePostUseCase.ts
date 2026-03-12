@@ -81,7 +81,11 @@ export class CreatePostUseCase {
       reactions: emptyReactionSummary(),
     };
 
-    await this.notificationService.notifyThreadSubscribers('new_post', input.threadId, postWithMeta);
+    await this.notificationService.notifyThreadSubscribers(
+      'new_post',
+      input.threadId,
+      postWithMeta,
+    );
 
     return postWithAuthor;
   }

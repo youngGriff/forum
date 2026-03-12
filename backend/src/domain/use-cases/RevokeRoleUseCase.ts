@@ -27,7 +27,10 @@ export class RevokeRoleUseCase {
       throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'Member role is implicit');
     }
     if (input.role === 'moderator' && !input.categoryId) {
-      throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'Moderator role requires category');
+      throw new ValidationError(
+        ApplicationError.VALIDATION_ERROR,
+        'Moderator role requires category',
+      );
     }
 
     const existing = await this.userRoleRepository.findByUserId(input.userId);
@@ -43,4 +46,3 @@ export class RevokeRoleUseCase {
     await this.userRoleRepository.revokeRole(input.userId, input.role, input.categoryId ?? null);
   }
 }
-

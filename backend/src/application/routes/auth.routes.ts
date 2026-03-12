@@ -109,10 +109,18 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
       setAuthCookies(reply, accessToken, result.refreshToken);
       const csrfToken = reply.generateCsrf({ userInfo: result.user.id });
       const isAdmin = await options.isAdminUseCase.execute(result.user.id);
-      const moderatorCategoryIds = await options.getModeratorCategoryIdsUseCase.execute(result.user.id);
+      const moderatorCategoryIds = await options.getModeratorCategoryIdsUseCase.execute(
+        result.user.id,
+      );
 
       return reply.send({
-        data: { user: result.user, activeBan: result.activeBan, csrfToken, isAdmin, moderatorCategoryIds },
+        data: {
+          user: result.user,
+          activeBan: result.activeBan,
+          csrfToken,
+          isAdmin,
+          moderatorCategoryIds,
+        },
       });
     },
   );
@@ -128,10 +136,18 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
     setAuthCookies(reply, accessToken, result.refreshToken);
     const csrfToken = reply.generateCsrf({ userInfo: result.user.id });
     const isAdmin = await options.isAdminUseCase.execute(result.user.id);
-    const moderatorCategoryIds = await options.getModeratorCategoryIdsUseCase.execute(result.user.id);
+    const moderatorCategoryIds = await options.getModeratorCategoryIdsUseCase.execute(
+      result.user.id,
+    );
 
     return reply.send({
-      data: { user: result.user, activeBan: result.activeBan, csrfToken, isAdmin, moderatorCategoryIds },
+      data: {
+        user: result.user,
+        activeBan: result.activeBan,
+        csrfToken,
+        isAdmin,
+        moderatorCategoryIds,
+      },
     });
   });
 

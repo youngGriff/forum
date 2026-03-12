@@ -62,7 +62,11 @@ describe('BanUserUseCase', () => {
           .mockResolvedValueOnce([{ role: 'admin', categoryId: null }])
           .mockResolvedValueOnce([]),
       } as any,
-      { isAdmin: vi.fn().mockImplementation((roles: any[]) => roles.some((r) => r.role === 'admin')) } as any,
+      {
+        isAdmin: vi
+          .fn()
+          .mockImplementation((roles: any[]) => roles.some((r) => r.role === 'admin')),
+      } as any,
       { create } as any,
       { revokeAllForUser } as any,
     );
@@ -72,4 +76,3 @@ describe('BanUserUseCase', () => {
     expect(revokeAllForUser).toHaveBeenCalledWith('u1');
   });
 });
-

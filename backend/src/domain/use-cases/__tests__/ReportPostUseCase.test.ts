@@ -24,7 +24,10 @@ describe('ReportPostUseCase', () => {
     );
 
     await uc.execute({ requesterId: 'u1', postId: 'p1', reason: 'something happened' });
-    expect(create).toHaveBeenCalledWith({ reporterId: 'u1', postId: 'p1', reason: 'something happened' });
+    expect(create).toHaveBeenCalledWith({
+      reporterId: 'u1',
+      postId: 'p1',
+      reason: 'something happened',
+    });
   });
 });
-

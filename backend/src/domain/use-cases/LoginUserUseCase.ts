@@ -5,7 +5,7 @@ import { IPasswordHasher } from '../services/IPasswordHasher';
 import { IRefreshTokenRepository } from '../repositories/IRefreshTokenRepository';
 import { IRefreshTokenService } from '../services/IRefreshTokenService';
 import { IBanRepository } from '../repositories/IBanRepository';
-import {ApplicationError} from "../../domain/ApplicationError.ts";
+import { ApplicationError } from '../../domain/ApplicationError.ts';
 
 export type LoginInput = {
   email: string;

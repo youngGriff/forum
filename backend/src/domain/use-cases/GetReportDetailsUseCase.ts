@@ -44,8 +44,9 @@ export class GetReportDetailsUseCase {
 
     const userIds = Array.from(
       new Set(
-        [details.report.reporterId, details.post.authorId, details.report.resolvedBy]
-          .filter(Boolean) as string[],
+        [details.report.reporterId, details.post.authorId, details.report.resolvedBy].filter(
+          Boolean,
+        ) as string[],
       ),
     );
     const publicUsers = await this.userRepository.findPublicByIds(userIds);
@@ -59,7 +60,9 @@ export class GetReportDetailsUseCase {
       users: {
         reporter: byId.get(details.report.reporterId) ?? null,
         postAuthor: byId.get(details.post.authorId) ?? null,
-        resolvedBy: details.report.resolvedBy ? byId.get(details.report.resolvedBy) ?? null : null,
+        resolvedBy: details.report.resolvedBy
+          ? (byId.get(details.report.resolvedBy) ?? null)
+          : null,
       },
     };
   }

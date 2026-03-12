@@ -8,7 +8,10 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
   constructor(private readonly db: Db) {}
 
   async findAll(): Promise<Category[]> {
-    return this.db.select().from(categories).orderBy(asc(categories.displayOrder), asc(categories.name));
+    return this.db
+      .select()
+      .from(categories)
+      .orderBy(asc(categories.displayOrder), asc(categories.name));
   }
 
   async findById(id: string): Promise<Category | null> {

@@ -36,4 +36,3 @@ export class DeleteThreadUseCase {
     await this.threadRepository.softDelete(input.threadId, input.requesterId);
   }
 }
-

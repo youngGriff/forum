@@ -43,9 +43,9 @@ describe('DeletePostUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
-    await expect(
-      uc.execute({ requesterId: 'user-1', postId: 'missing' }),
-    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(uc.execute({ requesterId: 'user-1', postId: 'missing' })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
   });
 
   it('throws NotFoundError when thread does not exist', async () => {
@@ -58,9 +58,9 @@ describe('DeletePostUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
-    await expect(
-      uc.execute({ requesterId: 'user-1', postId: post.id }),
-    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(uc.execute({ requesterId: 'user-1', postId: post.id })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
   });
 
   it('allows author to delete without role checks', async () => {
@@ -96,9 +96,9 @@ describe('DeletePostUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
-    await expect(
-      uc.execute({ requesterId: 'user-2', postId: post.id }),
-    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(uc.execute({ requesterId: 'user-2', postId: post.id })).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
   });
 
   it('allows moderator/admin to delete when permitted', async () => {
@@ -118,4 +118,3 @@ describe('DeletePostUseCase', () => {
     expect(softDelete).toHaveBeenCalledWith(post.id, 'user-2', null);
   });
 });
-

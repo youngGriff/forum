@@ -27,9 +27,9 @@ describe('DeleteThreadUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
-    await expect(
-      uc.execute({ requesterId: 'user-1', threadId: 'missing' }),
-    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(uc.execute({ requesterId: 'user-1', threadId: 'missing' })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
   });
 
   it('allows author to delete without role checks', async () => {
@@ -61,9 +61,9 @@ describe('DeleteThreadUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
-    await expect(
-      uc.execute({ requesterId: 'user-2', threadId: thread.id }),
-    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(uc.execute({ requesterId: 'user-2', threadId: thread.id })).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
   });
 
   it('allows moderator/admin to delete when permitted', async () => {
@@ -73,7 +73,9 @@ describe('DeleteThreadUseCase', () => {
 
     const uc = new DeleteThreadUseCase(
       { findById: vi.fn().mockResolvedValue(thread), softDelete } as any,
-      { findByUserId: vi.fn().mockResolvedValue([{ role: 'moderator', categoryId: 'cat-1' }]) } as any,
+      {
+        findByUserId: vi.fn().mockResolvedValue([{ role: 'moderator', categoryId: 'cat-1' }]),
+      } as any,
       { isModeratorOf } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
     );
@@ -82,4 +84,3 @@ describe('DeleteThreadUseCase', () => {
     expect(softDelete).toHaveBeenCalledWith(thread.id, 'user-2');
   });
 });
-

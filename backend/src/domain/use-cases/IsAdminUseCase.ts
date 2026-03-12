@@ -8,4 +8,3 @@ export class IsAdminUseCase {
     return roles.some((role) => role.role === 'admin' && role.categoryId === null);
   }
 }
-

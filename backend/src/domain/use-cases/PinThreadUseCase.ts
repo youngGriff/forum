@@ -38,4 +38,3 @@ export class PinThreadUseCase {
     return updated;
   }
 }
-

@@ -23,7 +23,11 @@ describe('GetReportsUseCase', () => {
       { isAdmin: vi.fn().mockReturnValue(true) } as any,
     );
 
-    const res = await uc.execute({ requesterId: 'u1', status: 'open', pagination: { page: 1, limit: 20 } });
+    const res = await uc.execute({
+      requesterId: 'u1',
+      status: 'open',
+      pagination: { page: 1, limit: 20 },
+    });
     expect(res.total).toBe(0);
     expect(findListByStatus).toHaveBeenCalledWith('open', { page: 1, limit: 20 });
   });
@@ -32,11 +36,16 @@ describe('GetReportsUseCase', () => {
     const findListByStatusForCategoryIds = vi.fn().mockResolvedValue({ reports: [], total: 0 });
     const uc = new GetReportsUseCase(
       { findListByStatus: vi.fn(), findListByStatusForCategoryIds } as any,
-      { findByUserId: vi.fn().mockResolvedValue([{ role: 'moderator', categoryId: 'cat-1' }]) } as any,
+      {
+        findByUserId: vi.fn().mockResolvedValue([{ role: 'moderator', categoryId: 'cat-1' }]),
+      } as any,
       { isAdmin: vi.fn().mockReturnValue(false) } as any,
     );
 
     await uc.execute({ requesterId: 'u1', status: 'open', pagination: { page: 1, limit: 20 } });
-    expect(findListByStatusForCategoryIds).toHaveBeenCalledWith('open', ['cat-1'], { page: 1, limit: 20 });
+    expect(findListByStatusForCategoryIds).toHaveBeenCalledWith('open', ['cat-1'], {
+      page: 1,
+      limit: 20,
+    });
   });
 });

@@ -46,7 +46,12 @@ export const createForumUseCases = (infra: Infrastructure) => {
   const createCategoryUseCase = new CreateCategoryUseCase(categoryRepository, userRoleRepository);
   const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepository, userRoleRepository);
 
-  const createPostUseCase = new CreatePostUseCase(uow, userRepository, banRepository, notificationService);
+  const createPostUseCase = new CreatePostUseCase(
+    uow,
+    userRepository,
+    banRepository,
+    notificationService,
+  );
   const updatePostUseCase = new UpdatePostUseCase(postRepository, userRepository, banRepository);
   const reactToPostUseCase = new ReactToPostUseCase(
     postRepository,

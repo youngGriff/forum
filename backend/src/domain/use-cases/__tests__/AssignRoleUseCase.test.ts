@@ -98,4 +98,3 @@ describe('AssignRoleUseCase', () => {
     expect(assignRole).toHaveBeenCalledWith('u1', 'moderator', 'c1');
   });
 });
-

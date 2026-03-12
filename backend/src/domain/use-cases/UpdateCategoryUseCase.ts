@@ -40,8 +40,7 @@ export class UpdateCategoryUseCase {
       throw new NotFoundError('Category not found');
     }
 
-    const slug =
-      input.slug !== undefined ? normalizeSlug(input.slug) : undefined;
+    const slug = input.slug !== undefined ? normalizeSlug(input.slug) : undefined;
     if (slug !== undefined && !slug) {
       throw new AppError(ApplicationError.BAD_REQUEST, 'Invalid slug');
     }

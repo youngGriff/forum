@@ -14,4 +14,3 @@ export const createApp = () => {
   registerGlobalErrorHandlers(app);
   return app;
 };
-

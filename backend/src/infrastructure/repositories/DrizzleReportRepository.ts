@@ -29,9 +29,7 @@ export class DrizzleReportRepository implements IReportRepository {
     return rows[0] ?? null;
   }
 
-  async findByIdWithCategoryId(
-    id: string,
-  ): Promise<{ report: Report; categoryId: string } | null> {
+  async findByIdWithCategoryId(id: string): Promise<{ report: Report; categoryId: string } | null> {
     const rows = await this.db
       .select({ report: reports, categoryId: threads.categoryId })
       .from(reports)

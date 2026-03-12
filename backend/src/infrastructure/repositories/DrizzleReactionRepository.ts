@@ -14,10 +14,13 @@ const reactionTypes = [
 ];
 
 const createEmptySummary = (): ReactionSummary => ({
-  counts: reactionTypes.reduce<Record<ReactionType, number>>((acc, type) => {
-    acc[type] = 0;
-    return acc;
-  }, {} as Record<ReactionType, number>),
+  counts: reactionTypes.reduce<Record<ReactionType, number>>(
+    (acc, type) => {
+      acc[type] = 0;
+      return acc;
+    },
+    {} as Record<ReactionType, number>,
+  ),
   userReaction: null,
 });
 

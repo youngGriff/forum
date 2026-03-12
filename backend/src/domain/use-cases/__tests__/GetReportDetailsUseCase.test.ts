@@ -11,9 +11,9 @@ describe('GetReportDetailsUseCase', () => {
       { isModeratorOf: vi.fn() } as any,
     );
 
-    await expect(
-      uc.execute({ requesterId: 'u1', reportId: 'r1' }),
-    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(uc.execute({ requesterId: 'u1', reportId: 'r1' })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
   });
 
   it('throws ForbiddenError when requester cannot moderate report category', async () => {
@@ -31,9 +31,9 @@ describe('GetReportDetailsUseCase', () => {
       { isModeratorOf: vi.fn().mockReturnValue(false) } as any,
     );
 
-    await expect(
-      uc.execute({ requesterId: 'u1', reportId: 'r1' }),
-    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(uc.execute({ requesterId: 'u1', reportId: 'r1' })).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
   });
 
   it('returns details with public users', async () => {
@@ -63,4 +63,3 @@ describe('GetReportDetailsUseCase', () => {
     expect(res.users.resolvedBy?.username).toBe('mod');
   });
 });
-

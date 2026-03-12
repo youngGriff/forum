@@ -1,7 +1,10 @@
 import { and, count, desc, eq } from 'drizzle-orm';
 import { Db } from '../db';
 import { notifications, threadSubscriptions } from '../db/schema';
-import { INotificationRepository, CreateNotificationDTO } from '../../domain/repositories/INotificationRepository';
+import {
+  INotificationRepository,
+  CreateNotificationDTO,
+} from '../../domain/repositories/INotificationRepository';
 import { Notification } from '../../domain/entities/Notification';
 import { Pagination } from '../../domain/types/Pagination';
 
@@ -59,7 +62,10 @@ export class DrizzleNotificationRepository implements INotificationRepository {
   }
 
   async markAllRead(userId: string): Promise<void> {
-    await this.db.update(notifications).set({ isRead: true }).where(eq(notifications.userId, userId));
+    await this.db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.userId, userId));
   }
 
   async markRead(id: string, userId: string): Promise<void> {
@@ -85,4 +91,3 @@ export class DrizzleNotificationRepository implements INotificationRepository {
     return Number(rows[0]?.count ?? 0);
   }
 }
-

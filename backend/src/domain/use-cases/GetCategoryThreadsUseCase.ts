@@ -12,7 +12,10 @@ export class GetCategoryThreadsUseCase {
     private readonly userRepository: IUserRepository,
   ) {}
 
-  async execute(slug: string, pagination: Pagination): Promise<{
+  async execute(
+    slug: string,
+    pagination: Pagination,
+  ): Promise<{
     category: { id: string; name: string; slug: string; description: string; displayOrder: number };
     threads: ThreadWithAuthor[];
     total: number;

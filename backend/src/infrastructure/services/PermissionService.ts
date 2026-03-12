@@ -48,4 +48,3 @@ export class PermissionService implements IPermissionService {
     return this.isModeratorOf(roles, thread.categoryId);
   }
 }
-

@@ -5,7 +5,12 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../../errors';
 describe('ResolveReportUseCase', () => {
   it('throws ForbiddenError when requester is not allowed', async () => {
     const uc = new ResolveReportUseCase(
-      { findByIdWithCategoryId: vi.fn().mockResolvedValue({ report: { status: 'open' }, categoryId: 'cat-1' }), resolve: vi.fn() } as any,
+      {
+        findByIdWithCategoryId: vi
+          .fn()
+          .mockResolvedValue({ report: { status: 'open' }, categoryId: 'cat-1' }),
+        resolve: vi.fn(),
+      } as any,
       { findByUserId: vi.fn().mockResolvedValue([]) } as any,
       { isModeratorOf: vi.fn().mockReturnValue(false) } as any,
     );
@@ -48,7 +53,9 @@ describe('ResolveReportUseCase', () => {
     const resolve = vi.fn().mockResolvedValue(undefined);
     const uc = new ResolveReportUseCase(
       {
-        findByIdWithCategoryId: vi.fn().mockResolvedValue({ report: { status: 'open' }, categoryId: 'cat-1' }),
+        findByIdWithCategoryId: vi
+          .fn()
+          .mockResolvedValue({ report: { status: 'open' }, categoryId: 'cat-1' }),
         resolve,
       } as any,
       { findByUserId: vi.fn().mockResolvedValue([{ role: 'admin', categoryId: null }]) } as any,

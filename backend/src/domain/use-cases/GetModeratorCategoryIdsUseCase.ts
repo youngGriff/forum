@@ -12,4 +12,3 @@ export class GetModeratorCategoryIdsUseCase {
     return Array.from(new Set(ids));
   }
 }
-

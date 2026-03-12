@@ -33,7 +33,10 @@ export class AssignRoleUseCase {
       throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'Admin role cannot be scoped');
     }
     if (input.role === 'moderator' && !input.categoryId) {
-      throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'Moderator role requires category');
+      throw new ValidationError(
+        ApplicationError.VALIDATION_ERROR,
+        'Moderator role requires category',
+      );
     }
 
     const user = await this.userRepository.findById(input.userId);
@@ -54,4 +57,3 @@ export class AssignRoleUseCase {
     return this.userRoleRepository.assignRole(input.userId, input.role, input.categoryId ?? null);
   }
 }
-

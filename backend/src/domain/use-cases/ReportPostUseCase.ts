@@ -42,7 +42,9 @@ export class ReportPostUseCase {
       reason: input.reason,
     });
 
-    const moderatorIds = await this.userRoleRepository.findModeratorIdsForCategory(thread.categoryId);
+    const moderatorIds = await this.userRoleRepository.findModeratorIdsForCategory(
+      thread.categoryId,
+    );
     await this.notificationService.notifyReportReceived(moderatorIds, report.id);
 
     return report;

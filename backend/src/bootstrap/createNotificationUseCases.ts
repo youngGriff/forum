@@ -10,8 +10,12 @@ export const createNotificationUseCases = (infra: Infrastructure) => {
   } = infra;
 
   const getNotificationsUseCase = new GetNotificationsUseCase(notificationRepository);
-  const getUnreadNotificationCountUseCase = new GetUnreadNotificationCountUseCase(notificationRepository);
-  const markAllNotificationsReadUseCase = new MarkAllNotificationsReadUseCase(notificationRepository);
+  const getUnreadNotificationCountUseCase = new GetUnreadNotificationCountUseCase(
+    notificationRepository,
+  );
+  const markAllNotificationsReadUseCase = new MarkAllNotificationsReadUseCase(
+    notificationRepository,
+  );
   const markNotificationReadUseCase = new MarkNotificationReadUseCase(notificationRepository);
 
   return {

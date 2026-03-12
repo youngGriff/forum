@@ -18,7 +18,8 @@ export class DrizzleThreadSubscriptionRepository implements IThreadSubscriptionR
   async unsubscribe(userId: string, threadId: string): Promise<void> {
     await this.db
       .delete(threadSubscriptions)
-      .where(and(eq(threadSubscriptions.userId, userId), eq(threadSubscriptions.threadId, threadId)));
+      .where(
+        and(eq(threadSubscriptions.userId, userId), eq(threadSubscriptions.threadId, threadId)),
+      );
   }
 }
-

@@ -4,7 +4,7 @@ import { IRefreshTokenRepository } from '../repositories/IRefreshTokenRepository
 import { IUserRepository } from '../repositories/IUserRepository';
 import { IOneTimeTokenService } from '../services/IOneTimeTokenService';
 import { IPasswordHasher } from '../services/IPasswordHasher';
-import {ApplicationError} from "../../domain/ApplicationError.ts";
+import { ApplicationError } from '../../domain/ApplicationError.ts';
 
 export type ResetPasswordInput = {
   token: string;

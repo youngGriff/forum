@@ -11,24 +11,34 @@ describe('PinThreadUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
-    await expect(uc.execute({ requesterId: 'u1', threadId: 't1' })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(uc.execute({ requesterId: 'u1', threadId: 't1' })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
   });
 
   it('throws ForbiddenError when requester cannot pin', async () => {
     const uc = new PinThreadUseCase(
-      { findById: vi.fn().mockResolvedValue({ id: 't1', categoryId: 'c1', isPinned: false }), update: vi.fn() } as any,
+      {
+        findById: vi.fn().mockResolvedValue({ id: 't1', categoryId: 'c1', isPinned: false }),
+        update: vi.fn(),
+      } as any,
       { findByUserId: vi.fn().mockResolvedValue([]) } as any,
       { canPinThread: vi.fn().mockReturnValue(false) } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
-    await expect(uc.execute({ requesterId: 'u1', threadId: 't1' })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(uc.execute({ requesterId: 'u1', threadId: 't1' })).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
   });
 
   it('pins thread when allowed', async () => {
     const update = vi.fn().mockResolvedValue(undefined);
     const uc = new PinThreadUseCase(
-      { findById: vi.fn().mockResolvedValue({ id: 't1', categoryId: 'c1', isPinned: false }), update } as any,
+      {
+        findById: vi.fn().mockResolvedValue({ id: 't1', categoryId: 'c1', isPinned: false }),
+        update,
+      } as any,
       { findByUserId: vi.fn().mockResolvedValue([{ role: 'moderator', categoryId: 'c1' }]) } as any,
       { canPinThread: vi.fn().mockReturnValue(true) } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
@@ -39,4 +49,3 @@ describe('PinThreadUseCase', () => {
     expect(update).toHaveBeenCalled();
   });
 });
-
