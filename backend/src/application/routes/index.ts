@@ -33,6 +33,8 @@ import { UnlockThreadUseCase } from '../../domain/use-cases/UnlockThreadUseCase'
 import { PinThreadUseCase } from '../../domain/use-cases/PinThreadUseCase';
 import { UnpinThreadUseCase } from '../../domain/use-cases/UnpinThreadUseCase';
 import { GetReportDetailsUseCase } from '../../domain/use-cases/GetReportDetailsUseCase';
+import { AssignRoleUseCase } from '../../domain/use-cases/AssignRoleUseCase';
+import { RevokeRoleUseCase } from '../../domain/use-cases/RevokeRoleUseCase';
 
 type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -66,6 +68,8 @@ type ApiRoutesOptions = {
   unlockThreadUseCase: UnlockThreadUseCase;
   pinThreadUseCase: PinThreadUseCase;
   unpinThreadUseCase: UnpinThreadUseCase;
+  assignRoleUseCase: AssignRoleUseCase;
+  revokeRoleUseCase: RevokeRoleUseCase;
 };
 
 export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, options) => {
@@ -101,6 +105,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     unlockThreadUseCase,
     pinThreadUseCase,
     unpinThreadUseCase,
+    assignRoleUseCase,
+    revokeRoleUseCase,
   } = options;
 
   await fastify.register(authRoutes, {
@@ -142,5 +148,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     unlockThreadUseCase,
     pinThreadUseCase,
     unpinThreadUseCase,
+    assignRoleUseCase,
+    revokeRoleUseCase,
   });
 };

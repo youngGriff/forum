@@ -22,6 +22,7 @@ import { ReportsPage } from './pages/moderation/ReportsPage';
 import { BanPage } from './pages/moderation/BanPage';
 import { ReportDetailsPage } from './pages/moderation/ReportDetailsPage';
 import { CategoriesAdminPage } from './pages/admin/CategoriesAdminPage';
+import { RolesAdminPage } from './pages/admin/RolesAdminPage';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -51,6 +52,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
               <Route element={<AdminRoute />}>
                 <Route path="/admin/categories" element={<CategoriesAdminPage />} />
+                <Route path="/admin/roles" element={<RolesAdminPage />} />
                 <Route path="/moderation/users/:id/ban" element={<BanPage />} />
               </Route>
             </Route>

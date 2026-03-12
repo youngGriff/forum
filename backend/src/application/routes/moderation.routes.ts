@@ -10,6 +10,8 @@ import { UnlockThreadUseCase } from '../../domain/use-cases/UnlockThreadUseCase'
 import { PinThreadUseCase } from '../../domain/use-cases/PinThreadUseCase';
 import { UnpinThreadUseCase } from '../../domain/use-cases/UnpinThreadUseCase';
 import { GetReportDetailsUseCase } from '../../domain/use-cases/GetReportDetailsUseCase';
+import { AssignRoleUseCase } from '../../domain/use-cases/AssignRoleUseCase';
+import { RevokeRoleUseCase } from '../../domain/use-cases/RevokeRoleUseCase';
 
 type ModerationRoutesOptions = {
   getReportsUseCase: GetReportsUseCase;
@@ -23,6 +25,8 @@ type ModerationRoutesOptions = {
   unlockThreadUseCase: UnlockThreadUseCase;
   pinThreadUseCase: PinThreadUseCase;
   unpinThreadUseCase: UnpinThreadUseCase;
+  assignRoleUseCase: AssignRoleUseCase;
+  revokeRoleUseCase: RevokeRoleUseCase;
 };
 
 const toPagination = (query: { page?: number; limit?: number }) => {
@@ -345,6 +349,76 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
         threadId: id,
       });
       return reply.send({ data: { pinned: false } });
+    },
+  );
+
+  fastify.post(
+    '/roles/assign',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        body: {
+          type: 'object',
+          required: ['userId', 'role'],
+          properties: {
+            userId: { type: 'string', format: 'uuid' },
+            role: { type: 'string', enum: ['admin', 'moderator'] },
+            categoryId: { type: 'string', format: 'uuid' },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { userId, role, categoryId } = request.body as {
+        userId: string;
+        role: 'admin' | 'moderator';
+        categoryId?: string;
+      };
+
+      const assigned = await options.assignRoleUseCase.execute({
+        requesterId: request.user.id,
+        userId,
+        role,
+        categoryId: categoryId ?? null,
+      });
+
+      return reply.code(201).send({ data: assigned });
+    },
+  );
+
+  fastify.delete(
+    '/roles/revoke',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        body: {
+          type: 'object',
+          required: ['userId', 'role'],
+          properties: {
+            userId: { type: 'string', format: 'uuid' },
+            role: { type: 'string', enum: ['admin', 'moderator'] },
+            categoryId: { type: 'string', format: 'uuid' },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { userId, role, categoryId } = request.body as {
+        userId: string;
+        role: 'admin' | 'moderator';
+        categoryId?: string;
+      };
+
+      await options.revokeRoleUseCase.execute({
+        requesterId: request.user.id,
+        userId,
+        role,
+        categoryId: categoryId ?? null,
+      });
+
+      return reply.send({ data: { revoked: true } });
     },
   );
 };

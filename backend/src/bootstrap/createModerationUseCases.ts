@@ -10,6 +10,8 @@ import { LockThreadUseCase } from '../domain/use-cases/LockThreadUseCase';
 import { UnlockThreadUseCase } from '../domain/use-cases/UnlockThreadUseCase';
 import { PinThreadUseCase } from '../domain/use-cases/PinThreadUseCase';
 import { UnpinThreadUseCase } from '../domain/use-cases/UnpinThreadUseCase';
+import { AssignRoleUseCase } from '../domain/use-cases/AssignRoleUseCase';
+import { RevokeRoleUseCase } from '../domain/use-cases/RevokeRoleUseCase';
 
 export const createModerationUseCases = (infra: Infrastructure) => {
   const {
@@ -59,6 +61,9 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     banRepository,
   );
 
+  const assignRoleUseCase = new AssignRoleUseCase(userRepository, userRoleRepository, permissionService);
+  const revokeRoleUseCase = new RevokeRoleUseCase(userRoleRepository, permissionService);
+
   return {
     getReportsUseCase,
     getReportDetailsUseCase,
@@ -71,8 +76,9 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     unlockThreadUseCase,
     pinThreadUseCase,
     unpinThreadUseCase,
+    assignRoleUseCase,
+    revokeRoleUseCase,
   };
 };
 
 export type ModerationUseCases = ReturnType<typeof createModerationUseCases>;
-

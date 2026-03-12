@@ -1,5 +1,5 @@
 import { api } from './client';
-import { Ban, PaginatedResponse, ReportDetails, ReportListItem, ReportStatus } from './types';
+import { Ban, PaginatedResponse, ReportDetails, ReportListItem, ReportStatus, Role } from './types';
 
 export const getReports = async (input?: { status?: ReportStatus; page?: number }) => {
   const { data } = await api.get<PaginatedResponse<ReportListItem[]>>('moderation/reports', {
@@ -59,5 +59,17 @@ export const pinThread = async (threadId: string) => {
 
 export const unpinThread = async (threadId: string) => {
   const { data } = await api.patch<{ data: { pinned: boolean } }>(`moderation/threads/${threadId}/unpin`);
+  return data;
+};
+
+export const assignRole = async (input: { userId: string; role: Role; categoryId?: string | null }) => {
+  const { data } = await api.post<{ data: { id: string } }>('moderation/roles/assign', input);
+  return data;
+};
+
+export const revokeRole = async (input: { userId: string; role: Role; categoryId?: string | null }) => {
+  const { data } = await api.delete<{ data: { revoked: boolean } }>('moderation/roles/revoke', {
+    data: input,
+  });
   return data;
 };

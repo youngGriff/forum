@@ -23,6 +23,9 @@ export const Sidebar = () => {
             <Link to="/admin/categories" className="text-cyan-200/90">
               Admin: Categories
             </Link>
+            <Link to="/admin/roles" className="text-cyan-200/90">
+              Admin: Roles
+            </Link>
           </>
         )}
         {isAuthenticated && canModerate && (

@@ -4,6 +4,8 @@ export type PublicUser = {
   avatarUrl: string | null;
 };
 
+export type Role = 'admin' | 'moderator';
+
 export type ActiveBan = {
   reason: string;
   expiresAt: string | null;
