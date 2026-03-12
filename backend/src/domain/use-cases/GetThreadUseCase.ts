@@ -4,8 +4,22 @@ import { IPostRepository } from '../repositories/IPostRepository';
 import { IThreadRepository } from '../repositories/IThreadRepository';
 import { IUserRepository } from '../repositories/IUserRepository';
 import { Pagination } from '../types/Pagination';
-import { PostWithAuthor } from '../types/PostWithAuthor';
+import { PostWithMeta } from '../types/PostWithMeta';
 import { ThreadPage } from '../types/ThreadPage';
+import { IReactionRepository } from '../repositories/IReactionRepository';
+import { ReactionSummary } from '../types/ReactionSummary';
+import { ReactionType } from '../entities/Reaction';
+
+const emptyReactionSummary = (): ReactionSummary => ({
+  counts: {
+    [ReactionType.LIKE]: 0,
+    [ReactionType.HEART]: 0,
+    [ReactionType.FIRE]: 0,
+    [ReactionType.THINKING]: 0,
+    [ReactionType.LAUGH]: 0,
+  },
+  userReaction: null,
+});
 
 export class GetThreadUseCase {
   constructor(
@@ -13,11 +27,13 @@ export class GetThreadUseCase {
     private readonly postRepository: IPostRepository,
     private readonly categoryRepository: ICategoryRepository,
     private readonly userRepository: IUserRepository,
+    private readonly reactionRepository: IReactionRepository,
   ) {}
 
   async execute(
     threadId: string,
     pagination: Pagination,
+    requesterId?: string | null,
   ): Promise<{ threadPage: ThreadPage; total: number }> {
     const thread = await this.threadRepository.findById(threadId);
     if (!thread) {
@@ -36,6 +52,11 @@ export class GetThreadUseCase {
       Array.from(new Set([thread.authorId, ...posts.map((post) => post.authorId)])),
     );
     const authorMap = new Map(authors.map((author) => [author.id, author]));
+    const postIds = posts.map((post) => post.id);
+    const reactionMap = await this.reactionRepository.getSummaryMany(
+      postIds,
+      requesterId ?? undefined,
+    );
 
     const threadAuthor = authorMap.get(thread.authorId);
     if (!threadAuthor) {
@@ -49,9 +70,14 @@ export class GetThreadUseCase {
           return null;
         }
 
-        return { ...post, author };
+        return {
+          ...post,
+          author,
+          quotes: [],
+          reactions: reactionMap.get(post.id) ?? emptyReactionSummary(),
+        };
       })
-      .filter((post): post is PostWithAuthor => post !== null);
+      .filter((post): post is PostWithMeta => post !== null);
 
     return {
       threadPage: {

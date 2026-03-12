@@ -19,6 +19,9 @@ import { CreateCategoryUseCase } from '../../domain/use-cases/CreateCategoryUseC
 import { UpdateCategoryUseCase } from '../../domain/use-cases/UpdateCategoryUseCase';
 import { IsAdminUseCase } from '../../domain/use-cases/IsAdminUseCase';
 import { CreatePostUseCase } from '../../domain/use-cases/CreatePostUseCase';
+import { UpdatePostUseCase } from '../../domain/use-cases/UpdatePostUseCase';
+import { ReactToPostUseCase } from '../../domain/use-cases/ReactToPostUseCase';
+import { RemoveReactionUseCase } from '../../domain/use-cases/RemoveReactionUseCase';
 import { DeletePostUseCase } from '../../domain/use-cases/DeletePostUseCase';
 import { DeleteThreadUseCase } from '../../domain/use-cases/DeleteThreadUseCase';
 import { GetModeratorCategoryIdsUseCase } from '../../domain/use-cases/GetModeratorCategoryIdsUseCase';
@@ -59,6 +62,9 @@ type ApiRoutesOptions = {
   createCategoryUseCase: CreateCategoryUseCase;
   updateCategoryUseCase: UpdateCategoryUseCase;
   createPostUseCase: CreatePostUseCase;
+  updatePostUseCase: UpdatePostUseCase;
+  reactToPostUseCase: ReactToPostUseCase;
+  removeReactionUseCase: RemoveReactionUseCase;
   deletePostUseCase: DeletePostUseCase;
   deleteThreadUseCase: DeleteThreadUseCase;
   reportPostUseCase: ReportPostUseCase;
@@ -100,6 +106,9 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     createCategoryUseCase,
     updateCategoryUseCase,
     createPostUseCase,
+    updatePostUseCase,
+    reactToPostUseCase,
+    removeReactionUseCase,
     deletePostUseCase,
     deleteThreadUseCase,
     reportPostUseCase,
@@ -143,6 +152,9 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     createCategoryUseCase,
     updateCategoryUseCase,
     createPostUseCase,
+    updatePostUseCase,
+    reactToPostUseCase,
+    removeReactionUseCase,
     deletePostUseCase,
     deleteThreadUseCase,
     reportPostUseCase,

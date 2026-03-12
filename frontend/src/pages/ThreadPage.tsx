@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { createPost, deletePost, getThread, reportPost } from '../api/posts.api';
+import { createPost, deletePost, getThread, reactToPost, removeReaction, reportPost, updatePost } from '../api/posts.api';
 import { deleteThread } from '../api/threads.api';
 import { lockThread, pinThread, unlockThread, unpinThread } from '../api/moderation.api';
 import { queryKeys } from '../lib/queryKeys';
 import { authStore } from '../store/authStore';
 import { useCanModerateCategory } from '../store/useCanModerateCategory';
 import { normalizeApiError } from '../lib/apiErrors';
+import { ReactionType } from '../api/types';
 
 export const ThreadPage = () => {
   const { id } = useParams();
@@ -21,6 +22,9 @@ export const ThreadPage = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
+  const [editContent, setEditContent] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.posts.byThread(id ?? '', 1),
@@ -166,6 +170,37 @@ export const ThreadPage = () => {
       const parsed = normalizeApiError(err);
       setActionError(parsed.message);
     },
+  });
+
+  const updatePostMutation = useMutation({
+    mutationFn: async (input: { postId: string; content: string }) => updatePost(input.postId, input.content),
+    onSuccess: async () => {
+      setEditError(null);
+      setEditingPostId(null);
+      setEditContent('');
+      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+    },
+    onError: (err) => {
+      const parsed = normalizeApiError(err);
+      setEditError(parsed.message);
+    },
+  });
+
+  const reactMutation = useMutation({
+    mutationFn: async (input: { postId: string; type: ReactionType }) =>
+      reactToPost(input.postId, input.type),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+    },
+    onError: (err) => setActionError(normalizeApiError(err).message),
+  });
+
+  const removeReactionMutation = useMutation({
+    mutationFn: async (postId: string) => removeReaction(postId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+    },
+    onError: (err) => setActionError(normalizeApiError(err).message),
   });
 
   return (
@@ -335,9 +370,102 @@ export const ThreadPage = () => {
                     Delete
                   </button>
                 ) : null}
+
+                {userId && !activeBan && userId === post.authorId && !threadLocked ? (
+                  <button
+                    type="button"
+                    disabled={updatePostMutation.isPending}
+                    onClick={() => {
+                      setEditError(null);
+                      setEditingPostId(post.id);
+                      setEditContent(post.content);
+                    }}
+                    className="rounded-md border border-white/15 bg-white/[0.04] px-2 py-1 text-xs font-medium text-white/80 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Edit
+                  </button>
+                ) : null}
               </div>
             </div>
-            <p className="mt-3 whitespace-pre-wrap text-white/85">{post.content}</p>
+            {editingPostId === post.id ? (
+              <form
+                className="mt-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setEditError(null);
+                  if (!editContent.trim()) {
+                    setEditError('Write something first.');
+                    return;
+                  }
+                  updatePostMutation.mutate({ postId: post.id, content: editContent.trim() });
+                }}
+              >
+                <textarea
+                  className="min-h-28 w-full resize-y rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30 disabled:opacity-60"
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  disabled={updatePostMutation.isPending}
+                />
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <p className="text-xs text-white/50">{editContent.trim().length}/10000</p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPostId(null);
+                        setEditContent('');
+                        setEditError(null);
+                      }}
+                      className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/[0.06]"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={updatePostMutation.isPending}
+                      className="rounded-lg bg-cyan-300 px-4 py-2 font-medium text-[#071018] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
+                {editError ? <p className="mt-2 text-sm text-red-400">{editError}</p> : null}
+              </form>
+            ) : (
+              <>
+                <p className="mt-3 whitespace-pre-wrap text-white/85">{post.content}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-white/70">
+                  {(['like', 'heart', 'fire', 'thinking', 'laugh'] as ReactionType[]).map((type) => {
+                    const count = post.reactions?.counts?.[type] ?? 0;
+                    const isActive = post.reactions?.userReaction === type;
+                    const canReact =
+                      Boolean(userId) && !activeBan && post.authorId !== userId;
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        disabled={!canReact || reactMutation.isPending || removeReactionMutation.isPending}
+                        onClick={() => {
+                          if (!canReact) return;
+                          if (isActive) {
+                            removeReactionMutation.mutate(post.id);
+                          } else {
+                            reactMutation.mutate({ postId: post.id, type });
+                          }
+                        }}
+                        className={
+                          isActive
+                            ? 'rounded-full border border-cyan-300/40 bg-cyan-500/20 px-3 py-1 font-medium text-cyan-200'
+                            : 'rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-medium text-white/70 hover:bg-white/[0.08]'
+                        }
+                      >
+                        {type} · {count}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </article>
         ))}
       </div>

@@ -11,6 +11,13 @@ export type ActiveBan = {
   expiresAt: string | null;
 };
 
+export type ReactionType = 'like' | 'heart' | 'fire' | 'thinking' | 'laugh';
+
+export type ReactionSummary = {
+  counts: Record<ReactionType, number>;
+  userReaction: ReactionType | null;
+};
+
 export type AuthResponse = {
   data: {
     user: PublicUser;
@@ -82,6 +89,7 @@ export type PostItem = {
   createdAt: string;
   updatedAt: string;
   author: PublicUser;
+  reactions: ReactionSummary;
 };
 
 export type ReportStatus = 'open' | 'resolved' | 'dismissed';

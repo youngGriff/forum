@@ -11,6 +11,7 @@ import { DrizzleUserRoleRepository } from '../infrastructure/repositories/Drizzl
 import { DrizzleThreadSubscriptionRepository } from '../infrastructure/repositories/DrizzleThreadSubscriptionRepository';
 import { DrizzleReportRepository } from '../infrastructure/repositories/DrizzleReportRepository';
 import { DrizzleNotificationRepository } from '../infrastructure/repositories/DrizzleNotificationRepository';
+import { DrizzleReactionRepository } from '../infrastructure/repositories/DrizzleReactionRepository';
 import { DrizzleUnitOfWork } from '../infrastructure/db/DrizzleUnitOfWork';
 import { BcryptPasswordHasher } from '../infrastructure/services/BcryptPasswordHasher';
 import { CryptoRefreshTokenService } from '../infrastructure/services/CryptoRefreshTokenService';
@@ -31,6 +32,7 @@ export const createInfrastructure = (connectionString: string) => {
   const categoryRepository = new DrizzleCategoryRepository(db);
   const threadRepository = new DrizzleThreadRepository(db);
   const postRepository = new DrizzlePostRepository(db);
+  const reactionRepository = new DrizzleReactionRepository(db);
   const userRoleRepository = new DrizzleUserRoleRepository(db);
   const reportRepository = new DrizzleReportRepository(db);
   const notificationRepository = new DrizzleNotificationRepository(db);
@@ -64,6 +66,7 @@ export const createInfrastructure = (connectionString: string) => {
       categoryRepository,
       threadRepository,
       postRepository,
+      reactionRepository,
       userRoleRepository,
       reportRepository,
       notificationRepository,

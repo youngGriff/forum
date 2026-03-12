@@ -9,6 +9,9 @@ import { CreatePostUseCase } from '../domain/use-cases/CreatePostUseCase';
 import { DeletePostUseCase } from '../domain/use-cases/DeletePostUseCase';
 import { DeleteThreadUseCase } from '../domain/use-cases/DeleteThreadUseCase';
 import { ReportPostUseCase } from '../domain/use-cases/ReportPostUseCase';
+import { UpdatePostUseCase } from '../domain/use-cases/UpdatePostUseCase';
+import { ReactToPostUseCase } from '../domain/use-cases/ReactToPostUseCase';
+import { RemoveReactionUseCase } from '../domain/use-cases/RemoveReactionUseCase';
 
 export const createForumUseCases = (infra: Infrastructure) => {
   const {
@@ -16,6 +19,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
       categoryRepository,
       threadRepository,
       postRepository,
+      reactionRepository,
       userRepository,
       userRoleRepository,
       banRepository,
@@ -32,11 +36,25 @@ export const createForumUseCases = (infra: Infrastructure) => {
     userRepository,
   );
   const createThreadUseCase = new CreateThreadUseCase(uow, userRepository, banRepository);
-  const getThreadUseCase = new GetThreadUseCase(threadRepository, postRepository, categoryRepository, userRepository);
+  const getThreadUseCase = new GetThreadUseCase(
+    threadRepository,
+    postRepository,
+    categoryRepository,
+    userRepository,
+    reactionRepository,
+  );
   const createCategoryUseCase = new CreateCategoryUseCase(categoryRepository, userRoleRepository);
   const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepository, userRoleRepository);
 
   const createPostUseCase = new CreatePostUseCase(uow, userRepository, banRepository, notificationService);
+  const updatePostUseCase = new UpdatePostUseCase(postRepository, userRepository, banRepository);
+  const reactToPostUseCase = new ReactToPostUseCase(
+    postRepository,
+    reactionRepository,
+    notificationService,
+    banRepository,
+  );
+  const removeReactionUseCase = new RemoveReactionUseCase(reactionRepository, banRepository);
   const deletePostUseCase = new DeletePostUseCase(
     postRepository,
     threadRepository,
@@ -68,6 +86,9 @@ export const createForumUseCases = (infra: Infrastructure) => {
     createCategoryUseCase,
     updateCategoryUseCase,
     createPostUseCase,
+    updatePostUseCase,
+    reactToPostUseCase,
+    removeReactionUseCase,
     deletePostUseCase,
     deleteThreadUseCase,
     reportPostUseCase,

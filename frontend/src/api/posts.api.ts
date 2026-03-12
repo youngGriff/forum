@@ -1,5 +1,5 @@
 import { api } from './client';
-import { PostItem, Report, ThreadPageResponse } from './types';
+import { PostItem, ReactionSummary, ReactionType, Report, ThreadPageResponse } from './types';
 
 export const getThread = async (threadId: string, page = 1) => {
   const { data } = await api.get<ThreadPageResponse>(`threads/${threadId}`, {
@@ -20,7 +20,22 @@ export const deletePost = async (postId: string, reason?: string) => {
   return data;
 };
 
+export const updatePost = async (postId: string, content: string) => {
+  const { data } = await api.patch<{ data: PostItem }>(`posts/${postId}`, { content });
+  return data;
+};
+
 export const reportPost = async (postId: string, reason: string) => {
   const { data } = await api.post<{ data: Report }>(`posts/${postId}/report`, { reason });
+  return data;
+};
+
+export const reactToPost = async (postId: string, type: ReactionType) => {
+  const { data } = await api.post<{ data: ReactionSummary }>(`posts/${postId}/reactions`, { type });
+  return data;
+};
+
+export const removeReaction = async (postId: string) => {
+  const { data } = await api.delete<{ data: ReactionSummary }>(`posts/${postId}/reactions`);
   return data;
 };

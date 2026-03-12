@@ -2,6 +2,9 @@ import { FastifyPluginAsync } from 'fastify';
 import { CreateThreadUseCase } from '../../domain/use-cases/CreateThreadUseCase';
 import { CreateCategoryUseCase } from '../../domain/use-cases/CreateCategoryUseCase';
 import { CreatePostUseCase } from '../../domain/use-cases/CreatePostUseCase';
+import { UpdatePostUseCase } from '../../domain/use-cases/UpdatePostUseCase';
+import { ReactToPostUseCase } from '../../domain/use-cases/ReactToPostUseCase';
+import { RemoveReactionUseCase } from '../../domain/use-cases/RemoveReactionUseCase';
 import { DeletePostUseCase } from '../../domain/use-cases/DeletePostUseCase';
 import { DeleteThreadUseCase } from '../../domain/use-cases/DeleteThreadUseCase';
 import { GetCategoriesUseCase } from '../../domain/use-cases/GetCategoriesUseCase';
@@ -18,6 +21,9 @@ type ForumRoutesOptions = {
   createCategoryUseCase: CreateCategoryUseCase;
   updateCategoryUseCase: UpdateCategoryUseCase;
   createPostUseCase: CreatePostUseCase;
+  updatePostUseCase: UpdatePostUseCase;
+  reactToPostUseCase: ReactToPostUseCase;
+  removeReactionUseCase: RemoveReactionUseCase;
   deletePostUseCase: DeletePostUseCase;
   deleteThreadUseCase: DeleteThreadUseCase;
   reportPostUseCase: ReportPostUseCase;
@@ -287,7 +293,17 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     async (request, reply) => {
       const { id } = request.params as { id: string };
       const pagination = toPagination(request.query as { page?: number; limit?: number });
-      const result = await options.getThreadUseCase.execute(id, pagination);
+      let requesterId: string | null = null;
+      if (request.cookies.accessToken) {
+        try {
+          await request.jwtVerify();
+          requesterId = request.user?.id ?? null;
+        } catch {
+          requesterId = null;
+        }
+      }
+
+      const result = await options.getThreadUseCase.execute(id, pagination, requesterId);
 
       return reply.send({
         data: result.threadPage,
@@ -297,6 +313,104 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
           limit: pagination.limit,
         },
       });
+    },
+  );
+
+  fastify.post(
+    '/posts/:id/reactions',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        body: {
+          type: 'object',
+          required: ['type'],
+          properties: {
+            type: { type: 'string', enum: ['like', 'heart', 'fire', 'thinking', 'laugh'] },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { type } = request.body as { type: 'like' | 'heart' | 'fire' | 'thinking' | 'laugh' };
+
+      const summary = await options.reactToPostUseCase.execute({
+        requesterId: request.user.id,
+        postId: id,
+        type,
+      });
+
+      return reply.send({ data: summary });
+    },
+  );
+
+  fastify.delete(
+    '/posts/:id/reactions',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+
+      const summary = await options.removeReactionUseCase.execute({
+        requesterId: request.user.id,
+        postId: id,
+      });
+
+      return reply.send({ data: summary });
+    },
+  );
+
+  fastify.patch(
+    '/posts/:id',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        body: {
+          type: 'object',
+          required: ['content'],
+          properties: {
+            content: { type: 'string', minLength: 1, maxLength: 10000 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { content } = request.body as { content: string };
+
+      const post = await options.updatePostUseCase.execute({
+        requesterId: request.user.id,
+        postId: id,
+        content,
+      });
+
+      return reply.send({ data: post });
     },
   );
 
