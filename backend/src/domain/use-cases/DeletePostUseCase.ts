@@ -4,6 +4,7 @@ import { IPostRepository } from '../repositories/IPostRepository';
 import { IThreadRepository } from '../repositories/IThreadRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
 import { IPermissionService } from '../services/IPermissionService';
+import { INotificationService } from '../services/INotificationService';
 
 export type DeletePostInput = {
   requesterId: string;
@@ -18,6 +19,7 @@ export class DeletePostUseCase {
     private readonly userRoleRepository: IUserRoleRepository,
     private readonly permissionService: IPermissionService,
     private readonly banRepository: IBanRepository,
+    private readonly notificationService: INotificationService,
   ) {}
 
   async execute(input: DeletePostInput): Promise<void> {
@@ -33,7 +35,8 @@ export class DeletePostUseCase {
       throw new NotFoundError('Thread not found');
     }
 
-    if (post.authorId !== input.requesterId) {
+    const isModerationDelete = post.authorId !== input.requesterId;
+    if (isModerationDelete) {
       const roles = await this.userRoleRepository.findByUserId(input.requesterId);
       const canModerate = this.permissionService.canDeletePost(roles, post, thread.categoryId);
       if (!canModerate) {
@@ -42,6 +45,13 @@ export class DeletePostUseCase {
     }
 
     await this.postRepository.softDelete(input.postId, input.requesterId, input.reason ?? null);
+
+    if (isModerationDelete) {
+      await this.notificationService.notifyModeration({
+        recipientId: post.authorId,
+        action: 'post_deleted',
+        reason: input.reason ?? 'Post removed by moderator',
+      });
+    }
   }
 }
-

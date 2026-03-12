@@ -3,6 +3,9 @@ import { IBanRepository } from '../repositories/IBanRepository';
 import { IPostRepository } from '../repositories/IPostRepository';
 import { IReportRepository } from '../repositories/IReportRepository';
 import { Report } from '../entities/Report';
+import { IThreadRepository } from '../repositories/IThreadRepository';
+import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
+import { INotificationService } from '../services/INotificationService';
 
 export type ReportPostInput = {
   requesterId: string;
@@ -15,6 +18,9 @@ export class ReportPostUseCase {
     private readonly postRepository: IPostRepository,
     private readonly reportRepository: IReportRepository,
     private readonly banRepository: IBanRepository,
+    private readonly threadRepository: IThreadRepository,
+    private readonly userRoleRepository: IUserRoleRepository,
+    private readonly notificationService: INotificationService,
   ) {}
 
   async execute(input: ReportPostInput): Promise<Report> {
@@ -25,11 +31,20 @@ export class ReportPostUseCase {
       throw new NotFoundError('Post not found');
     }
 
-    return this.reportRepository.create({
+    const thread = await this.threadRepository.findById(post.threadId);
+    if (!thread) {
+      throw new NotFoundError('Thread not found');
+    }
+
+    const report = await this.reportRepository.create({
       reporterId: input.requesterId,
       postId: input.postId,
       reason: input.reason,
     });
+
+    const moderatorIds = await this.userRoleRepository.findModeratorIdsForCategory(thread.categoryId);
+    await this.notificationService.notifyReportReceived(moderatorIds, report.id);
+
+    return report;
   }
 }
-

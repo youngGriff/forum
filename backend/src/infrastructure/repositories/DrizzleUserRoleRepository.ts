@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, or } from 'drizzle-orm';
 import { Db } from '../db';
 import { userRoles } from '../db/schema';
 import { IUserRoleRepository } from '../../domain/repositories/IUserRoleRepository';
@@ -9,6 +9,20 @@ export class DrizzleUserRoleRepository implements IUserRoleRepository {
 
   async findByUserId(userId: string): Promise<UserRole[]> {
     return this.db.select().from(userRoles).where(eq(userRoles.userId, userId));
+  }
+
+  async findModeratorIdsForCategory(categoryId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ userId: userRoles.userId })
+      .from(userRoles)
+      .where(
+        or(
+          and(eq(userRoles.role, 'moderator'), eq(userRoles.categoryId, categoryId)),
+          and(eq(userRoles.role, 'admin'), isNull(userRoles.categoryId)),
+        ),
+      );
+
+    return Array.from(new Set(rows.map((row) => row.userId)));
   }
 
   async assignRole(userId: string, role: Role, categoryId?: string | null): Promise<UserRole> {

@@ -4,6 +4,21 @@ import { IUnitOfWork } from '../IUnitOfWork';
 import { IBanRepository } from '../repositories/IBanRepository';
 import { IUserRepository } from '../repositories/IUserRepository';
 import { PostWithAuthor } from '../types/PostWithAuthor';
+import { INotificationService } from '../services/INotificationService';
+import { ReactionSummary } from '../types/ReactionSummary';
+import { ReactionType } from '../entities/Reaction';
+import { PostWithMeta } from '../types/PostWithMeta';
+
+const emptyReactionSummary = (): ReactionSummary => ({
+  counts: {
+    [ReactionType.LIKE]: 0,
+    [ReactionType.HEART]: 0,
+    [ReactionType.FIRE]: 0,
+    [ReactionType.THINKING]: 0,
+    [ReactionType.LAUGH]: 0,
+  },
+  userReaction: null,
+});
 
 export type CreatePostInput = {
   threadId: string;
@@ -16,6 +31,7 @@ export class CreatePostUseCase {
     private readonly uow: IUnitOfWork,
     private readonly userRepository: IUserRepository,
     private readonly banRepository: IBanRepository,
+    private readonly notificationService: INotificationService,
   ) {}
 
   async execute(input: CreatePostInput): Promise<PostWithAuthor> {
@@ -54,10 +70,19 @@ export class CreatePostUseCase {
       throw new NotFoundError('Author not found');
     }
 
-    return {
+    const postWithAuthor: PostWithAuthor = {
       ...post,
       author,
     };
+
+    const postWithMeta: PostWithMeta = {
+      ...postWithAuthor,
+      quotes: [],
+      reactions: emptyReactionSummary(),
+    };
+
+    await this.notificationService.notifyThreadSubscribers('new_post', input.threadId, postWithMeta);
+
+    return postWithAuthor;
   }
 }
-

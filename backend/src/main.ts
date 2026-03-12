@@ -23,7 +23,7 @@ app.get('/health', async (_request, reply) => {
 const start = async () => {
   try {
     await registerPlugins(app);
-    await registerRoutes(app, useCases);
+    await registerRoutes(app, useCases, infra);
     await app.listen({ port: env.port, host: '0.0.0.0' });
   } catch (err) {
     app.log.error(err);
@@ -32,4 +32,3 @@ const start = async () => {
 };
 
 start();
-

@@ -1,4 +1,5 @@
 import { ReactionType } from '../entities/Reaction';
+import { PostWithMeta } from '../types/PostWithMeta';
 
 export type QuoteNotificationDTO = {
   recipientId: string;
@@ -23,7 +24,11 @@ export type ReactionNotificationDTO = {
 };
 
 export interface INotificationService {
-  notifyThreadSubscribers(event: 'new_post' | 'thread_locked', threadId: string): Promise<void>;
+  notifyThreadSubscribers(
+    event: 'new_post' | 'thread_locked',
+    threadId: string,
+    post?: PostWithMeta,
+  ): Promise<void>;
   notifyQuote(dto: QuoteNotificationDTO): Promise<void>;
   notifyModeration(dto: ModerationNotificationDTO): Promise<void>;
   notifyReportReceived(moderatorIds: string[], reportId: string): Promise<void>;

@@ -2,6 +2,7 @@ import { ForbiddenError } from '../errors';
 import { IBanRepository } from '../repositories/IBanRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
 import { IPermissionService } from '../services/IPermissionService';
+import { INotificationService } from '../services/INotificationService';
 
 export type UnbanUserInput = {
   requesterId: string;
@@ -13,6 +14,7 @@ export class UnbanUserUseCase {
     private readonly banRepository: IBanRepository,
     private readonly userRoleRepository: IUserRoleRepository,
     private readonly permissionService: IPermissionService,
+    private readonly notificationService: INotificationService,
   ) {}
 
   async execute(input: UnbanUserInput): Promise<{ unbanned: boolean }> {
@@ -27,7 +29,12 @@ export class UnbanUserUseCase {
     }
 
     await this.banRepository.revoke(activeBan.id, input.requesterId);
+    await this.notificationService.notifyModeration({
+      recipientId: input.userId,
+      action: 'unbanned',
+      reason: activeBan.reason,
+      expiresAt: activeBan.expiresAt,
+    });
     return { unbanned: true };
   }
 }
-

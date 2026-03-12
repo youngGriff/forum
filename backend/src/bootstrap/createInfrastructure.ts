@@ -10,12 +10,15 @@ import { DrizzlePostRepository } from '../infrastructure/repositories/DrizzlePos
 import { DrizzleUserRoleRepository } from '../infrastructure/repositories/DrizzleUserRoleRepository';
 import { DrizzleThreadSubscriptionRepository } from '../infrastructure/repositories/DrizzleThreadSubscriptionRepository';
 import { DrizzleReportRepository } from '../infrastructure/repositories/DrizzleReportRepository';
+import { DrizzleNotificationRepository } from '../infrastructure/repositories/DrizzleNotificationRepository';
 import { DrizzleUnitOfWork } from '../infrastructure/db/DrizzleUnitOfWork';
 import { BcryptPasswordHasher } from '../infrastructure/services/BcryptPasswordHasher';
 import { CryptoRefreshTokenService } from '../infrastructure/services/CryptoRefreshTokenService';
 import { CryptoOneTimeTokenService } from '../infrastructure/services/CryptoOneTimeTokenService';
 import { PermissionService } from '../infrastructure/services/PermissionService';
 import { createEmailService } from '../infrastructure/factories/createEmailService';
+import { ConnectionManager } from '../infrastructure/websocket/ConnectionManager';
+import { WebSocketNotificationService } from '../infrastructure/services/WebSocketNotificationService';
 
 export const createInfrastructure = (connectionString: string) => {
   const db = createDb(connectionString);
@@ -30,12 +33,18 @@ export const createInfrastructure = (connectionString: string) => {
   const postRepository = new DrizzlePostRepository(db);
   const userRoleRepository = new DrizzleUserRoleRepository(db);
   const reportRepository = new DrizzleReportRepository(db);
+  const notificationRepository = new DrizzleNotificationRepository(db);
 
   const passwordHasher = new BcryptPasswordHasher();
   const refreshTokenService = new CryptoRefreshTokenService();
   const oneTimeTokenService = new CryptoOneTimeTokenService();
   const emailService = createEmailService();
   const permissionService = new PermissionService();
+  const connectionManager = new ConnectionManager();
+  const notificationService = new WebSocketNotificationService(
+    connectionManager,
+    notificationRepository,
+  );
 
   const uow = new DrizzleUnitOfWork(db, (dbOrTx: Db) => ({
     postRepository: new DrizzlePostRepository(dbOrTx),
@@ -57,6 +66,7 @@ export const createInfrastructure = (connectionString: string) => {
       postRepository,
       userRoleRepository,
       reportRepository,
+      notificationRepository,
     },
     services: {
       passwordHasher,
@@ -64,10 +74,11 @@ export const createInfrastructure = (connectionString: string) => {
       oneTimeTokenService,
       emailService,
       permissionService,
+      notificationService,
+      connectionManager,
     },
     uow,
   };
 };
 
 export type Infrastructure = ReturnType<typeof createInfrastructure>;
-

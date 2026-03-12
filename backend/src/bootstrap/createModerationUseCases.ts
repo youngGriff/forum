@@ -23,7 +23,7 @@ export const createModerationUseCases = (infra: Infrastructure) => {
       refreshTokenRepository,
       threadRepository,
     },
-    services: { permissionService },
+    services: { permissionService, notificationService },
   } = infra;
 
   const getReportsUseCase = new GetReportsUseCase(reportRepository, userRoleRepository, permissionService);
@@ -33,8 +33,18 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     userRoleRepository,
     permissionService,
   );
-  const resolveReportUseCase = new ResolveReportUseCase(reportRepository, userRoleRepository, permissionService);
-  const dismissReportUseCase = new DismissReportUseCase(reportRepository, userRoleRepository, permissionService);
+  const resolveReportUseCase = new ResolveReportUseCase(
+    reportRepository,
+    userRoleRepository,
+    permissionService,
+    notificationService,
+  );
+  const dismissReportUseCase = new DismissReportUseCase(
+    reportRepository,
+    userRoleRepository,
+    permissionService,
+    notificationService,
+  );
 
   const banUserUseCase = new BanUserUseCase(
     userRepository,
@@ -42,11 +52,23 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     permissionService,
     banRepository,
     refreshTokenRepository,
+    notificationService,
   );
-  const unbanUserUseCase = new UnbanUserUseCase(banRepository, userRoleRepository, permissionService);
+  const unbanUserUseCase = new UnbanUserUseCase(
+    banRepository,
+    userRoleRepository,
+    permissionService,
+    notificationService,
+  );
   const getUserBansUseCase = new GetUserBansUseCase(banRepository, userRoleRepository, permissionService);
 
-  const lockThreadUseCase = new LockThreadUseCase(threadRepository, userRoleRepository, permissionService, banRepository);
+  const lockThreadUseCase = new LockThreadUseCase(
+    threadRepository,
+    userRoleRepository,
+    permissionService,
+    banRepository,
+    notificationService,
+  );
   const unlockThreadUseCase = new UnlockThreadUseCase(
     threadRepository,
     userRoleRepository,

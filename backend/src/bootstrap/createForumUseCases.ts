@@ -21,7 +21,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
       banRepository,
       reportRepository,
     },
-    services: { permissionService },
+    services: { permissionService, notificationService },
     uow,
   } = infra;
 
@@ -31,23 +31,19 @@ export const createForumUseCases = (infra: Infrastructure) => {
     threadRepository,
     userRepository,
   );
-  const createThreadUseCase = new CreateThreadUseCase(
-    threadRepository,
-    categoryRepository,
-    userRepository,
-    banRepository,
-  );
+  const createThreadUseCase = new CreateThreadUseCase(uow, userRepository, banRepository);
   const getThreadUseCase = new GetThreadUseCase(threadRepository, postRepository, categoryRepository, userRepository);
   const createCategoryUseCase = new CreateCategoryUseCase(categoryRepository, userRoleRepository);
   const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepository, userRoleRepository);
 
-  const createPostUseCase = new CreatePostUseCase(uow, userRepository, banRepository);
+  const createPostUseCase = new CreatePostUseCase(uow, userRepository, banRepository, notificationService);
   const deletePostUseCase = new DeletePostUseCase(
     postRepository,
     threadRepository,
     userRoleRepository,
     permissionService,
     banRepository,
+    notificationService,
   );
   const deleteThreadUseCase = new DeleteThreadUseCase(
     threadRepository,
@@ -55,7 +51,14 @@ export const createForumUseCases = (infra: Infrastructure) => {
     permissionService,
     banRepository,
   );
-  const reportPostUseCase = new ReportPostUseCase(postRepository, reportRepository, banRepository);
+  const reportPostUseCase = new ReportPostUseCase(
+    postRepository,
+    reportRepository,
+    banRepository,
+    threadRepository,
+    userRoleRepository,
+    notificationService,
+  );
 
   return {
     getCategoriesUseCase,
@@ -72,4 +75,3 @@ export const createForumUseCases = (infra: Infrastructure) => {
 };
 
 export type ForumUseCases = ReturnType<typeof createForumUseCases>;
-

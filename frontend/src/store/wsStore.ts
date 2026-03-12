@@ -35,10 +35,14 @@ export const wsStore = create<WsState>((set, get) => ({
           return;
         }
         if (message.type === 'new_post' && message.threadId) {
+          notificationStore.getState().incrementUnreadCount();
+          queryClient.invalidateQueries({ queryKey: queryKeys.notifications.list(1) });
           queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(message.threadId) });
           return;
         }
         if (message.type === 'thread_locked' && message.threadId) {
+          notificationStore.getState().incrementUnreadCount();
+          queryClient.invalidateQueries({ queryKey: queryKeys.notifications.list(1) });
           queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(message.threadId) });
           return;
         }
@@ -46,6 +50,7 @@ export const wsStore = create<WsState>((set, get) => ({
           message.type === 'quote' ||
           message.type === 'moderation' ||
           message.type === 'report_received' ||
+          message.type === 'reaction' ||
           message.type === 'report_resolved'
         ) {
           notificationStore.getState().incrementUnreadCount();

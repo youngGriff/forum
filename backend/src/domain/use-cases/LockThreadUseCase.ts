@@ -4,6 +4,7 @@ import { IBanRepository } from '../repositories/IBanRepository';
 import { IThreadRepository } from '../repositories/IThreadRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
 import { IPermissionService } from '../services/IPermissionService';
+import { INotificationService } from '../services/INotificationService';
 
 export type LockThreadInput = {
   requesterId: string;
@@ -16,6 +17,7 @@ export class LockThreadUseCase {
     private readonly userRoleRepository: IUserRoleRepository,
     private readonly permissionService: IPermissionService,
     private readonly banRepository: IBanRepository,
+    private readonly notificationService: INotificationService,
   ) {}
 
   async execute(input: LockThreadInput): Promise<Thread> {
@@ -35,7 +37,7 @@ export class LockThreadUseCase {
 
     const updated: Thread = { ...thread, isLocked: true };
     await this.threadRepository.update(updated);
+    await this.notificationService.notifyThreadSubscribers('thread_locked', updated.id);
     return updated;
   }
 }
-

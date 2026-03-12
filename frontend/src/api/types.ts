@@ -125,10 +125,24 @@ export type ReportDetails = {
   };
 };
 
+export type Notification = {
+  id: string;
+  userId: string;
+  type: string;
+  payload: Record<string, unknown>;
+  isRead: boolean;
+  createdAt: string;
+};
+
 export type PaginatedResponse<T, TMeta = { total: number; page: number; limit: number }> = {
   data: T;
   meta: TMeta;
 };
+
+export type NotificationListResponse = PaginatedResponse<
+  Notification[],
+  { total: number; page: number; limit: number; unreadCount: number }
+>;
 
 export type ThreadPageResponse = PaginatedResponse<
   {

@@ -5,6 +5,7 @@ import { IRefreshTokenRepository } from '../repositories/IRefreshTokenRepository
 import { IUserRepository } from '../repositories/IUserRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
 import { IPermissionService } from '../services/IPermissionService';
+import { INotificationService } from '../services/INotificationService';
 
 export type BanUserInput = {
   requesterId: string;
@@ -20,6 +21,7 @@ export class BanUserUseCase {
     private readonly permissionService: IPermissionService,
     private readonly banRepository: IBanRepository,
     private readonly refreshTokenRepository: IRefreshTokenRepository,
+    private readonly notificationService: INotificationService,
   ) {}
 
   async execute(input: BanUserInput): Promise<Ban> {
@@ -46,7 +48,12 @@ export class BanUserUseCase {
     });
 
     await this.refreshTokenRepository.revokeAllForUser(input.userId);
+    await this.notificationService.notifyModeration({
+      recipientId: input.userId,
+      action: 'banned',
+      reason: input.reason,
+      expiresAt: input.expiresAt,
+    });
     return ban;
   }
 }
-

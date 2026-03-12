@@ -2,6 +2,7 @@ import { FastifyPluginAsync } from 'fastify';
 import { authRoutes } from './auth.routes';
 import { forumRoutes } from './forum.routes';
 import { moderationRoutes } from './moderation.routes';
+import { notificationsRoutes } from './notifications.routes';
 import { LoginUserUseCase } from '../../domain/use-cases/LoginUserUseCase';
 import { LogoutUserUseCase } from '../../domain/use-cases/LogoutUserUseCase';
 import { RefreshSessionUseCase } from '../../domain/use-cases/RefreshSessionUseCase';
@@ -35,6 +36,10 @@ import { UnpinThreadUseCase } from '../../domain/use-cases/UnpinThreadUseCase';
 import { GetReportDetailsUseCase } from '../../domain/use-cases/GetReportDetailsUseCase';
 import { AssignRoleUseCase } from '../../domain/use-cases/AssignRoleUseCase';
 import { RevokeRoleUseCase } from '../../domain/use-cases/RevokeRoleUseCase';
+import { GetNotificationsUseCase } from '../../domain/use-cases/GetNotificationsUseCase';
+import { GetUnreadNotificationCountUseCase } from '../../domain/use-cases/GetUnreadNotificationCountUseCase';
+import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/MarkAllNotificationsReadUseCase';
+import { MarkNotificationReadUseCase } from '../../domain/use-cases/MarkNotificationReadUseCase';
 
 type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -70,6 +75,10 @@ type ApiRoutesOptions = {
   unpinThreadUseCase: UnpinThreadUseCase;
   assignRoleUseCase: AssignRoleUseCase;
   revokeRoleUseCase: RevokeRoleUseCase;
+  getNotificationsUseCase: GetNotificationsUseCase;
+  getUnreadNotificationCountUseCase: GetUnreadNotificationCountUseCase;
+  markAllNotificationsReadUseCase: MarkAllNotificationsReadUseCase;
+  markNotificationReadUseCase: MarkNotificationReadUseCase;
 };
 
 export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, options) => {
@@ -107,6 +116,10 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     unpinThreadUseCase,
     assignRoleUseCase,
     revokeRoleUseCase,
+    getNotificationsUseCase,
+    getUnreadNotificationCountUseCase,
+    markAllNotificationsReadUseCase,
+    markNotificationReadUseCase,
   } = options;
 
   await fastify.register(authRoutes, {
@@ -133,6 +146,13 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     deletePostUseCase,
     deleteThreadUseCase,
     reportPostUseCase,
+  });
+
+  await fastify.register(notificationsRoutes, {
+    getNotificationsUseCase,
+    getUnreadNotificationCountUseCase,
+    markAllNotificationsReadUseCase,
+    markNotificationReadUseCase,
   });
 
   await fastify.register(moderationRoutes, {

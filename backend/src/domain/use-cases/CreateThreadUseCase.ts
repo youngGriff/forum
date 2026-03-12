@@ -1,9 +1,8 @@
 import { NotFoundError } from '../errors';
 import { ThreadWithAuthor } from '../types/ThreadWithAuthor';
 import { IBanRepository } from '../repositories/IBanRepository';
-import { ICategoryRepository } from '../repositories/ICategoryRepository';
-import { IThreadRepository } from '../repositories/IThreadRepository';
 import { IUserRepository } from '../repositories/IUserRepository';
+import { IUnitOfWork } from '../IUnitOfWork';
 
 export type CreateThreadInput = {
   title: string;
@@ -13,8 +12,7 @@ export type CreateThreadInput = {
 
 export class CreateThreadUseCase {
   constructor(
-    private readonly threadRepository: IThreadRepository,
-    private readonly categoryRepository: ICategoryRepository,
+    private readonly uow: IUnitOfWork,
     private readonly userRepository: IUserRepository,
     private readonly banRepository: IBanRepository,
   ) {}
@@ -22,20 +20,25 @@ export class CreateThreadUseCase {
   async execute(input: CreateThreadInput): Promise<ThreadWithAuthor> {
     await this.banRepository.assertCanWrite(input.authorId);
 
-    const category = await this.categoryRepository.findById(input.categoryId);
-    if (!category) {
-      throw new NotFoundError('Category not found');
-    }
+    const thread = await this.uow.run(async (tx) => {
+      const category = await tx.categoryRepository.findById(input.categoryId);
+      if (!category) {
+        throw new NotFoundError('Category not found');
+      }
 
-    const thread = await this.threadRepository.create({
-      title: input.title,
-      categoryId: input.categoryId,
-      authorId: input.authorId,
-      isPinned: false,
-      isLocked: false,
-      viewCount: 0,
-      deletedAt: null,
-      deletedBy: null,
+      const created = await tx.threadRepository.create({
+        title: input.title,
+        categoryId: input.categoryId,
+        authorId: input.authorId,
+        isPinned: false,
+        isLocked: false,
+        viewCount: 0,
+        deletedAt: null,
+        deletedBy: null,
+      });
+
+      await tx.threadSubscriptionRepository.subscribe(input.authorId, created.id);
+      return created;
     });
 
     const [author] = await this.userRepository.findPublicByIds([input.authorId]);
