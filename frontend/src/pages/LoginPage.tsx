@@ -10,6 +10,8 @@ import { FormWrapper } from '../components/ui/form-wrapper/form-wrapper.tsx';
 import { normalizeApiError } from '../lib/apiErrors';
 import { errorValidationStore } from '../store/errorValidationStore.ts';
 import { applyAuthPayload, resetBootstrapCurrentUser } from '../lib/auth';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
@@ -69,8 +71,8 @@ export const LoginPage = () => {
             <div>
               <ValidationWrapper path="email">
                 <label className="text-sm text-white/75">Email</label>
-                <input
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+                <Input
+                  className="mt-1"
                   type="email"
                   autoComplete="email"
                   {...register('email')}
@@ -81,8 +83,8 @@ export const LoginPage = () => {
             <div className="mt-2">
               <ValidationWrapper path="password">
                 <label className="text-sm text-white/75">Password</label>
-                <input
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+                <Input
+                  className="mt-1"
                   type="password"
                   autoComplete="current-password"
                   {...register('password')}
@@ -90,13 +92,13 @@ export const LoginPage = () => {
               </ValidationWrapper>
             </div>
 
-            <button
+            <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-lg bg-cyan-300 mt-4 px-3 py-2 font-medium text-[#071018] transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-4 w-full"
             >
               Sign in
-            </button>
+            </Button>
 
             {(formError ?? validationRootError) && (
               <p className="mt-2 text-sm text-red-400">{formError ?? validationRootError}</p>

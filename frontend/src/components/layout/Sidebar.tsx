@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getAccountSubscriptions } from '../../api/auth.api';
 import { getCategories } from '../../api/threads.api';
+import { Button } from '../ui/button';
 import { queryKeys } from '../../lib/queryKeys';
 import { useIsAdmin } from '../../store/useIsAdmin';
 import { useIsAuthenticated } from '../../store/useIsAuthenticated';
@@ -46,10 +47,11 @@ export const Sidebar = () => {
         )}
         {subscriptions?.data.length ? (
           <div className="mt-4 rounded-xl border border-white/8 bg-white/[0.03] p-3">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setIsFollowingExpanded((current) => !current)}
-              className="flex w-full items-center justify-between gap-3 text-left"
+              className="h-auto w-full justify-between px-0 py-0 text-left hover:bg-transparent"
             >
               <div>
                 <p className="text-[11px] uppercase tracking-[0.2em] text-cyan-300/75">
@@ -65,7 +67,7 @@ export const Sidebar = () => {
               ) : (
                 <ChevronRight className="h-4 w-4 text-white/55" />
               )}
-            </button>
+            </Button>
 
             <div
               className={`overflow-hidden transition-[max-height,opacity,margin] duration-200 ease-out ${

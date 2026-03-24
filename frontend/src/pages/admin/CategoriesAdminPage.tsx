@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Category } from '../../api/types';
 import { createCategory, getCategories, updateCategory } from '../../api/threads.api';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import { Textarea } from '../../components/ui/textarea';
 import { normalizeApiError } from '../../lib/apiErrors';
 import { Link } from 'react-router-dom';
 
@@ -229,8 +232,8 @@ export const CategoriesAdminPage = () => {
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <div>
             <label className="text-sm text-white/70">Name</label>
-            <input
-              className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+            <Input
+              className="mt-1"
               value={createForm.name}
               onChange={(e) =>
                 setCreateForm((s) => {
@@ -246,8 +249,8 @@ export const CategoriesAdminPage = () => {
           </div>
           <div>
             <label className="text-sm text-white/70">Slug</label>
-            <input
-              className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+            <Input
+              className="mt-1"
               value={createForm.slug}
               onChange={(e) => setCreateForm((s) => ({ ...s, slug: e.target.value }))}
               onBlur={() =>
@@ -258,16 +261,16 @@ export const CategoriesAdminPage = () => {
           </div>
           <div className="md:col-span-2">
             <label className="text-sm text-white/70">Description</label>
-            <textarea
-              className="mt-1 min-h-24 w-full resize-y rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+            <Textarea
+              className="mt-1 min-h-24 resize-y"
               value={createForm.description}
               onChange={(e) => setCreateForm((s) => ({ ...s, description: e.target.value }))}
             />
           </div>
           <div>
             <label className="text-sm text-white/70">Display order</label>
-            <input
-              className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+            <Input
+              className="mt-1"
               value={createForm.displayOrder}
               onChange={(e) => setCreateForm((s) => ({ ...s, displayOrder: e.target.value }))}
               inputMode="numeric"
@@ -275,14 +278,14 @@ export const CategoriesAdminPage = () => {
             />
           </div>
           <div className="flex items-end">
-            <button
+            <Button
               type="button"
               disabled={createMutation.isPending}
               onClick={onCreate}
-              className="w-full rounded-lg bg-cyan-300 px-3 py-2 font-medium text-[#071018] transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full"
             >
               Create
-            </button>
+            </Button>
           </div>
         </div>
         <p className="mt-3 text-xs text-white/50">
@@ -315,21 +318,21 @@ export const CategoriesAdminPage = () => {
                     <p className="mt-2 text-sm text-white/60">{category.description}</p>
                     <p className="mt-2 text-xs text-white/50">Order: {category.displayOrder}</p>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     onClick={() => onStartEdit(category)}
-                    className="rounded-lg border border-white/15 bg-white/[0.02] px-3 py-2 text-sm text-white/80 transition hover:border-cyan-300/40 hover:bg-white/[0.04]"
                   >
                     Edit
-                  </button>
+                  </Button>
                 </div>
 
                 {editingId === category.id && editForm && (
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
                     <div>
                       <label className="text-sm text-white/70">Name</label>
-                      <input
-                        className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+                      <Input
+                        className="mt-1"
                         value={editForm.name}
                         onChange={(e) =>
                           setEditForm((s) => {
@@ -346,8 +349,8 @@ export const CategoriesAdminPage = () => {
                     </div>
                     <div>
                       <label className="text-sm text-white/70">Slug</label>
-                      <input
-                        className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+                      <Input
+                        className="mt-1"
                         value={editForm.slug}
                         onChange={(e) =>
                           setEditForm((s) => (s ? { ...s, slug: e.target.value } : s))
@@ -359,8 +362,8 @@ export const CategoriesAdminPage = () => {
                     </div>
                     <div className="md:col-span-2">
                       <label className="text-sm text-white/70">Description</label>
-                      <textarea
-                        className="mt-1 min-h-24 w-full resize-y rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+                      <Textarea
+                        className="mt-1 min-h-24 resize-y"
                         value={editForm.description}
                         onChange={(e) =>
                           setEditForm((s) => (s ? { ...s, description: e.target.value } : s))
@@ -369,8 +372,8 @@ export const CategoriesAdminPage = () => {
                     </div>
                     <div>
                       <label className="text-sm text-white/70">Display order</label>
-                      <input
-                        className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+                      <Input
+                        className="mt-1"
                         value={editForm.displayOrder}
                         onChange={(e) =>
                           setEditForm((s) => (s ? { ...s, displayOrder: e.target.value } : s))
@@ -379,22 +382,22 @@ export const CategoriesAdminPage = () => {
                       />
                     </div>
                     <div className="flex items-end gap-2">
-                      <button
+                      <Button
                         type="button"
                         disabled={updateMutation.isPending}
                         onClick={onUpdate}
-                        className="flex-1 rounded-lg bg-cyan-300 px-3 py-2 font-medium text-[#071018] transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="flex-1"
                       >
                         Save
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="secondary"
                         disabled={updateMutation.isPending}
                         onClick={onCancelEdit}
-                        className="rounded-lg border border-white/15 bg-white/[0.02] px-3 py-2 text-sm text-white/80 transition hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         Cancel
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}

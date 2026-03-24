@@ -1,4 +1,5 @@
 import { Notification } from '../../api/types';
+import { Button } from '../ui/button';
 import { NotificationRenderer } from './NotificationRenderer';
 
 type NotificationCardProps = {
@@ -24,14 +25,14 @@ export const NotificationCard = ({
         </div>
 
         {!notification.isRead ? (
-          <button
+          <Button
             type="button"
+            variant="secondary"
             onClick={() => onMarkRead(notification.id)}
             disabled={isMarkingRead}
-            className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Mark read
-          </button>
+          </Button>
         ) : null}
       </div>
     </article>

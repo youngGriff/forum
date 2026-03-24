@@ -112,18 +112,15 @@ export const ReportsPage = () => {
             Status
             <div className="mt-2 flex flex-wrap gap-2">
               {statusOptions.map((option) => (
-                <button
+                <Button
                   key={option}
                   type="button"
+                  variant={option === status ? 'default' : 'secondary'}
+                  size="sm"
                   onClick={() => updateSearch({ status: option, page: 1 })}
-                  className={
-                    option === status
-                      ? 'rounded-lg bg-cyan-300 px-3 py-2 text-sm font-medium text-[#071018]'
-                      : 'rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 hover:bg-white/[0.06]'
-                  }
                 >
                   {option}
-                </button>
+                </Button>
               ))}
             </div>
           </label>

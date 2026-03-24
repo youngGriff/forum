@@ -8,6 +8,8 @@ import { ValidationWrapper } from '../components/ui/validation-wrapper/validatio
 import { normalizeApiError } from '../lib/apiErrors';
 import { errorValidationStore } from '../store/errorValidationStore.ts';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 
 export const ResetPasswordPage = () => {
   const [searchParams] = useSearchParams();
@@ -67,21 +69,21 @@ export const ResetPasswordPage = () => {
           <form onSubmit={handleSubmit(onValid, onInvalid)} className="mt-6">
             <ValidationWrapper path="password">
               <label className="text-sm text-white/75">New password</label>
-              <input
-                className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+              <Input
+                className="mt-1"
                 type="password"
                 autoComplete="new-password"
                 {...register('password')}
               />
             </ValidationWrapper>
 
-            <button
+            <Button
               type="submit"
               disabled={isSubmitting || !token}
-              className="mt-4 w-full rounded-lg bg-cyan-300 px-3 py-2 font-medium text-[#071018] transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-4 w-full"
             >
               Update password
-            </button>
+            </Button>
 
             {(formError ?? validationRootError) && (
               <p className="mt-2 text-sm text-red-400">{formError ?? validationRootError}</p>

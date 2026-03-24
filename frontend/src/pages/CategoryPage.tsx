@@ -4,6 +4,8 @@ import { Link, useParams } from 'react-router-dom';
 import { createThread, getThreadsByCategory } from '../api/threads.api';
 import { authStore } from '../store/authStore';
 import { queryKeys } from '../lib/queryKeys';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 
 export const CategoryPage = () => {
   const { slug } = useParams();
@@ -50,20 +52,19 @@ export const CategoryPage = () => {
             New thread
           </label>
           <div className="mt-2 flex gap-2">
-            <input
+            <Input
               id="thread-title"
-              className="flex-1 rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+              className="flex-1"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Thread title"
             />
-            <button
+            <Button
               type="submit"
               disabled={createThreadMutation.isPending}
-              className="rounded-lg bg-cyan-300 px-4 py-2 font-medium text-[#071018] disabled:opacity-60"
             >
               Create
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}

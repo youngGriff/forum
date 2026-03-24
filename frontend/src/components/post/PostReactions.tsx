@@ -7,6 +7,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PostItem, ReactionType } from '../../api/types';
+import { Button } from '../ui/button';
 
 const REACTION_OPTIONS: Array<{
   type: ReactionType;
@@ -66,17 +67,19 @@ export const PostReactions = ({
           const isActive = post.reactions.userReaction === type;
 
           return (
-            <button
+            <Button
               key={type}
               type="button"
+              variant="ghost"
+              size="sm"
               aria-label={isActive ? `Remove ${label}` : `React with ${label}`}
               title={disabledReason ?? (isActive ? `Remove ${label}` : `React with ${label}`)}
               disabled={!canReact || isPending}
               onClick={() => onToggle(isActive ? null : type)}
               className={
                 isActive
-                  ? 'inline-flex items-center gap-2 rounded-full border border-cyan-300/35 bg-cyan-400/15 px-3 py-1.5 text-xs font-medium text-cyan-100 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.08)]'
-                  : 'inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/75 transition hover:border-white/20 hover:bg-white/[0.08] disabled:hover:border-white/10 disabled:hover:bg-white/[0.04]'
+                  ? 'h-auto rounded-full border border-cyan-300/35 bg-cyan-400/15 px-3 py-1.5 text-xs font-medium text-cyan-100 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.08)] hover:bg-cyan-400/15'
+                  : 'h-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/75 hover:border-white/20 hover:bg-white/[0.08] disabled:hover:border-white/10 disabled:hover:bg-white/[0.04]'
               }
             >
               <Icon className="h-3.5 w-3.5" />
@@ -89,7 +92,7 @@ export const PostReactions = ({
               >
                 {count}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>

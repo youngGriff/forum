@@ -8,6 +8,7 @@ import { queryKeys } from '../lib/queryKeys';
 import { notificationStore } from '../store/notificationStore';
 import { Notification } from '../api/types';
 import { getGroupLabel } from '../components/notification/utils';
+import { Button } from '../components/ui/button';
 
 const groupNotifications = (notifications: Notification[]) => {
   return notifications.reduce<Array<{ label: string; items: Notification[] }>>((groups, item) => {
@@ -68,14 +69,14 @@ export const NotificationsPage = () => {
           <h1 className="text-2xl font-semibold">Notifications</h1>
           <p className="mt-2 text-white/70">Updates from threads and moderation actions.</p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="secondary"
           onClick={() => markAllMutation.mutate()}
           disabled={markAllMutation.isPending}
-          className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
         >
           Mark all read
-        </button>
+        </Button>
       </div>
 
       {isLoading ? <p className="mt-6 text-white/50">Loading...</p> : null}
@@ -109,25 +110,25 @@ export const NotificationsPage = () => {
 
       {data?.meta ? (
         <div className="mt-6 flex items-center justify-between">
-          <button
+          <Button
             type="button"
+            variant="secondary"
             disabled={page <= 1}
             onClick={() => setSearchParams({ page: String(Math.max(1, page - 1)) })}
-            className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Prev
-          </button>
+          </Button>
           <p className="text-sm text-white/60">
             Page {page} / {maxPage} · {total} total
           </p>
-          <button
+          <Button
             type="button"
+            variant="secondary"
             disabled={page >= maxPage}
             onClick={() => setSearchParams({ page: String(Math.min(maxPage, page + 1)) })}
-            className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Next
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>
