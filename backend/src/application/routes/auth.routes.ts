@@ -45,7 +45,6 @@ const csrfCookieBase = {
   path: '/',
 };
 
-const accessTokenMaxAgeSeconds = env.accessTokenTtlMinutes * 60;
 const refreshTokenMaxAgeSeconds = env.refreshTokenTtlDays * 24 * 60 * 60;
 const accessTokenExpiresIn = `${env.accessTokenTtlMinutes}m`;
 
@@ -53,7 +52,6 @@ const setAuthCookies = (reply: FastifyReply, accessToken: string, refreshToken: 
   reply.setCookie('accessToken', accessToken, {
     ...cookieBase,
     path: '/',
-    maxAge: accessTokenMaxAgeSeconds,
   });
   reply.setCookie('refreshToken', refreshToken, {
     ...cookieBase,
