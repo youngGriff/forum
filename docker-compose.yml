@@ -2,7 +2,7 @@ services:
   postgres:
     image: postgres:16-alpine
     ports:
-      - "5432:5432"
+      - '5432:5432'
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-forum}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-forum}
@@ -10,7 +10,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-forum} -d ${POSTGRES_DB:-forum}"]
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-forum} -d ${POSTGRES_DB:-forum}']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -18,15 +18,42 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - '1025:1025'
+      - '8025:8025'
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-forumminio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-forumminiosecret}
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_started
+    entrypoint: >
+      /bin/sh -c "
+      until /usr/bin/mc alias set forum http://minio:9000 ${MINIO_ROOT_USER:-forumminio} ${MINIO_ROOT_PASSWORD:-forumminiosecret}; do
+        echo 'Waiting for MinIO...';
+        sleep 1;
+      done;
+      /usr/bin/mc mb --ignore-existing forum/${STORAGE_BUCKET:-forum-uploads};
+      /usr/bin/mc anonymous set download forum/${STORAGE_BUCKET:-forum-uploads};
+      "
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile.dev
     ports:
-      - "3000:3000"
+      - '3000:3000'
     env_file:
       - .env
     environment:
@@ -35,7 +62,14 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-forum}:${POSTGRES_PASSWORD:-forum}@postgres:5432/${POSTGRES_DB:-forum}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
-      SMTP_SECURE: "false"
+      SMTP_SECURE: 'false'
+      FILE_STORAGE_PROVIDER: ${FILE_STORAGE_PROVIDER:-minio}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-forum-uploads}
+      STORAGE_REGION: ${STORAGE_REGION:-us-east-1}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_BASE_URL: ${MINIO_PUBLIC_BASE_URL:-http://localhost:9000}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-forumminio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-forumminiosecret}
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -44,6 +78,11 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      minio:
+        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:
+  minio_data:

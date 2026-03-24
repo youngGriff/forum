@@ -38,6 +38,29 @@ export const users = pgTable('users', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const files = pgTable(
+  'files',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    bucket: varchar('bucket', { length: 100 }).notNull(),
+    storageKey: text('storage_key').notNull(),
+    publicUrl: text('public_url').notNull(),
+    originalName: varchar('original_name', { length: 255 }).notNull(),
+    mimeType: varchar('mime_type', { length: 255 }).notNull(),
+    size: integer('size').notNull(),
+    createdBy: uuid('created_by').references(() => users.id),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    bucketStorageKeyUnique: uniqueIndex('files_bucket_storage_key_unique').on(
+      table.bucket,
+      table.storageKey,
+    ),
+    createdByIdx: index('files_created_by_idx').on(table.createdBy),
+  }),
+);
+
 export const categories = pgTable('categories', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),

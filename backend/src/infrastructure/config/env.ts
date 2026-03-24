@@ -24,6 +24,33 @@ const parsePositiveInt = (key: string, value: string | undefined, fallback: numb
   return parsed;
 };
 
+const parseBoolean = (key: string, value: string | undefined, fallback: boolean): boolean => {
+  const raw = (value ?? '').trim().toLowerCase();
+  if (!raw) {
+    return fallback;
+  }
+
+  if (raw === 'true') {
+    return true;
+  }
+
+  if (raw === 'false') {
+    return false;
+  }
+
+  throw new Error(`${key} must be either "true" or "false"`);
+};
+
+const parseStorageProvider = (value: string | undefined): 'minio' | 's3' => {
+  const provider = (value ?? 'minio').trim().toLowerCase();
+
+  if (provider === 'minio' || provider === 's3') {
+    return provider;
+  }
+
+  throw new Error('FILE_STORAGE_PROVIDER must be either "minio" or "s3"');
+};
+
 const normalizeSingleUrl = (key: string, raw: string): string => {
   const trimmed = raw.trim();
   if (trimmed.includes(',')) {
@@ -32,8 +59,26 @@ const normalizeSingleUrl = (key: string, raw: string): string => {
   return trimmed.replace(/\/$/, '');
 };
 
+const normalizeOptionalUrl = (key: string, raw: string | undefined): string | undefined => {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  return normalizeSingleUrl(key, trimmed);
+};
+
 const nodeEnv = (process.env.NODE_ENV ?? 'development').trim();
 const isProduction = nodeEnv === 'production';
+const fileStorageProvider = parseStorageProvider(process.env.FILE_STORAGE_PROVIDER);
+const storageBucket = requireEnv(
+  'STORAGE_BUCKET',
+  process.env.STORAGE_BUCKET ??
+    process.env.S3_BUCKET ??
+    process.env.MINIO_BUCKET ??
+    'forum-uploads',
+);
+const storageRegion = (process.env.STORAGE_REGION ?? process.env.S3_REGION ?? 'us-east-1').trim();
 
 export const env = {
   nodeEnv,
@@ -60,6 +105,51 @@ export const env = {
     process.env.REFRESH_TOKEN_TTL_DAYS,
     7,
   ),
+  storage:
+    fileStorageProvider === 'minio'
+      ? {
+          provider: 'minio' as const,
+          bucket: storageBucket,
+          region: storageRegion,
+          endpoint: normalizeSingleUrl(
+            'MINIO_ENDPOINT',
+            process.env.MINIO_ENDPOINT ?? process.env.S3_ENDPOINT ?? 'http://localhost:9000',
+          ),
+          publicBaseUrl: normalizeSingleUrl(
+            'MINIO_PUBLIC_BASE_URL',
+            process.env.MINIO_PUBLIC_BASE_URL ??
+              process.env.S3_PUBLIC_BASE_URL ??
+              'http://localhost:9000',
+          ),
+          accessKeyId: requireEnv(
+            'MINIO_ROOT_USER',
+            process.env.MINIO_ROOT_USER ?? process.env.S3_ACCESS_KEY ?? 'forumminio',
+          ),
+          secretAccessKey: requireEnv(
+            'MINIO_ROOT_PASSWORD',
+            process.env.MINIO_ROOT_PASSWORD ?? process.env.S3_SECRET_KEY ?? 'forumminiosecret',
+          ),
+          forcePathStyle: true,
+          ensureBucketOnBoot: true,
+        }
+      : {
+          provider: 's3' as const,
+          bucket: storageBucket,
+          region: storageRegion,
+          endpoint: normalizeOptionalUrl('S3_ENDPOINT', process.env.S3_ENDPOINT),
+          publicBaseUrl: normalizeSingleUrl(
+            'S3_PUBLIC_BASE_URL',
+            process.env.S3_PUBLIC_BASE_URL ?? `https://s3.${storageRegion}.amazonaws.com`,
+          ),
+          accessKeyId: requireEnv('S3_ACCESS_KEY', process.env.S3_ACCESS_KEY),
+          secretAccessKey: requireEnv('S3_SECRET_KEY', process.env.S3_SECRET_KEY),
+          forcePathStyle: parseBoolean(
+            'S3_FORCE_PATH_STYLE',
+            process.env.S3_FORCE_PATH_STYLE,
+            false,
+          ),
+          ensureBucketOnBoot: false,
+        },
 } as const;
 
 export const getCsrfHmacKey = () => {

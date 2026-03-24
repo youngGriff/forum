@@ -4,6 +4,7 @@ import { DrizzleRefreshTokenRepository } from '../infrastructure/repositories/Dr
 import { DrizzleBanRepository } from '../infrastructure/repositories/DrizzleBanRepository';
 import { DrizzleEmailVerificationTokenRepository } from '../infrastructure/repositories/DrizzleEmailVerificationTokenRepository';
 import { DrizzlePasswordResetTokenRepository } from '../infrastructure/repositories/DrizzlePasswordResetTokenRepository';
+import { DrizzleFileRepository } from '../infrastructure/repositories/DrizzleFileRepository';
 import { DrizzleCategoryRepository } from '../infrastructure/repositories/DrizzleCategoryRepository';
 import { DrizzleThreadRepository } from '../infrastructure/repositories/DrizzleThreadRepository';
 import { DrizzlePostRepository } from '../infrastructure/repositories/DrizzlePostRepository';
@@ -18,6 +19,7 @@ import { CryptoRefreshTokenService } from '../infrastructure/services/CryptoRefr
 import { CryptoOneTimeTokenService } from '../infrastructure/services/CryptoOneTimeTokenService';
 import { PermissionService } from '../infrastructure/services/PermissionService';
 import { createEmailService } from '../infrastructure/factories/createEmailService';
+import { createFileStorage } from '../infrastructure/factories/createFileStorage';
 import { ConnectionManager } from '../infrastructure/websocket/ConnectionManager';
 import { WebSocketNotificationService } from '../infrastructure/services/WebSocketNotificationService';
 
@@ -29,6 +31,7 @@ export const createInfrastructure = (connectionString: string) => {
   const banRepository = new DrizzleBanRepository(db);
   const emailVerificationTokenRepository = new DrizzleEmailVerificationTokenRepository(db);
   const passwordResetTokenRepository = new DrizzlePasswordResetTokenRepository(db);
+  const fileRepository = new DrizzleFileRepository(db);
   const categoryRepository = new DrizzleCategoryRepository(db);
   const threadRepository = new DrizzleThreadRepository(db);
   const postRepository = new DrizzlePostRepository(db);
@@ -42,6 +45,7 @@ export const createInfrastructure = (connectionString: string) => {
   const refreshTokenService = new CryptoRefreshTokenService();
   const oneTimeTokenService = new CryptoOneTimeTokenService();
   const emailService = createEmailService();
+  const fileStorage = createFileStorage();
   const permissionService = new PermissionService();
   const connectionManager = new ConnectionManager();
   const notificationService = new WebSocketNotificationService(
@@ -64,6 +68,7 @@ export const createInfrastructure = (connectionString: string) => {
       banRepository,
       emailVerificationTokenRepository,
       passwordResetTokenRepository,
+      fileRepository,
       categoryRepository,
       threadRepository,
       postRepository,
@@ -78,6 +83,7 @@ export const createInfrastructure = (connectionString: string) => {
       refreshTokenService,
       oneTimeTokenService,
       emailService,
+      fileStorage,
       permissionService,
       notificationService,
       connectionManager,

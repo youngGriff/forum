@@ -22,6 +22,10 @@ app.get('/health', async (_request, reply) => {
 
 const start = async () => {
   try {
+    if (infra.services.fileStorage.ensureBucketExists && env.storage.ensureBucketOnBoot) {
+      await infra.services.fileStorage.ensureBucketExists();
+    }
+
     await registerPlugins(app);
     await registerRoutes(app, useCases, infra);
     await app.listen({ port: env.port, host: '0.0.0.0' });
