@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import Cookies from 'js-cookie';
 import { ActiveBan, PublicUser, UserPermissions } from '../api/types';
-import { logoutUser } from '../api/auth.api';
 import { resetBootstrapCurrentUser } from '../lib/auth';
 
 type AuthState = {
@@ -43,7 +42,6 @@ export const authStore = create<AuthState>((set) => ({
     });
   },
   logout: () => {
-    void logoutUser();
     resetBootstrapCurrentUser();
     Cookies.remove('csrfToken', { path: '/' });
     set({

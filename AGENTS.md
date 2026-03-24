@@ -236,9 +236,10 @@ interface IUnitOfWork {
 ### Token storage strategy
 - **Access token:** JWT, 15 min expiry → `httpOnly` cookie, path `/`
 - **Refresh token:** `crypto.randomBytes(32)`, 7 days → `httpOnly` cookie, path `/api/v1/auth/refresh`
-- **CSRF token:** managed by `@fastify/csrf-protection` — regular cookie (NOT httpOnly)
+- **CSRF secret cookie:** managed by `@fastify/csrf-protection` — keep it `httpOnly`
+- **CSRF token cookie:** separate readable `csrfToken` cookie (NOT httpOnly), set after login/refresh/`GET /me`
 - **Never store tokens in localStorage or Zustand** — cookies only
-- **Zustand authStore stores only:** `user: PublicUser | null`, `activeBan: ActiveBan | null`
+- **Zustand authStore stores only session state:** `user`, `activeBan`, `permissions`
 
 ### Cookie settings
 ```typescript
@@ -262,6 +263,10 @@ type AuthResponse = {
   data: {
     user: PublicUser
     activeBan: { reason: string, expiresAt: Date | null } | null
+    permissions: {
+      isAdmin: boolean
+      moderatorCategoryIds: string[]
+    }
   }
 }
 ```
@@ -288,7 +293,7 @@ fastify.register(require('@fastify/cookie'), {
 fastify.register(require('@fastify/csrf-protection'), {
   sessionPlugin: '@fastify/cookie',
   cookieOpts: {
-    httpOnly: false,       // JS must read it to add X-CSRF-Token header
+    httpOnly: true,        // secret cookie stays unreadable by JS
     signed: true,          // signed via COOKIE_SECRET
     sameSite: 'strict',
     secure: process.env.NODE_ENV === 'production',
@@ -299,13 +304,18 @@ fastify.register(require('@fastify/csrf-protection'), {
 })
 ```
 
-Generate token after login and refresh:
+Generate token after login, refresh, and `GET /me`:
 ```typescript
-// in login and refresh route handlers — after setting auth cookies
+// after setting auth cookies
 const csrfToken = await reply.generateCsrf()
-// token is set automatically as cookie by the plugin
-// optionally return in body so frontend can read immediately:
-return reply.send({ data: { user, activeBan, csrfToken } })
+reply.setCookie('csrfToken', csrfToken, {
+  httpOnly: false,
+  sameSite: 'strict',
+  secure: process.env.NODE_ENV === 'production',
+  path: '/',
+})
+
+return reply.send({ data: { user, activeBan, permissions } })
 ```
 
 Protect routes:
@@ -326,15 +336,23 @@ Safe methods exempt automatically: `GET`, `HEAD`, `OPTIONS`
 ### Auth middleware
 Reads access token from `request.cookies.accessToken` — NOT from Authorization header.
 
-### Silent refresh on app start
-On `AppLayout` mount → `POST /api/v1/auth/refresh` (cookies sent automatically).
-On success: populate authStore with user data.
-On failure: user is unauthenticated (cookie expired or absent) — this is normal.
-Show full-page spinner until silent refresh resolves.
+### Session bootstrap on app start
+On `AppLayout` mount → `GET /api/v1/me` (cookies sent automatically).
+On success: populate authStore with user data and permissions.
+On failure: user is unauthenticated (cookie expired, absent, or invalid) — this is normal.
+Show full-page spinner until `/me` resolves.
 
 ### Refresh token rotation
 Revoke old refresh token + create new one in single DB operation.
 New CSRF token generated on every refresh via `reply.generateCsrf()`.
+`POST /api/v1/auth/refresh` remains a runtime fallback for 401s in the axios interceptor — not the primary bootstrap flow.
+
+### Logout
+`DELETE /api/v1/auth/logout`
+- requires authentication
+- clears `accessToken`, `refreshToken`, and readable `csrfToken` cookies
+- revokes the current refresh token if present
+- frontend should call logout endpoint, clear auth store, disconnect WebSocket, and redirect to `/login`
 
 ### Security rules
 - Never reveal whether email exists — always "Invalid email or password" on 401
@@ -768,6 +786,7 @@ npm run lint                             # lint
 POST   /api/v1/auth/register              [public]
 POST   /api/v1/auth/login                 [public]
 POST   /api/v1/auth/refresh               [public]
+GET    /api/v1/me
 DELETE /api/v1/auth/logout
 
 -- Categories & Threads
@@ -974,18 +993,24 @@ export const queryKeys = {
 - Base URL from `VITE_API_URL` env variable
 - `withCredentials: true` on all requests — required for cookies cross-origin
 - Request interceptor: read `csrfToken` cookie via `js-cookie` → add `X-CSRF-Token` header on non-safe methods
-- Response interceptor: on 401 → call `POST /auth/refresh` (cookies sent automatically) → retry original request → on failure logout + redirect to /login
+- App bootstrap: call `GET /me` once in `AppLayout` to hydrate auth state
+- Response interceptor: on 401 from regular API requests → call `POST /auth/refresh` (cookies sent automatically) → retry original request → on failure clear auth state
 - Set `_retry` flag on config to prevent infinite retry loop
 - **Never read tokens from localStorage** — cookies are handled by browser automatically
 
 ### Zustand authStore
-Stores only user data — NO tokens:
+Stores only session data — NO tokens:
 ```typescript
 interface AuthStore {
   user: PublicUser | null
   activeBan: { reason: string, expiresAt: Date | null } | null
-  setAuth: (data: { user: PublicUser, activeBan: ... }) => void
-  logout: () => void  // clears user, calls POST /auth/logout
+  permissions: {
+    isAdmin: boolean
+    moderatorCategoryIds: string[]
+  }
+  setAuth: (data: { user: PublicUser, activeBan: ..., permissions: ... }) => void
+  clearAuth: () => void
+  logout: () => void  // clears user, calls DELETE /auth/logout
 }
 ```
 
@@ -1068,7 +1093,7 @@ const mutation = useSomeMutation()
 ```
 
 ### WebSocket (wsStore)
-- Connect in `AppLayout` useEffect when `authStore.user` is present (after silent refresh)
+- Connect in `AppLayout` useEffect when `authStore.user` is present (after `/me` bootstrap or login)
 - Disconnect on logout or unmount
 - On message → `handleWsMessage()` dispatches to correct handler:
   - `new_post` → invalidate `queryKeys.posts.all(threadId)`
