@@ -1,7 +1,8 @@
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { Db } from '../db';
-import { threadSubscriptions } from '../db/schema';
+import { categories, threadSubscriptions, threads, users } from '../db/schema';
 import { IThreadSubscriptionRepository } from '../../domain/repositories/IThreadSubscriptionRepository';
+import { SubscribedThread } from '../../domain/types/SubscribedThread';
 
 export class DrizzleThreadSubscriptionRepository implements IThreadSubscriptionRepository {
   constructor(private readonly db: Db) {}
@@ -35,5 +36,37 @@ export class DrizzleThreadSubscriptionRepository implements IThreadSubscriptionR
     });
 
     return Boolean(existing);
+  }
+
+  async findSubscribedThreads(userId: string, limit: number): Promise<SubscribedThread[]> {
+    const rows = await this.db
+      .select({
+        id: threads.id,
+        title: threads.title,
+        isPinned: threads.isPinned,
+        isLocked: threads.isLocked,
+        viewCount: threads.viewCount,
+        updatedAt: threads.updatedAt,
+        subscribedAt: threadSubscriptions.createdAt,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          slug: categories.slug,
+        },
+        author: {
+          id: users.id,
+          username: users.username,
+          avatarUrl: users.avatarUrl,
+        },
+      })
+      .from(threadSubscriptions)
+      .innerJoin(threads, eq(threadSubscriptions.threadId, threads.id))
+      .innerJoin(categories, eq(threads.categoryId, categories.id))
+      .innerJoin(users, eq(threads.authorId, users.id))
+      .where(and(eq(threadSubscriptions.userId, userId), isNull(threads.deletedAt)))
+      .orderBy(desc(threadSubscriptions.createdAt))
+      .limit(limit);
+
+    return rows;
   }
 }

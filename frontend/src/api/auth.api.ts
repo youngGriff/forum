@@ -1,5 +1,6 @@
 import { api } from './client';
 import {
+  AccountSubscriptionsResponse,
   AccountProfileResponse,
   AuthResponse,
   MessageResponse,
@@ -58,6 +59,13 @@ export const getCurrentUser = async () => {
 
 export const getAccountProfile = async () => {
   const { data } = await api.get<AccountProfileResponse>('account');
+  return data;
+};
+
+export const getAccountSubscriptions = async (limit = 20) => {
+  const { data } = await api.get<AccountSubscriptionsResponse>('account/subscriptions', {
+    params: { limit },
+  });
   return data;
 };
 

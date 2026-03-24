@@ -74,6 +74,7 @@ export const useThreadSubscription = (
       }
 
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(threadId) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.account.subscriptionsAll() });
     },
   });
 };

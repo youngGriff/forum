@@ -46,6 +46,26 @@ export type AccountProfileResponse = {
   };
 };
 
+export type SubscribedThread = {
+  id: string;
+  title: string;
+  isPinned: boolean;
+  isLocked: boolean;
+  viewCount: number;
+  updatedAt: string;
+  subscribedAt: string;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+  author: PublicUser;
+};
+
+export type AccountSubscriptionsResponse = {
+  data: SubscribedThread[];
+};
+
 export type RegisterResponse = {
   data: {
     emailSent: boolean;

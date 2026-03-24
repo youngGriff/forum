@@ -11,6 +11,7 @@ import { ResetPasswordUseCase } from '../../domain/use-cases/ResetPasswordUseCas
 import { ApplicationError } from '../../domain/ApplicationError.ts';
 import { GetCurrentUserUseCase } from '../../domain/use-cases/GetCurrentUserUseCase';
 import { GetAccountProfileUseCase } from '../../domain/use-cases/GetAccountProfileUseCase';
+import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/GetAccountSubscriptionsUseCase';
 import { env } from '../../infrastructure/config/env';
 
 type AuthRoutesOptions = {
@@ -24,6 +25,7 @@ type AuthRoutesOptions = {
   resetPasswordUseCase: ResetPasswordUseCase;
   getCurrentUserUseCase: GetCurrentUserUseCase;
   getAccountProfileUseCase: GetAccountProfileUseCase;
+  getAccountSubscriptionsUseCase: GetAccountSubscriptionsUseCase;
 };
 
 const cookieBase = {
@@ -158,6 +160,31 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
       data: await options.getAccountProfileUseCase.execute(request.user.id),
     });
   });
+
+  fastify.get(
+    '/account/subscriptions',
+    {
+      onRequest: [fastify.authenticate],
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: {
+            limit: { type: 'integer', minimum: 1, maximum: 50 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { limit } = request.query as { limit?: number };
+
+      return reply.send({
+        data: await options.getAccountSubscriptionsUseCase.execute(
+          request.user.id,
+          Math.min(50, Math.max(1, Number(limit ?? 20))),
+        ),
+      });
+    },
+  );
 
   fastify.post('/auth/refresh', async (request, reply) => {
     const refreshToken = request.cookies.refreshToken;
