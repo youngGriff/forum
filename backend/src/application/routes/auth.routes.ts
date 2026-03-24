@@ -10,6 +10,7 @@ import { RequestPasswordResetUseCase } from '../../domain/use-cases/RequestPassw
 import { ResetPasswordUseCase } from '../../domain/use-cases/ResetPasswordUseCase';
 import { ApplicationError } from '../../domain/ApplicationError.ts';
 import { GetCurrentUserUseCase } from '../../domain/use-cases/GetCurrentUserUseCase';
+import { GetAccountProfileUseCase } from '../../domain/use-cases/GetAccountProfileUseCase';
 import { env } from '../../infrastructure/config/env';
 
 type AuthRoutesOptions = {
@@ -22,6 +23,7 @@ type AuthRoutesOptions = {
   requestPasswordResetUseCase: RequestPasswordResetUseCase;
   resetPasswordUseCase: ResetPasswordUseCase;
   getCurrentUserUseCase: GetCurrentUserUseCase;
+  getAccountProfileUseCase: GetAccountProfileUseCase;
 };
 
 const cookieBase = {
@@ -148,6 +150,12 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
 
     return reply.send({
       data: await buildAuthResponse(request.user.id, options.getCurrentUserUseCase),
+    });
+  });
+
+  fastify.get('/account', { onRequest: [fastify.authenticate] }, async (request, reply) => {
+    return reply.send({
+      data: await options.getAccountProfileUseCase.execute(request.user.id),
     });
   });
 

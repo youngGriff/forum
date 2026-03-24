@@ -1,5 +1,6 @@
 import { api } from './client';
 import {
+  AccountProfileResponse,
   AuthResponse,
   MessageResponse,
   RegisterResponse,
@@ -52,6 +53,11 @@ export const refreshSession = async () => {
 
 export const getCurrentUser = async () => {
   const { data } = await api.get<AuthResponse>('me');
+  return data;
+};
+
+export const getAccountProfile = async () => {
+  const { data } = await api.get<AccountProfileResponse>('account');
   return data;
 };
 

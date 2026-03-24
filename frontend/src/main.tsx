@@ -23,6 +23,7 @@ import { BanPage } from './pages/moderation/BanPage';
 import { ReportDetailsPage } from './pages/moderation/ReportDetailsPage';
 import { CategoriesAdminPage } from './pages/admin/CategoriesAdminPage';
 import { RolesAdminPage } from './pages/admin/RolesAdminPage';
+import { AccountPage } from './pages/AccountPage';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -43,6 +44,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route path="/t/:id" element={<ThreadPage />} />
 
             <Route element={<ProtectedRoute />}>
+              <Route path="/account" element={<AccountPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
 
               <Route element={<ModeratorRoute />}>

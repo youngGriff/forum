@@ -19,9 +19,12 @@ export const Header = () => {
             <Link className="transition hover:text-cyan-200" to="/notifications">
               Notifications ({unread})
             </Link>
-            <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-white/80 sm:inline-flex">
+            <Link
+              className="hidden rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-white/80 transition hover:border-cyan-300/20 hover:text-cyan-200 sm:inline-flex"
+              to="/account"
+            >
               @{user.username}
-            </span>
+            </Link>
             <LogoutButton />
           </>
         ) : (

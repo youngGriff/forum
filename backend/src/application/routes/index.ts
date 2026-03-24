@@ -44,6 +44,7 @@ import { GetUnreadNotificationCountUseCase } from '../../domain/use-cases/GetUnr
 import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/MarkAllNotificationsReadUseCase';
 import { MarkNotificationReadUseCase } from '../../domain/use-cases/MarkNotificationReadUseCase';
 import { GetCurrentUserUseCase } from '../../domain/use-cases/GetCurrentUserUseCase';
+import { GetAccountProfileUseCase } from '../../domain/use-cases/GetAccountProfileUseCase';
 
 type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -55,6 +56,7 @@ type ApiRoutesOptions = {
   requestPasswordResetUseCase: RequestPasswordResetUseCase;
   resetPasswordUseCase: ResetPasswordUseCase;
   getCurrentUserUseCase: GetCurrentUserUseCase;
+  getAccountProfileUseCase: GetAccountProfileUseCase;
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
   createThreadUseCase: CreateThreadUseCase;
@@ -100,6 +102,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     requestPasswordResetUseCase,
     resetPasswordUseCase,
     getCurrentUserUseCase,
+    getAccountProfileUseCase,
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
     createThreadUseCase,
@@ -144,6 +147,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     requestPasswordResetUseCase,
     resetPasswordUseCase,
     getCurrentUserUseCase,
+    getAccountProfileUseCase,
   });
 
   await fastify.register(forumRoutes, {

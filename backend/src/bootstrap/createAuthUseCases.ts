@@ -8,6 +8,7 @@ import { ResendVerificationEmailUseCase } from '../domain/use-cases/ResendVerifi
 import { RequestPasswordResetUseCase } from '../domain/use-cases/RequestPasswordResetUseCase';
 import { ResetPasswordUseCase } from '../domain/use-cases/ResetPasswordUseCase';
 import { GetCurrentUserUseCase } from '../domain/use-cases/GetCurrentUserUseCase';
+import { GetAccountProfileUseCase } from '../domain/use-cases/GetAccountProfileUseCase';
 import { env } from '../infrastructure/config/env';
 
 export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl: string }) => {
@@ -79,6 +80,11 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
     banRepository,
     userRoleRepository,
   );
+  const getAccountProfileUseCase = new GetAccountProfileUseCase(
+    userRepository,
+    banRepository,
+    userRoleRepository,
+  );
 
   return {
     registerUserUseCase,
@@ -90,6 +96,7 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
     requestPasswordResetUseCase,
     resetPasswordUseCase,
     getCurrentUserUseCase,
+    getAccountProfileUseCase,
   };
 };
 

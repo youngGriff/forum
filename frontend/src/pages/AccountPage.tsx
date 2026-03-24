@@ -1,0 +1,143 @@
+import { useQuery } from '@tanstack/react-query';
+import { getAccountProfile } from '../api/auth.api';
+import { normalizeApiError } from '../lib/apiErrors';
+
+const formatDate = (value: string | null) => {
+  if (!value) {
+    return 'Not set';
+  }
+
+  return new Date(value).toLocaleString();
+};
+
+export const AccountPage = () => {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['account'],
+    queryFn: getAccountProfile,
+  });
+
+  const errorMessage = error ? normalizeApiError(error).message : null;
+  const profile = data?.data;
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <div className="rounded-3xl border border-white/10 bg-[radial-gradient(circle_at_top,_rgba(34,211,238,0.15),_transparent_40%),linear-gradient(180deg,rgba(255,255,255,0.05),rgba(255,255,255,0.02))] p-6 shadow-[0_30px_90px_-45px_rgba(34,211,238,0.35)]">
+        <p className="text-xs uppercase tracking-[0.2em] text-cyan-300/80">Account</p>
+        <h1 className="mt-2 text-3xl font-semibold text-white">Profile & access</h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">
+          Your private account summary, verification state, moderation access, and current forum
+          restrictions in one place.
+        </p>
+      </div>
+
+      {isLoading ? <p className="mt-6 text-white/55">Loading account...</p> : null}
+      {errorMessage ? <p className="mt-6 text-sm text-red-400">{errorMessage}</p> : null}
+
+      {profile ? (
+        <div className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_0.9fr]">
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm text-white/55">Username</p>
+                <h2 className="mt-1 text-2xl font-semibold text-white">@{profile.user.username}</h2>
+              </div>
+              <span
+                className={
+                  profile.user.emailVerifiedAt
+                    ? 'rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-200'
+                    : 'rounded-full border border-amber-300/20 bg-amber-400/10 px-3 py-1 text-xs font-medium text-amber-200'
+                }
+              >
+                {profile.user.emailVerifiedAt ? 'Email verified' : 'Email not verified'}
+              </span>
+            </div>
+
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-white/8 bg-black/10 p-4">
+                <p className="text-xs uppercase tracking-[0.18em] text-white/45">Email</p>
+                <p className="mt-2 break-all text-sm text-white/80">{profile.user.email}</p>
+              </div>
+              <div className="rounded-xl border border-white/8 bg-black/10 p-4">
+                <p className="text-xs uppercase tracking-[0.18em] text-white/45">Joined</p>
+                <p className="mt-2 text-sm text-white/80">{formatDate(profile.user.createdAt)}</p>
+              </div>
+              <div className="rounded-xl border border-white/8 bg-black/10 p-4">
+                <p className="text-xs uppercase tracking-[0.18em] text-white/45">Avatar URL</p>
+                <p className="mt-2 break-all text-sm text-white/80">
+                  {profile.user.avatarUrl ?? 'Not configured'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/8 bg-black/10 p-4">
+                <p className="text-xs uppercase tracking-[0.18em] text-white/45">Verified at</p>
+                <p className="mt-2 text-sm text-white/80">
+                  {formatDate(profile.user.emailVerifiedAt)}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <div className="space-y-6">
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+              <p className="text-xs uppercase tracking-[0.18em] text-white/45">Permissions</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span
+                  className={
+                    profile.permissions.isAdmin
+                      ? 'rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1 text-xs font-medium text-cyan-100'
+                      : 'rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-white/70'
+                  }
+                >
+                  {profile.permissions.isAdmin ? 'Admin' : 'Member'}
+                </span>
+                {profile.permissions.moderatorCategoryIds.length > 0 ? (
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-white/70">
+                    Moderator in {profile.permissions.moderatorCategoryIds.length} categories
+                  </span>
+                ) : null}
+              </div>
+              {profile.permissions.moderatorCategoryIds.length > 0 ? (
+                <div className="mt-4 rounded-xl border border-white/8 bg-black/10 p-4">
+                  <p className="text-xs uppercase tracking-[0.18em] text-white/45">
+                    Moderator category IDs
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {profile.permissions.moderatorCategoryIds.map((categoryId) => (
+                      <code
+                        key={categoryId}
+                        className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-white/75"
+                      >
+                        {categoryId}
+                      </code>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </section>
+
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+              <p className="text-xs uppercase tracking-[0.18em] text-white/45">Write access</p>
+              {profile.activeBan ? (
+                <div className="mt-4 rounded-xl border border-red-300/20 bg-red-500/10 p-4">
+                  <p className="text-sm font-medium text-red-200">Active ban</p>
+                  <p className="mt-2 text-sm leading-6 text-red-100/85">
+                    {profile.activeBan.reason}
+                  </p>
+                  <p className="mt-3 text-xs text-red-100/70">
+                    Expires: {formatDate(profile.activeBan.expiresAt)}
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-4 rounded-xl border border-emerald-300/20 bg-emerald-500/10 p-4">
+                  <p className="text-sm font-medium text-emerald-200">No active restrictions</p>
+                  <p className="mt-2 text-sm text-emerald-100/80">
+                    You can currently create posts, threads, reports, and reactions.
+                  </p>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+};

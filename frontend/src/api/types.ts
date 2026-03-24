@@ -31,6 +31,21 @@ export type AuthResponse = {
   };
 };
 
+export type AccountProfileResponse = {
+  data: {
+    user: {
+      id: string;
+      email: string;
+      username: string;
+      avatarUrl: string | null;
+      emailVerifiedAt: string | null;
+      createdAt: string;
+    };
+    activeBan: ActiveBan | null;
+    permissions: UserPermissions;
+  };
+};
+
 export type RegisterResponse = {
   data: {
     emailSent: boolean;
