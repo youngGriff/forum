@@ -124,8 +124,12 @@ export class DrizzleReportRepository implements IReportRepository {
   async findListByStatus(
     status: ReportStatus,
     pagination: Pagination,
+    categoryId?: string,
   ): Promise<{ reports: ReportListItem[]; total: number }> {
     const offset = (pagination.page - 1) * pagination.limit;
+    const where = categoryId
+      ? and(eq(reports.status, status), eq(threads.categoryId, categoryId))
+      : eq(reports.status, status);
 
     const [rows, totalRows] = await Promise.all([
       this.db
@@ -138,11 +142,16 @@ export class DrizzleReportRepository implements IReportRepository {
         .innerJoin(posts, eq(posts.id, reports.postId))
         .innerJoin(threads, eq(threads.id, posts.threadId))
         .innerJoin(categories, eq(categories.id, threads.categoryId))
-        .where(eq(reports.status, status))
+        .where(where)
         .orderBy(desc(reports.createdAt))
         .limit(pagination.limit)
         .offset(offset),
-      this.db.select({ count: count() }).from(reports).where(eq(reports.status, status)),
+      this.db
+        .select({ count: count() })
+        .from(reports)
+        .innerJoin(posts, eq(posts.id, reports.postId))
+        .innerJoin(threads, eq(threads.id, posts.threadId))
+        .where(where),
     ]);
 
     return {

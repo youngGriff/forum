@@ -3,6 +3,15 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { assignRole, revokeRole } from '../../api/moderation.api';
 import { getCategories } from '../../api/threads.api';
 import { Role } from '../../api/types';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../components/ui/select';
 import { normalizeApiError } from '../../lib/apiErrors';
 
 export const RolesAdminPage = () => {
@@ -50,8 +59,8 @@ export const RolesAdminPage = () => {
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm text-white/70">
             User ID
-            <input
-              className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30"
+            <Input
+              className="mt-1"
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
               placeholder="UUID"
@@ -60,61 +69,72 @@ export const RolesAdminPage = () => {
 
           <label className="text-sm text-white/70">
             Role
-            <select
-              className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none"
+            <div className="mt-1">
+              <Select
               value={role}
-              onChange={(e) => {
-                const next = e.target.value as Role;
-                setRole(next);
-                if (next === 'admin') setCategoryId('');
-              }}
-            >
-              <option value="moderator">moderator</option>
-              <option value="admin">admin</option>
-            </select>
+                onValueChange={(value) => {
+                  const next = value as Role;
+                  setRole(next);
+                  if (next === 'admin') setCategoryId('');
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="moderator">moderator</SelectItem>
+                  <SelectItem value="admin">admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </label>
 
           <label className="text-sm text-white/70 md:col-span-2">
             Category (required for moderator)
-            <select
-              className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none disabled:opacity-60"
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              disabled={!categoryRequired}
-            >
-              <option value="">Select category</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <div className="mt-1">
+              <Select
+                value={categoryId || '__none__'}
+                onValueChange={(value) => setCategoryId(value === '__none__' ? '' : value)}
+                disabled={!categoryRequired}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Select category</SelectItem>
+                  {categories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </label>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <button
+          <Button
             type="button"
             disabled={!canSubmit || assignMutation.isPending}
             onClick={() => {
               setMessage(null);
               assignMutation.mutate();
             }}
-            className="rounded-lg bg-cyan-300 px-4 py-2 font-medium text-[#071018] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Assign
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
             disabled={!canSubmit || revokeMutation.isPending}
             onClick={() => {
               setMessage(null);
               revokeMutation.mutate();
             }}
-            className="rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2 font-medium text-white/85 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Revoke
-          </button>
+          </Button>
         </div>
 
         {message ? <p className="mt-3 text-sm text-white/70">{message}</p> : null}
@@ -122,4 +142,3 @@ export const RolesAdminPage = () => {
     </div>
   );
 };
-

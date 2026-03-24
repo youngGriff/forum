@@ -48,6 +48,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
           type: 'object',
           properties: {
             status: { type: 'string', enum: ['open', 'resolved', 'dismissed'] },
+            categoryId: { type: 'string', format: 'uuid' },
             page: { type: 'integer', minimum: 1 },
             limit: { type: 'integer', minimum: 1, maximum: 100 },
           },
@@ -56,13 +57,17 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
       },
     },
     async (request, reply) => {
-      const { status } = request.query as { status?: 'open' | 'resolved' | 'dismissed' };
+      const { status, categoryId } = request.query as {
+        status?: 'open' | 'resolved' | 'dismissed';
+        categoryId?: string;
+      };
       const pagination = toPagination(request.query as { page?: number; limit?: number });
 
       const result = await options.getReportsUseCase.execute({
         requesterId: request.user.id,
         status: status ?? 'open',
         pagination,
+        categoryId,
       });
 
       return reply.send({

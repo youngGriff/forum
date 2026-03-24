@@ -63,7 +63,7 @@ backend/
     │   │   └── PermissionService.ts
     │   ├── websocket/
     │   │   └── ConnectionManager.ts
-    │   └── plugins/               # Fastify plugins (auth, cors, websocket, roles)
+    │   └── plugins/               # Fastify plugins (auth, cors, csrf, websocket)
     │
     ├── application/
     │   └── routes/                # Fastify route handlers, grouped by feature
@@ -234,8 +234,8 @@ interface IUnitOfWork {
 ## Authentication
 
 ### Token storage strategy
-- **Access token:** JWT, 15 min expiry → `httpOnly` cookie, path `/`
-- **Refresh token:** `crypto.randomBytes(32)`, 7 days → `httpOnly` cookie, path `/api/v1/auth/refresh`
+- **Access token:** JWT, expiry from `ACCESS_TOKEN_TTL_MINUTES` → `httpOnly` cookie, path `/`
+- **Refresh token:** `crypto.randomBytes(32)`, expiry from `REFRESH_TOKEN_TTL_DAYS` → `httpOnly` cookie, path `/api/v1/auth/refresh`
 - **CSRF secret cookie:** managed by `@fastify/csrf-protection` — keep it `httpOnly`
 - **CSRF token cookie:** separate readable `csrfToken` cookie (NOT httpOnly), set after login/refresh/`GET /me`
 - **Never store tokens in localStorage or Zustand** — cookies only
@@ -366,6 +366,8 @@ New CSRF token generated on every refresh via `reply.generateCsrf()`.
 ```
 COOKIE_SECRET=        # for @fastify/cookie signing — long random string
 FRONTEND_URL=         # for CORS — never use '*' with credentials: true
+ACCESS_TOKEN_TTL_MINUTES=15
+REFRESH_TOKEN_TTL_DAYS=7
 ```
 
 ### CORS config
@@ -786,11 +788,19 @@ npm run lint                             # lint
 POST   /api/v1/auth/register              [public]
 POST   /api/v1/auth/login                 [public]
 POST   /api/v1/auth/refresh               [public]
+POST   /api/v1/auth/verify-email          [public]
+POST   /api/v1/auth/resend-verification   [public]
+POST   /api/v1/auth/forgot-password       [public]
+POST   /api/v1/auth/reset-password        [public]
 GET    /api/v1/me
+GET    /api/v1/account
+GET    /api/v1/account/subscriptions
 DELETE /api/v1/auth/logout
 
 -- Categories & Threads
 GET    /api/v1/categories                 [public]
+POST   /api/v1/categories                 [admin only]
+PATCH  /api/v1/categories/:id             [admin only]
 GET    /api/v1/categories/:slug/threads   [public, paginated, pinned first]
 POST   /api/v1/threads
 GET    /api/v1/threads/:id                [public, paginated posts]
@@ -823,7 +833,6 @@ PATCH  /api/v1/moderation/threads/:id/lock
 PATCH  /api/v1/moderation/threads/:id/unlock
 PATCH  /api/v1/moderation/threads/:id/pin
 PATCH  /api/v1/moderation/threads/:id/unpin
-DELETE /api/v1/moderation/posts/:id
 
 -- Admin only
 POST   /api/v1/moderation/users/:id/ban
@@ -921,40 +930,56 @@ const mockUow: IUnitOfWork = {
 
 ```
 frontend/src/
-├── api/                    # axios instance + API functions
+├── api/                    # axios instance + feature API modules
 │   ├── client.ts           # axios with interceptors
 │   ├── auth.api.ts
 │   ├── threads.api.ts
 │   ├── posts.api.ts
-│   └── notifications.api.ts
+│   ├── moderation.api.ts
+│   ├── notifications.api.ts
+│   └── types.ts
 │
-├── hooks/                  # TanStack Query hooks only
-│   ├── useThreads.ts
-│   ├── usePosts.ts
-│   ├── useNotifications.ts
-│   └── useAuth.ts
+├── hooks/                  # feature hooks / mutation helpers
+│   ├── useLogout.ts
+│   ├── usePostReaction.ts
+│   └── useThreadSubscription.ts
 │
 ├── store/                  # Zustand stores (client state only)
-│   ├── authStore.ts        # user, activeBan
+│   ├── authStore.ts        # user, activeBan, permissions
 │   ├── wsStore.ts          # WebSocket connection, status, reconnect
-│   └── notificationStore.ts # unreadCount only — list is in TanStack Query
+│   ├── notificationStore.ts # unreadCount only — list is in TanStack Query
+│   └── use*.ts             # selector/access helper hooks
 │
 ├── components/
 │   ├── ui/                 # shadcn components — DO NOT modify
 │   ├── layout/             # Header, Sidebar, AppLayout
 │   ├── thread/             # ThreadCard, ThreadList, ThreadHeader
 │   ├── post/               # PostCard, PostEditor, QuoteBlock
-│   └── notification/       # NotificationBell, NotificationList
+│   └── notification/       # NotificationCard + per-type renderers
 │
 ├── pages/
 │   ├── HomePage.tsx
 │   ├── CategoryPage.tsx
 │   ├── ThreadPage.tsx
+│   ├── AccountPage.tsx
+│   ├── NotificationsPage.tsx
 │   ├── LoginPage.tsx
 │   ├── RegisterPage.tsx
+│   ├── VerifyEmailPage.tsx
+│   ├── ResendVerificationPage.tsx
+│   ├── ForgotPasswordPage.tsx
+│   ├── ResetPasswordPage.tsx
+│   ├── admin/
+│   │   ├── CategoriesAdminPage.tsx
+│   │   └── RolesAdminPage.tsx
 │   └── moderation/
 │       ├── ReportsPage.tsx
+│       ├── ReportDetailsPage.tsx
 │       └── BanPage.tsx
+│
+├── schemas/                # Zod schemas (frontend only)
+├── interfaces/             # shared UI interfaces
+├── types/                  # frontend-only types
 │
 ├── lib/
 │   ├── queryClient.ts      # TanStack Query config
@@ -1010,9 +1035,14 @@ interface AuthStore {
   }
   setAuth: (data: { user: PublicUser, activeBan: ..., permissions: ... }) => void
   clearAuth: () => void
-  logout: () => void  // clears user, calls DELETE /auth/logout
 }
 ```
+
+Server logout lives in a dedicated hook (`useLogout`) that:
+- calls `DELETE /auth/logout`
+- disconnects WebSocket
+- clears auth-related client state
+- redirects to `/login`
 
 ### TanStack Query Config
 - `staleTime`: threads 30s, posts 10s, notifications 60s

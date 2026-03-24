@@ -10,6 +10,7 @@ export type GetReportsInput = {
   requesterId: string;
   status: ReportStatus;
   pagination: Pagination;
+  categoryId?: string;
 };
 
 export class GetReportsUseCase {
@@ -22,7 +23,11 @@ export class GetReportsUseCase {
   async execute(input: GetReportsInput): Promise<{ reports: ReportListItem[]; total: number }> {
     const roles = await this.userRoleRepository.findByUserId(input.requesterId);
     if (this.permissionService.isAdmin(roles)) {
-      return this.reportRepository.findListByStatus(input.status, input.pagination);
+      return this.reportRepository.findListByStatus(
+        input.status,
+        input.pagination,
+        input.categoryId,
+      );
     }
 
     const moderatedCategoryIds = roles
@@ -33,9 +38,13 @@ export class GetReportsUseCase {
       throw new ForbiddenError('Not allowed');
     }
 
+    if (input.categoryId && !moderatedCategoryIds.includes(input.categoryId)) {
+      throw new ForbiddenError('Not allowed');
+    }
+
     return this.reportRepository.findListByStatusForCategoryIds(
       input.status,
-      moderatedCategoryIds,
+      input.categoryId ? [input.categoryId] : moderatedCategoryIds,
       input.pagination,
     );
   }

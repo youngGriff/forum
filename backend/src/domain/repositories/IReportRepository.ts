@@ -34,6 +34,7 @@ export interface IReportRepository {
   findListByStatus(
     status: ReportStatus,
     pagination: Pagination,
+    categoryId?: string,
   ): Promise<{ reports: ReportListItem[]; total: number }>;
   findListByStatusForCategoryIds(
     status: ReportStatus,

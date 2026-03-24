@@ -4,6 +4,27 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { createPost, deletePost, getThread, reportPost, updatePost } from '../api/posts.api';
 import { deleteThread } from '../api/threads.api';
 import { lockThread, pinThread, unlockThread, unpinThread } from '../api/moderation.api';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '../components/ui/alert-dialog';
+import { Button } from '../components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog';
+import { Textarea } from '../components/ui/textarea';
 import { queryKeys } from '../lib/queryKeys';
 import { authStore } from '../store/authStore';
 import { useCanModerateCategory } from '../store/useCanModerateCategory';
@@ -27,6 +48,11 @@ export const ThreadPage = () => {
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
+  const [deleteThreadOpen, setDeleteThreadOpen] = useState(false);
+  const [deletePostId, setDeletePostId] = useState<string | null>(null);
+  const [reportPostId, setReportPostId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState('');
+  const [reportReasonError, setReportReasonError] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.posts.byThread(id ?? '', 1),
@@ -216,8 +242,9 @@ export const ThreadPage = () => {
 
           {canModerateThisCategory ? (
             <>
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 disabled={pinMutation.isPending || unpinMutation.isPending}
                 onClick={() => {
                   setActionError(null);
@@ -225,12 +252,12 @@ export const ThreadPage = () => {
                   if (threadPinned) unpinMutation.mutate();
                   else pinMutation.mutate();
                 }}
-                className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {threadPinned ? 'Unpin' : 'Pin'}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="secondary"
                 disabled={lockMutation.isPending || unlockMutation.isPending}
                 onClick={() => {
                   setActionError(null);
@@ -238,27 +265,54 @@ export const ThreadPage = () => {
                   if (threadLocked) unlockMutation.mutate();
                   else lockMutation.mutate();
                 }}
-                className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {threadLocked ? 'Unlock' : 'Lock'}
-              </button>
+              </Button>
             </>
           ) : null}
 
           {canDeleteThread ? (
-            <button
-              type="button"
-              disabled={deleteThreadMutation.isPending}
-              onClick={() => {
-                setActionError(null);
-                setActionNotice(null);
-                if (!confirm('Delete this thread? This cannot be undone.')) return;
-                deleteThreadMutation.mutate();
-              }}
-              className="rounded-lg border border-red-300/30 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-200 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              Delete thread
-            </button>
+            <AlertDialog open={deleteThreadOpen} onOpenChange={setDeleteThreadOpen}>
+              <AlertDialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={deleteThreadMutation.isPending}
+                  onClick={() => {
+                    setActionError(null);
+                    setActionNotice(null);
+                  }}
+                >
+                  Delete thread
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete this thread?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action soft-deletes the thread and cannot be undone from the UI.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel asChild>
+                    <Button variant="secondary">Cancel</Button>
+                  </AlertDialogCancel>
+                  <AlertDialogAction asChild>
+                    <Button
+                      variant="destructive"
+                      disabled={deleteThreadMutation.isPending}
+                      onClick={() => {
+                        deleteThreadMutation.mutate(undefined, {
+                          onSuccess: () => setDeleteThreadOpen(false),
+                        });
+                      }}
+                    >
+                      Delete thread
+                    </Button>
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           ) : null}
         </div>
       </div>
@@ -289,26 +343,22 @@ export const ThreadPage = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <button
+              <Button
                 type="button"
+                variant={isSubscribed ? 'default' : 'secondary'}
                 disabled={toggleSubscriptionMutation.isPending}
                 onClick={() => {
                   setActionError(null);
                   setActionNotice(null);
                   toggleSubscriptionMutation.mutate({ nextSubscribed: !isSubscribed });
                 }}
-                className={
-                  isSubscribed
-                    ? 'rounded-lg border border-cyan-300/30 bg-cyan-300 px-4 py-2 text-sm font-medium text-[#071018] transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-60'
-                    : 'rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-white/85 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60'
-                }
               >
                 {toggleSubscriptionMutation.isPending
                   ? 'Updating...'
                   : isSubscribed
                     ? 'Following'
                     : 'Follow thread'}
-              </button>
+              </Button>
               <Link
                 to="/account"
                 className="text-sm text-white/60 transition hover:text-cyan-200"
@@ -346,8 +396,8 @@ export const ThreadPage = () => {
               createPostMutation.mutate();
             }}
           >
-            <textarea
-              className="min-h-28 w-full resize-y rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30 disabled:opacity-60"
+            <Textarea
+              className="min-h-28 resize-y"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Write your reply..."
@@ -355,13 +405,12 @@ export const ThreadPage = () => {
             />
             <div className="mt-3 flex items-center justify-between gap-3">
               <p className="text-xs text-white/50">{content.trim().length}/10000</p>
-              <button
+              <Button
                 type="submit"
                 disabled={!canWrite || createPostMutation.isPending}
-                className="rounded-lg bg-cyan-300 px-4 py-2 font-medium text-[#071018] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Post reply
-              </button>
+              </Button>
             </div>
             {formError ? <p className="mt-2 text-sm text-red-400">{formError}</p> : null}
           </form>
@@ -379,61 +428,97 @@ export const ThreadPage = () => {
               <p className="text-sm text-cyan-200">{post.author.username}</p>
               <div className="flex items-center gap-2">
                 {userId && !activeBan && post.authorId !== userId ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     disabled={reportPostMutation.isPending}
                     onClick={() => {
                       setActionError(null);
                       setActionNotice(null);
-                      const reason = prompt('Why are you reporting this post?');
-                      if (!reason) return;
-                      reportPostMutation.mutate({ postId: post.id, reason });
+                      setReportPostId(post.id);
+                      setReportReason('');
+                      setReportReasonError(null);
                     }}
-                    className="rounded-md border border-white/15 bg-white/[0.04] px-2 py-1 text-xs font-medium text-white/80 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     Report
-                  </button>
+                  </Button>
                 ) : null}
 
                 {isAdmin && post.authorId !== userId ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => navigate(`/moderation/users/${post.authorId}/ban`)}
-                    className="rounded-md border border-amber-300/20 bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-200/90 transition hover:bg-amber-500/15"
                   >
                     Ban
-                  </button>
+                  </Button>
                 ) : null}
 
                 {userId && !activeBan && (isAdmin || userId === post.authorId) ? (
-                  <button
-                    type="button"
-                    disabled={deletePostMutation.isPending}
-                    onClick={() => {
-                      setActionError(null);
-                      setActionNotice(null);
-                      if (!confirm('Delete this post? This cannot be undone.')) return;
-                      deletePostMutation.mutate({ postId: post.id });
-                    }}
-                    className="rounded-md border border-red-300/25 bg-red-500/10 px-2 py-1 text-xs font-medium text-red-200 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+                  <AlertDialog
+                    open={deletePostId === post.id}
+                    onOpenChange={(open) => setDeletePostId(open ? post.id : null)}
                   >
-                    Delete
-                  </button>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        disabled={deletePostMutation.isPending}
+                        onClick={() => {
+                          setActionError(null);
+                          setActionNotice(null);
+                        }}
+                      >
+                        Delete
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete this post?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          The post will be soft-deleted and hidden from the regular thread view.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel asChild>
+                          <Button variant="secondary">Cancel</Button>
+                        </AlertDialogCancel>
+                        <AlertDialogAction asChild>
+                          <Button
+                            variant="destructive"
+                            disabled={deletePostMutation.isPending}
+                            onClick={() => {
+                              deletePostMutation.mutate(
+                                { postId: post.id },
+                                { onSuccess: () => setDeletePostId(null) },
+                              );
+                            }}
+                          >
+                            Delete post
+                          </Button>
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 ) : null}
 
                 {userId && !activeBan && userId === post.authorId && !threadLocked ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     disabled={updatePostMutation.isPending}
                     onClick={() => {
                       setEditError(null);
                       setEditingPostId(post.id);
                       setEditContent(post.content);
                     }}
-                    className="rounded-md border border-white/15 bg-white/[0.04] px-2 py-1 text-xs font-medium text-white/80 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     Edit
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             </div>
@@ -450,8 +535,8 @@ export const ThreadPage = () => {
                   updatePostMutation.mutate({ postId: post.id, content: editContent.trim() });
                 }}
               >
-                <textarea
-                  className="min-h-28 w-full resize-y rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-white outline-none transition focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-400/30 disabled:opacity-60"
+                <Textarea
+                  className="min-h-28 resize-y"
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
                   disabled={updatePostMutation.isPending}
@@ -459,24 +544,23 @@ export const ThreadPage = () => {
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <p className="text-xs text-white/50">{editContent.trim().length}/10000</p>
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
                       type="button"
+                      variant="secondary"
                       onClick={() => {
                         setEditingPostId(null);
                         setEditContent('');
                         setEditError(null);
                       }}
-                      className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/[0.06]"
                     >
                       Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="submit"
                       disabled={updatePostMutation.isPending}
-                      className="rounded-lg bg-cyan-300 px-4 py-2 font-medium text-[#071018] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       Save
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 {editError ? <p className="mt-2 text-sm text-red-400">{editError}</p> : null}
@@ -500,6 +584,77 @@ export const ThreadPage = () => {
           </article>
         ))}
       </div>
+
+      <Dialog
+        open={Boolean(reportPostId)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReportPostId(null);
+            setReportReason('');
+            setReportReasonError(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Report post</DialogTitle>
+            <DialogDescription>
+              Leave enough detail for moderators to understand why this post should be reviewed.
+            </DialogDescription>
+          </DialogHeader>
+
+          <Textarea
+            className="mt-4 min-h-28 resize-y"
+            value={reportReason}
+            onChange={(event) => {
+              setReportReason(event.target.value);
+              if (reportReasonError) {
+                setReportReasonError(null);
+              }
+            }}
+            placeholder="Explain what is wrong with this post"
+          />
+          <p className="mt-2 text-xs text-white/45">{reportReason.trim().length}/1000</p>
+          {reportReasonError ? <p className="mt-2 text-sm text-red-400">{reportReasonError}</p> : null}
+
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setReportPostId(null);
+                setReportReason('');
+                setReportReasonError(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={reportPostMutation.isPending}
+              onClick={() => {
+                const trimmed = reportReason.trim();
+                if (trimmed.length < 10) {
+                  setReportReasonError('Please provide at least 10 characters.');
+                  return;
+                }
+                if (!reportPostId) return;
+
+                reportPostMutation.mutate(
+                  { postId: reportPostId, reason: trimmed },
+                  {
+                    onSuccess: () => {
+                      setReportPostId(null);
+                      setReportReason('');
+                      setReportReasonError(null);
+                    },
+                  },
+                );
+              }}
+            >
+              Send report
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
