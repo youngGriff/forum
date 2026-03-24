@@ -46,6 +46,8 @@ import { MarkNotificationReadUseCase } from '../../domain/use-cases/MarkNotifica
 import { GetCurrentUserUseCase } from '../../domain/use-cases/GetCurrentUserUseCase';
 import { GetAccountProfileUseCase } from '../../domain/use-cases/GetAccountProfileUseCase';
 import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/GetAccountSubscriptionsUseCase';
+import { UpdateAccountProfileUseCase } from '../../domain/use-cases/UpdateAccountProfileUseCase';
+import { ChangePasswordUseCase } from '../../domain/use-cases/ChangePasswordUseCase';
 
 type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -59,6 +61,8 @@ type ApiRoutesOptions = {
   getCurrentUserUseCase: GetCurrentUserUseCase;
   getAccountProfileUseCase: GetAccountProfileUseCase;
   getAccountSubscriptionsUseCase: GetAccountSubscriptionsUseCase;
+  updateAccountProfileUseCase: UpdateAccountProfileUseCase;
+  changePasswordUseCase: ChangePasswordUseCase;
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
   createThreadUseCase: CreateThreadUseCase;
@@ -106,6 +110,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     getCurrentUserUseCase,
     getAccountProfileUseCase,
     getAccountSubscriptionsUseCase,
+    updateAccountProfileUseCase,
+    changePasswordUseCase,
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
     createThreadUseCase,
@@ -152,6 +158,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     getCurrentUserUseCase,
     getAccountProfileUseCase,
     getAccountSubscriptionsUseCase,
+    updateAccountProfileUseCase,
+    changePasswordUseCase,
   });
 
   await fastify.register(forumRoutes, {

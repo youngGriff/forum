@@ -3,6 +3,7 @@ import {
   AccountSubscriptionsResponse,
   AccountProfileResponse,
   AuthResponse,
+  ChangePasswordResponse,
   MessageResponse,
   RegisterResponse,
   ResetPasswordResponse,
@@ -31,6 +32,16 @@ export type RequestPasswordResetInput = {
 export type ResetPasswordInput = {
   token: string;
   password: string;
+};
+
+export type UpdateAccountProfileInput = {
+  username: string;
+  avatarUrl: string | null;
+};
+
+export type ChangePasswordInput = {
+  currentPassword: string;
+  newPassword: string;
 };
 
 export const registerUser = async (input: RegisterInput) => {
@@ -65,6 +76,20 @@ export const getAccountProfile = async () => {
 export const getAccountSubscriptions = async (limit = 20) => {
   const { data } = await api.get<AccountSubscriptionsResponse>('account/subscriptions', {
     params: { limit },
+  });
+  return data;
+};
+
+export const updateAccountProfile = async (input: UpdateAccountProfileInput) => {
+  const { data } = await api.patch<AccountProfileResponse>('account', input, {
+    validationScope: 'accountProfile',
+  });
+  return data;
+};
+
+export const changePassword = async (input: ChangePasswordInput) => {
+  const { data } = await api.post<ChangePasswordResponse>('account/password', input, {
+    validationScope: 'changePassword',
   });
   return data;
 };

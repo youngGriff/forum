@@ -69,6 +69,16 @@ export class DrizzleUserRepository implements IUserRepository {
       .where(eq(users.id, userId));
   }
 
+  async updateProfile(
+    userId: string,
+    patch: { username?: string; avatarUrl?: string | null },
+  ): Promise<void> {
+    await this.db
+      .update(users)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+  }
+
   async updatePassword(userId: string, passwordHash: string): Promise<void> {
     await this.db
       .update(users)

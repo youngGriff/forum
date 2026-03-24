@@ -10,6 +10,8 @@ import { ResetPasswordUseCase } from '../domain/use-cases/ResetPasswordUseCase';
 import { GetCurrentUserUseCase } from '../domain/use-cases/GetCurrentUserUseCase';
 import { GetAccountProfileUseCase } from '../domain/use-cases/GetAccountProfileUseCase';
 import { GetAccountSubscriptionsUseCase } from '../domain/use-cases/GetAccountSubscriptionsUseCase';
+import { UpdateAccountProfileUseCase } from '../domain/use-cases/UpdateAccountProfileUseCase';
+import { ChangePasswordUseCase } from '../domain/use-cases/ChangePasswordUseCase';
 import { env } from '../infrastructure/config/env';
 
 export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl: string }) => {
@@ -90,6 +92,12 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
   const getAccountSubscriptionsUseCase = new GetAccountSubscriptionsUseCase(
     threadSubscriptionRepository,
   );
+  const updateAccountProfileUseCase = new UpdateAccountProfileUseCase(userRepository);
+  const changePasswordUseCase = new ChangePasswordUseCase(
+    userRepository,
+    passwordHasher,
+    refreshTokenRepository,
+  );
 
   return {
     registerUserUseCase,
@@ -103,6 +111,8 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
     getCurrentUserUseCase,
     getAccountProfileUseCase,
     getAccountSubscriptionsUseCase,
+    updateAccountProfileUseCase,
+    changePasswordUseCase,
   };
 };
 

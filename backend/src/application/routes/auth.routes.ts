@@ -12,6 +12,8 @@ import { ApplicationError } from '../../domain/ApplicationError.ts';
 import { GetCurrentUserUseCase } from '../../domain/use-cases/GetCurrentUserUseCase';
 import { GetAccountProfileUseCase } from '../../domain/use-cases/GetAccountProfileUseCase';
 import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/GetAccountSubscriptionsUseCase';
+import { UpdateAccountProfileUseCase } from '../../domain/use-cases/UpdateAccountProfileUseCase';
+import { ChangePasswordUseCase } from '../../domain/use-cases/ChangePasswordUseCase';
 import { env } from '../../infrastructure/config/env';
 
 type AuthRoutesOptions = {
@@ -26,6 +28,8 @@ type AuthRoutesOptions = {
   getCurrentUserUseCase: GetCurrentUserUseCase;
   getAccountProfileUseCase: GetAccountProfileUseCase;
   getAccountSubscriptionsUseCase: GetAccountSubscriptionsUseCase;
+  updateAccountProfileUseCase: UpdateAccountProfileUseCase;
+  changePasswordUseCase: ChangePasswordUseCase;
 };
 
 const cookieBase = {
@@ -161,6 +165,45 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
     });
   });
 
+  fastify.patch(
+    '/account',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        body: {
+          type: 'object',
+          minProperties: 1,
+          properties: {
+            username: { type: 'string', minLength: 3, maxLength: 50 },
+            avatarUrl: {
+              anyOf: [
+                { type: 'string', maxLength: 2048 },
+                { type: 'null' },
+              ],
+            },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { username, avatarUrl } = request.body as {
+        username?: string;
+        avatarUrl?: string | null;
+      };
+
+      await options.updateAccountProfileUseCase.execute({
+        userId: request.user.id,
+        username,
+        avatarUrl,
+      });
+
+      return reply.send({
+        data: await options.getAccountProfileUseCase.execute(request.user.id),
+      });
+    },
+  );
+
   fastify.get(
     '/account/subscriptions',
     {
@@ -183,6 +226,38 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
           Math.min(50, Math.max(1, Number(limit ?? 20))),
         ),
       });
+    },
+  );
+
+  fastify.post(
+    '/account/password',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        body: {
+          type: 'object',
+          required: ['currentPassword', 'newPassword'],
+          properties: {
+            currentPassword: { type: 'string', minLength: 8, maxLength: 100 },
+            newPassword: { type: 'string', minLength: 8, maxLength: 100 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { currentPassword, newPassword } = request.body as {
+        currentPassword: string;
+        newPassword: string;
+      };
+
+      await options.changePasswordUseCase.execute({
+        userId: request.user.id,
+        currentPassword,
+        newPassword,
+      });
+
+      return reply.send({ data: { changed: true } });
     },
   );
 

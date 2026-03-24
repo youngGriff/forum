@@ -66,6 +66,12 @@ export type AccountSubscriptionsResponse = {
   data: SubscribedThread[];
 };
 
+export type ChangePasswordResponse = {
+  data: {
+    changed: boolean;
+  };
+};
+
 export type RegisterResponse = {
   data: {
     emailSent: boolean;

@@ -14,6 +14,10 @@ export interface IUserRepository {
   findPublicByIds(ids: string[]): Promise<PublicUser[]>;
   create(dto: CreateUserDTO): Promise<User>;
   markEmailVerified(userId: string): Promise<void>;
+  updateProfile(
+    userId: string,
+    patch: { username?: string; avatarUrl?: string | null },
+  ): Promise<void>;
   updatePassword(userId: string, passwordHash: string): Promise<void>;
   softDelete(userId: string, deletedBy: string): Promise<void>;
 }
