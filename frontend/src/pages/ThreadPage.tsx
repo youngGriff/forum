@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { createPost, deletePost, getThread, reactToPost, removeReaction, reportPost, updatePost } from '../api/posts.api';
+import { createPost, deletePost, getThread, reportPost, updatePost } from '../api/posts.api';
 import { deleteThread } from '../api/threads.api';
 import { lockThread, pinThread, unlockThread, unpinThread } from '../api/moderation.api';
 import { queryKeys } from '../lib/queryKeys';
 import { authStore } from '../store/authStore';
 import { useCanModerateCategory } from '../store/useCanModerateCategory';
 import { normalizeApiError } from '../lib/apiErrors';
-import { ReactionType } from '../api/types';
+import { usePostReaction } from '../hooks/usePostReaction';
+import { PostReactions } from '../components/post/PostReactions';
 
 export const ThreadPage = () => {
   const { id } = useParams();
@@ -186,22 +187,7 @@ export const ThreadPage = () => {
     },
   });
 
-  const reactMutation = useMutation({
-    mutationFn: async (input: { postId: string; type: ReactionType }) =>
-      reactToPost(input.postId, input.type),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
-    },
-    onError: (err) => setActionError(normalizeApiError(err).message),
-  });
-
-  const removeReactionMutation = useMutation({
-    mutationFn: async (postId: string) => removeReaction(postId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
-    },
-    onError: (err) => setActionError(normalizeApiError(err).message),
-  });
+  const toggleReactionMutation = usePostReaction(id, (message) => setActionError(message));
 
   return (
     <div>
@@ -434,36 +420,17 @@ export const ThreadPage = () => {
             ) : (
               <>
                 <p className="mt-3 whitespace-pre-wrap text-white/85">{post.content}</p>
-                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-white/70">
-                  {(['like', 'heart', 'fire', 'thinking', 'laugh'] as ReactionType[]).map((type) => {
-                    const count = post.reactions?.counts?.[type] ?? 0;
-                    const isActive = post.reactions?.userReaction === type;
-                    const canReact =
-                      Boolean(userId) && !activeBan && post.authorId !== userId;
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        disabled={!canReact || reactMutation.isPending || removeReactionMutation.isPending}
-                        onClick={() => {
-                          if (!canReact) return;
-                          if (isActive) {
-                            removeReactionMutation.mutate(post.id);
-                          } else {
-                            reactMutation.mutate({ postId: post.id, type });
-                          }
-                        }}
-                        className={
-                          isActive
-                            ? 'rounded-full border border-cyan-300/40 bg-cyan-500/20 px-3 py-1 font-medium text-cyan-200'
-                            : 'rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-medium text-white/70 hover:bg-white/[0.08]'
-                        }
-                      >
-                        {type} · {count}
-                      </button>
-                    );
-                  })}
-                </div>
+                <PostReactions
+                  post={post}
+                  currentUserId={userId}
+                  isBanned={Boolean(activeBan)}
+                  isPending={toggleReactionMutation.isPending}
+                  onToggle={(nextReaction) => {
+                    setActionError(null);
+                    setActionNotice(null);
+                    toggleReactionMutation.mutate({ postId: post.id, nextReaction });
+                  }}
+                />
               </>
             )}
           </article>
