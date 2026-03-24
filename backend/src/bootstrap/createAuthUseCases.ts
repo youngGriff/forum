@@ -8,6 +8,7 @@ import { ResendVerificationEmailUseCase } from '../domain/use-cases/ResendVerifi
 import { RequestPasswordResetUseCase } from '../domain/use-cases/RequestPasswordResetUseCase';
 import { ResetPasswordUseCase } from '../domain/use-cases/ResetPasswordUseCase';
 import { GetCurrentUserUseCase } from '../domain/use-cases/GetCurrentUserUseCase';
+import { env } from '../infrastructure/config/env';
 
 export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl: string }) => {
   const {
@@ -36,12 +37,14 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
     banRepository,
     passwordHasher,
     refreshTokenService,
+    env.refreshTokenTtlDays,
   );
   const refreshSessionUseCase = new RefreshSessionUseCase(
     userRepository,
     refreshTokenRepository,
     banRepository,
     refreshTokenService,
+    env.refreshTokenTtlDays,
   );
   const logoutUserUseCase = new LogoutUserUseCase(refreshTokenRepository, refreshTokenService);
   const verifyEmailUseCase = new VerifyEmailUseCase(

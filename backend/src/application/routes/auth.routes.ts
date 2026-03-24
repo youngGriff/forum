@@ -37,16 +37,20 @@ const csrfCookieBase = {
   path: '/',
 };
 
+const accessTokenMaxAgeSeconds = env.accessTokenTtlMinutes * 60;
+const refreshTokenMaxAgeSeconds = env.refreshTokenTtlDays * 24 * 60 * 60;
+const accessTokenExpiresIn = `${env.accessTokenTtlMinutes}m`;
+
 const setAuthCookies = (reply: FastifyReply, accessToken: string, refreshToken: string) => {
   reply.setCookie('accessToken', accessToken, {
     ...cookieBase,
     path: '/',
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: accessTokenMaxAgeSeconds,
   });
   reply.setCookie('refreshToken', refreshToken, {
     ...cookieBase,
     path: '/api/v1/auth/refresh',
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: refreshTokenMaxAgeSeconds,
   });
 };
 
@@ -129,7 +133,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
 
       const result = await options.loginUserUseCase.execute({ email, password });
 
-      const accessToken = fastify.jwt.sign({ id: result.user.id }, { expiresIn: '15m' });
+      const accessToken = fastify.jwt.sign({ id: result.user.id }, { expiresIn: accessTokenExpiresIn });
       setAuthCookies(reply, accessToken, result.refreshToken);
       setCsrfCookie(reply, result.user.id);
 
@@ -154,7 +158,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
     }
 
     const result = await options.refreshSessionUseCase.execute({ refreshToken });
-    const accessToken = fastify.jwt.sign({ id: result.user.id }, { expiresIn: '15m' });
+    const accessToken = fastify.jwt.sign({ id: result.user.id }, { expiresIn: accessTokenExpiresIn });
     setAuthCookies(reply, accessToken, result.refreshToken);
     setCsrfCookie(reply, result.user.id);
 

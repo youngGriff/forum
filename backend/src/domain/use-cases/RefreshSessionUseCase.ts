@@ -22,6 +22,7 @@ export class RefreshSessionUseCase {
     private readonly refreshTokenRepository: IRefreshTokenRepository,
     private readonly banRepository: IBanRepository,
     private readonly refreshTokenService: IRefreshTokenService,
+    private readonly refreshTokenTtlDays: number,
   ) {}
 
   async execute(input: RefreshSessionInput): Promise<RefreshSessionResult> {
@@ -50,7 +51,7 @@ export class RefreshSessionUseCase {
 
     const activeBan = await this.banRepository.findActiveByUserId(user.id);
 
-    const generated = this.refreshTokenService.generate(7);
+    const generated = this.refreshTokenService.generate(this.refreshTokenTtlDays);
     await this.refreshTokenRepository.rotate(stored.tokenHash, {
       userId: user.id,
       tokenHash: generated.hash,

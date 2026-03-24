@@ -10,6 +10,20 @@ const requireEnv = (key: string, value: string | undefined): string => {
   return value.trim();
 };
 
+const parsePositiveInt = (key: string, value: string | undefined, fallback: number): number => {
+  const raw = (value ?? '').trim();
+  if (!raw) {
+    return fallback;
+  }
+
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`${key} must be a positive integer`);
+  }
+
+  return parsed;
+};
+
 const normalizeSingleUrl = (key: string, raw: string): string => {
   const trimmed = raw.trim();
   if (trimmed.includes(',')) {
@@ -36,6 +50,16 @@ export const env = {
   csrfHmacKey: (process.env.CSRF_HMAC_KEY ?? '').trim(),
 
   jwtAccessSecret: requireEnv('JWT_ACCESS_SECRET', process.env.JWT_ACCESS_SECRET),
+  accessTokenTtlMinutes: parsePositiveInt(
+    'ACCESS_TOKEN_TTL_MINUTES',
+    process.env.ACCESS_TOKEN_TTL_MINUTES,
+    15,
+  ),
+  refreshTokenTtlDays: parsePositiveInt(
+    'REFRESH_TOKEN_TTL_DAYS',
+    process.env.REFRESH_TOKEN_TTL_DAYS,
+    7,
+  ),
 } as const;
 
 export const getCsrfHmacKey = () => {

@@ -25,6 +25,7 @@ export class LoginUserUseCase {
     private readonly banRepository: IBanRepository,
     private readonly passwordHasher: IPasswordHasher,
     private readonly refreshTokenService: IRefreshTokenService,
+    private readonly refreshTokenTtlDays: number,
   ) {}
 
   async execute(input: LoginInput): Promise<LoginResult> {
@@ -46,7 +47,7 @@ export class LoginUserUseCase {
 
     const activeBan = await this.banRepository.findActiveByUserId(user.id);
 
-    const generated = this.refreshTokenService.generate(7);
+    const generated = this.refreshTokenService.generate(this.refreshTokenTtlDays);
     await this.refreshTokenRepository.create({
       userId: user.id,
       tokenHash: generated.hash,
