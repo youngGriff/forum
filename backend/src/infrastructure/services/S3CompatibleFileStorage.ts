@@ -8,7 +8,7 @@ import {
 } from '@aws-sdk/client-s3';
 import type { IFileStorage, PutFileInput, StoredFile } from '../../domain/services/IFileStorage';
 
-type S3FileStorageOptions = {
+type S3CompatibleFileStorageOptions = {
   endpoint?: string;
   publicBaseUrl: string;
   region: string;
@@ -52,13 +52,13 @@ const isMissingBucketError = (error: unknown) => {
   return code === 'NotFound' || code === 'NoSuchBucket' || statusCode === 404;
 };
 
-export class S3FileStorage implements IFileStorage {
+export class S3CompatibleFileStorage implements IFileStorage {
   private readonly client: S3Client;
   private readonly publicBaseUrl: string;
   private readonly bucket: string;
   private readonly forcePathStyle: boolean;
 
-  constructor(options: S3FileStorageOptions) {
+  constructor(options: S3CompatibleFileStorageOptions) {
     this.publicBaseUrl = options.publicBaseUrl.replace(/\/$/, '');
     this.bucket = options.bucket;
     this.forcePathStyle = options.forcePathStyle;

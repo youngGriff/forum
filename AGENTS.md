@@ -1,16 +1,19 @@
 # Forum Project — AGENTS.md
 
 ## Overview
+
 Thematic forum (dev/gaming style). Clean Architecture with strict layer separation.
 
 ---
 
 ## Stack
+
 - **Backend:** Node.js, Fastify, Drizzle ORM v0.36+, PostgreSQL
 - **DB Driver:** postgres.js (NOT node-postgres)
 - **Frontend:** React + Vite (no Next.js)
 - **Auth:** JWT access tokens via @fastify/jwt + opaque refresh tokens (random bytes, stored as hashes in DB)
 - **Realtime:** WebSockets (@fastify/websocket)
+- **File storage:** MinIO for local/dev, AWS S3 or other S3-compatible provider for production
 - **Containerization:** Docker + docker-compose
 
 ---
@@ -27,6 +30,7 @@ routes → thin layer, calls use-cases only
 ```
 
 **NEVER:**
+
 - Import Drizzle in domain or use-cases
 - Import Fastify in domain or use-cases
 - Call WebSocket directly from use-cases
@@ -84,6 +88,7 @@ frontend/
 ## Database Schema
 
 ### Key decisions
+
 - **Roles are per-category.** A user can be moderator in "gaming" but member in "dev".
   `category_id NULL` + `role = 'admin'` means global admin.
   Do NOT store 'member' role in user_roles — absence of row means member.
@@ -211,6 +216,29 @@ refresh_tokens
 
 ---
 
+## File Storage
+
+- Use `IFileStorage` in domain/service boundaries — never import S3/MinIO SDKs outside infrastructure
+- Local/dev provider: **MinIO**
+- Production provider: **AWS S3** or another **S3-compatible** object storage
+- MinIO uses the same S3-compatible API, so infrastructure can share one adapter implementation
+- `FILE_STORAGE_PROVIDER=minio|s3`
+- For MinIO use:
+  - `MINIO_ENDPOINT`
+  - `MINIO_PUBLIC_BASE_URL`
+  - `MINIO_ROOT_USER`
+  - `MINIO_ROOT_PASSWORD`
+- For S3 use:
+  - `S3_ACCESS_KEY`
+  - `S3_SECRET_KEY`
+  - optional `S3_ENDPOINT` for non-AWS S3-compatible providers
+  - optional `S3_PUBLIC_BASE_URL`
+- Shared storage env:
+  - `STORAGE_BUCKET`
+  - `STORAGE_REGION`
+
+---
+
 ## Transactions: Unit of Work Pattern
 
 Use `IUnitOfWork` for operations that touch multiple tables atomically.
@@ -218,10 +246,10 @@ Use `IUnitOfWork` for operations that touch multiple tables atomically.
 ```typescript
 // domain/IUnitOfWork.ts
 interface IUnitOfWork {
-  postRepository: IPostRepository
-  threadRepository: IThreadRepository
-  categoryRepository: ICategoryRepository
-  run<T>(work: (uow: IUnitOfWork) => Promise<T>): Promise<T>
+  postRepository: IPostRepository;
+  threadRepository: IThreadRepository;
+  categoryRepository: ICategoryRepository;
+  run<T>(work: (uow: IUnitOfWork) => Promise<T>): Promise<T>;
 }
 ```
 
@@ -234,6 +262,7 @@ interface IUnitOfWork {
 ## Authentication
 
 ### Token storage strategy
+
 - **Access token:** JWT, expiry from `ACCESS_TOKEN_TTL_MINUTES` → `httpOnly` cookie, path `/`
 - **Refresh token:** `crypto.randomBytes(32)`, expiry from `REFRESH_TOKEN_TTL_DAYS` → `httpOnly` cookie, path `/api/v1/auth/refresh`
 - **CSRF secret cookie:** managed by `@fastify/csrf-protection` — keep it `httpOnly`
@@ -242,6 +271,7 @@ interface IUnitOfWork {
 - **Zustand authStore stores only session state:** `user`, `activeBan`, `permissions`
 
 ### Cookie settings
+
 ```typescript
 const cookieBase = {
   httpOnly: true,
@@ -257,18 +287,19 @@ const cookieBase = {
 ```
 
 ### Login/Refresh response body
+
 ```typescript
 // body contains NO tokens — only user data
 type AuthResponse = {
   data: {
-    user: PublicUser
-    activeBan: { reason: string, expiresAt: Date | null } | null
+    user: PublicUser;
+    activeBan: { reason: string; expiresAt: Date | null } | null;
     permissions: {
-      isAdmin: boolean
-      moderatorCategoryIds: string[]
-    }
-  }
-}
+      isAdmin: boolean;
+      moderatorCategoryIds: string[];
+    };
+  };
+};
 ```
 
 ### CSRF Protection — @fastify/csrf-protection
@@ -288,37 +319,39 @@ npm install @fastify/csrf-protection @fastify/cookie
 // infrastructure/plugins/csrf.plugin.ts
 fastify.register(require('@fastify/cookie'), {
   secret: process.env.COOKIE_SECRET,
-})
+});
 
 fastify.register(require('@fastify/csrf-protection'), {
   sessionPlugin: '@fastify/cookie',
   cookieOpts: {
-    httpOnly: true,        // secret cookie stays unreadable by JS
-    signed: true,          // signed via COOKIE_SECRET
+    httpOnly: true, // secret cookie stays unreadable by JS
+    signed: true, // signed via COOKIE_SECRET
     sameSite: 'strict',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
   },
   getUserInfo: (req) => req.user?.id ?? 'anonymous',
   // ↑ binds CSRF token to authenticated user — prevents Cookie Tossing
-})
+});
 ```
 
 Generate token after login, refresh, and `GET /me`:
+
 ```typescript
 // after setting auth cookies
-const csrfToken = await reply.generateCsrf()
+const csrfToken = await reply.generateCsrf();
 reply.setCookie('csrfToken', csrfToken, {
   httpOnly: false,
   sameSite: 'strict',
   secure: process.env.NODE_ENV === 'production',
   path: '/',
-})
+});
 
-return reply.send({ data: { user, activeBan, permissions } })
+return reply.send({ data: { user, activeBan, permissions } });
 ```
 
 Protect routes:
+
 ```typescript
 fastify.post('/threads', {
   onRequest: [fastify.authenticate, fastify.csrfProtection],
@@ -327,6 +360,7 @@ fastify.post('/threads', {
 ```
 
 CSRF exempt (no token exists yet):
+
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/register`
 - `POST /api/v1/auth/refresh`
@@ -334,27 +368,33 @@ CSRF exempt (no token exists yet):
 Safe methods exempt automatically: `GET`, `HEAD`, `OPTIONS`
 
 ### Auth middleware
+
 Reads access token from `request.cookies.accessToken` — NOT from Authorization header.
 
 ### Session bootstrap on app start
+
 On `AppLayout` mount → `GET /api/v1/me` (cookies sent automatically).
 On success: populate authStore with user data and permissions.
 On failure: user is unauthenticated (cookie expired, absent, or invalid) — this is normal.
 Show full-page spinner until `/me` resolves.
 
 ### Refresh token rotation
+
 Revoke old refresh token + create new one in single DB operation.
 New CSRF token generated on every refresh via `reply.generateCsrf()`.
 `POST /api/v1/auth/refresh` remains a runtime fallback for 401s in the axios interceptor — not the primary bootstrap flow.
 
 ### Logout
+
 `DELETE /api/v1/auth/logout`
+
 - requires authentication
 - clears `accessToken`, `refreshToken`, and readable `csrfToken` cookies
 - revokes the current refresh token if present
 - frontend should call logout endpoint, clear auth store, disconnect WebSocket, and redirect to `/login`
 
 ### Security rules
+
 - Never reveal whether email exists — always "Invalid email or password" on 401
 - `revokeAllForUser()` on ban and password change
 - bcrypt salt embedded in hash — do NOT store separately
@@ -363,6 +403,7 @@ New CSRF token generated on every refresh via `reply.generateCsrf()`.
 - `@fastify/csrf-protection` with `getUserInfo` — binds CSRF token to user session
 
 ### Required .env additions
+
 ```
 COOKIE_SECRET=        # for @fastify/cookie signing — long random string
 FRONTEND_URL=         # for CORS — never use '*' with credentials: true
@@ -371,13 +412,14 @@ REFRESH_TOKEN_TTL_DAYS=7
 ```
 
 ### CORS config
+
 ```typescript
 // credentials: true requires specific origin — never use '*'
 fastify.register(cors, {
   origin: process.env.FRONTEND_URL,
   credentials: true,
   methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-})
+});
 ```
 
 ---
@@ -385,25 +427,28 @@ fastify.register(cors, {
 ## Roles & Permissions
 
 ### Role hierarchy
+
 - `admin` (category_id: null) — global, can do everything
 - `moderator` (category_id: X) — can moderate only that specific category
 - `member` — default, no row in user_roles needed
 
 ### IPermissionService (pure logic, no DB calls)
+
 ```typescript
 interface IPermissionService {
-  isAdmin(roles: UserRole[]): boolean
-  isModeratorOf(roles: UserRole[], categoryId: string): boolean
-  canDeletePost(roles: UserRole[], post: Post, categoryId: string): boolean
-  canEditPost(roles: UserRole[], post: Post): boolean   // author only
-  canLockThread(roles: UserRole[], categoryId: string): boolean
-  canPinThread(roles: UserRole[], categoryId: string): boolean
-  canBanUser(roles: UserRole[]): boolean                // admin only
-  canAssignModerator(roles: UserRole[]): boolean        // admin only
+  isAdmin(roles: UserRole[]): boolean;
+  isModeratorOf(roles: UserRole[], categoryId: string): boolean;
+  canDeletePost(roles: UserRole[], post: Post, categoryId: string): boolean;
+  canEditPost(roles: UserRole[], post: Post): boolean; // author only
+  canLockThread(roles: UserRole[], categoryId: string): boolean;
+  canPinThread(roles: UserRole[], categoryId: string): boolean;
+  canBanUser(roles: UserRole[]): boolean; // admin only
+  canAssignModerator(roles: UserRole[]): boolean; // admin only
 }
 ```
 
 ### Rules
+
 - `canEditPost` — **author only**. Moderators can DELETE but never EDIT others' posts.
 - `canBanUser` — admin only. Moderators cannot ban.
 - `canAssignModerator` — admin only. Moderators cannot promote others.
@@ -439,42 +484,58 @@ interface IPermissionService {
 ## Notifications
 
 ### INotificationService (facade, lives in domain/services)
+
 ```typescript
 interface INotificationService {
-  notifyThreadSubscribers(event: 'new_post' | 'thread_locked', threadId: string): Promise<void>
-  notifyQuote(dto: QuoteNotificationDTO): Promise<void>
-  notifyModeration(dto: ModerationNotificationDTO): Promise<void>
-  notifyReportReceived(moderatorIds: string[], reportId: string): Promise<void>
-  notifyReportResolved(reporterId: string, reportId: string, outcome: 'resolved' | 'dismissed'): Promise<void>
+  notifyThreadSubscribers(event: 'new_post' | 'thread_locked', threadId: string): Promise<void>;
+  notifyQuote(dto: QuoteNotificationDTO): Promise<void>;
+  notifyModeration(dto: ModerationNotificationDTO): Promise<void>;
+  notifyReportReceived(moderatorIds: string[], reportId: string): Promise<void>;
+  notifyReportResolved(
+    reporterId: string,
+    reportId: string,
+    outcome: 'resolved' | 'dismissed',
+  ): Promise<void>;
 }
 ```
 
 ### INotificationRepository
+
 ```typescript
 interface INotificationRepository {
-  create(dto: CreateNotificationDTO): Promise<Notification>
-  createMany(dtos: CreateNotificationDTO[]): Promise<void>  // bulk insert — single SQL query
-  findByUser(userId: string, pagination: Pagination): Promise<{ notifications: Notification[], total: number, unreadCount: number }>
-  markAllRead(userId: string): Promise<void>
-  markRead(id: string, userId: string): Promise<void>
-  findThreadSubscribers(threadId: string): Promise<string[]>
-  countUnread(userId: string): Promise<number>
+  create(dto: CreateNotificationDTO): Promise<Notification>;
+  createMany(dtos: CreateNotificationDTO[]): Promise<void>; // bulk insert — single SQL query
+  findByUser(
+    userId: string,
+    pagination: Pagination,
+  ): Promise<{ notifications: Notification[]; total: number; unreadCount: number }>;
+  markAllRead(userId: string): Promise<void>;
+  markRead(id: string, userId: string): Promise<void>;
+  findThreadSubscribers(threadId: string): Promise<string[]>;
+  countUnread(userId: string): Promise<number>;
 }
 ```
 
 ### WebSocket message types
+
 ```typescript
 type WsMessage =
-  | { type: 'new_post', threadId: string, post: PostWithMeta }
-  | { type: 'thread_locked', threadId: string }
-  | { type: 'quote', postId: string, threadId: string, quotedBy: PublicUser }
-  | { type: 'moderation', action: 'banned'|'unbanned'|'post_deleted', reason: string, expiresAt?: Date }
-  | { type: 'report_received', reportId: string }
-  | { type: 'report_resolved', reportId: string, outcome: 'resolved'|'dismissed' }
-  | { type: 'notification_count', count: number }
+  | { type: 'new_post'; threadId: string; post: PostWithMeta }
+  | { type: 'thread_locked'; threadId: string }
+  | { type: 'quote'; postId: string; threadId: string; quotedBy: PublicUser }
+  | {
+      type: 'moderation';
+      action: 'banned' | 'unbanned' | 'post_deleted';
+      reason: string;
+      expiresAt?: Date;
+    }
+  | { type: 'report_received'; reportId: string }
+  | { type: 'report_resolved'; reportId: string; outcome: 'resolved' | 'dismissed' }
+  | { type: 'notification_count'; count: number };
 ```
 
 ### Pattern in WebSocketNotificationService (always in this order)
+
 1. Fetch subscribers
 2. Batch insert all notifications in one query via `createMany` (await) — atomic, one SQL insert
 3. Send via ConnectionManager to each subscriber (no await — fire and forget)
@@ -483,6 +544,7 @@ type WsMessage =
 Benefits: single SQL query, atomic (all or nothing), significantly faster.
 
 ### Thread subscriptions
+
 - Auto-subscribe author on thread creation and post creation (idempotent)
 - Use `INSERT ... ON CONFLICT DO NOTHING` — never SELECT then INSERT
 
@@ -502,6 +564,7 @@ Benefits: single SQL query, atomic (all or nothing), significantly faster.
 ## Reactions
 
 ### Key decisions
+
 - Reactions on **posts only** — not threads
 - One reaction per user per post — changing type = UPDATE, not new INSERT
 - Reaction triggers notification to post author only on **new** reaction, not on type change
@@ -509,17 +572,19 @@ Benefits: single SQL query, atomic (all or nothing), significantly faster.
 - Banned users cannot react
 
 ### ReactionType enum
+
 ```typescript
 export enum ReactionType {
-  LIKE     = 'like',
-  HEART    = 'heart',
-  FIRE     = 'fire',
+  LIKE = 'like',
+  HEART = 'heart',
+  FIRE = 'fire',
   THINKING = 'thinking',
-  LAUGH    = 'laugh',
+  LAUGH = 'laugh',
 }
 ```
 
 ### DB Schema
+
 ```sql
 post_reactions
   id uuid, post_id references posts,
@@ -531,43 +596,48 @@ post_reactions
 ```
 
 ### IReactionRepository
+
 ```typescript
 interface IReactionRepository {
-  findByPostAndUser(postId: string, userId: string): Promise<Reaction | null>
-  upsert(postId: string, userId: string, type: ReactionType): Promise<Reaction>
-  delete(postId: string, userId: string): Promise<void>
-  getSummary(postId: string, userId?: string): Promise<ReactionSummary>
-  getSummaryMany(postIds: string[], userId?: string): Promise<Map<string, ReactionSummary>>
+  findByPostAndUser(postId: string, userId: string): Promise<Reaction | null>;
+  upsert(postId: string, userId: string, type: ReactionType): Promise<Reaction>;
+  delete(postId: string, userId: string): Promise<void>;
+  getSummary(postId: string, userId?: string): Promise<ReactionSummary>;
+  getSummaryMany(postIds: string[], userId?: string): Promise<Map<string, ReactionSummary>>;
 }
 
 type ReactionSummary = {
-  counts: Record<ReactionType, number>  // { like: 5, heart: 2, fire: 0, ... }
-  userReaction: ReactionType | null     // current user's reaction, null if not reacted
-}
+  counts: Record<ReactionType, number>; // { like: 5, heart: 2, fire: 0, ... }
+  userReaction: ReactionType | null; // current user's reaction, null if not reacted
+};
 ```
 
 ### DrizzleReactionRepository
+
 - `upsert`: `INSERT ... ON CONFLICT (post_id, user_id) DO UPDATE SET type = EXCLUDED.type`
 - `getSummaryMany`: single `GROUP BY` query for all postIds — **never N+1**
   Returns `Map<string, ReactionSummary>`
 
 ### PostWithMeta — updated
+
 ```typescript
 type PostWithMeta = Post & {
-  author: PublicUser
-  quotes: PostQuote[]
-  reactions: ReactionSummary  // ← added
-}
+  author: PublicUser;
+  quotes: PostQuote[];
+  reactions: ReactionSummary; // ← added
+};
 ```
 
 ### GetThreadUseCase — no N+1
+
 ```typescript
 // After fetching posts — ONE query for all reaction summaries
-const reactionMap = await reactionRepository.getSummaryMany(postIds, requesterId)
-posts.map(post => ({ ...post, reactions: reactionMap.get(post.id) ?? emptyReactionSummary() }))
+const reactionMap = await reactionRepository.getSummaryMany(postIds, requesterId);
+posts.map((post) => ({ ...post, reactions: reactionMap.get(post.id) ?? emptyReactionSummary() }));
 ```
 
 ### ReactToPostUseCase logic
+
 ```
 1. assertCanWrite(requesterId)
 2. Find post — NotFoundError if missing or deleted
@@ -580,6 +650,7 @@ posts.map(post => ({ ...post, reactions: reactionMap.get(post.id) ?? emptyReacti
 ```
 
 ### RemoveReactionUseCase logic
+
 ```
 1. findByPostAndUser — NotFoundError if no existing reaction
 2. Verify reaction.userId === requesterId
@@ -588,6 +659,7 @@ posts.map(post => ({ ...post, reactions: reactionMap.get(post.id) ?? emptyReacti
 ```
 
 ### INotificationService addition
+
 ```typescript
 notifyReaction(dto: ReactionNotificationDTO): Promise<void>
 
@@ -601,6 +673,7 @@ type ReactionNotificationDTO = {
 ```
 
 ### Endpoints
+
 ```
 POST   /api/v1/posts/:id/reactions   body: { type: ReactionType }  [authenticated]
 DELETE /api/v1/posts/:id/reactions                                  [authenticated]
@@ -609,6 +682,7 @@ DELETE /api/v1/posts/:id/reactions                                  [authenticat
 Single POST for both add and change — upsert handles both on backend.
 
 ### Frontend — Optimistic Updates
+
 ```typescript
 // hooks/useReactToPost.ts — TanStack Query optimistic update pattern:
 // onMutate  → cancel queries, snapshot previous, apply optimistic update to cache
@@ -650,55 +724,70 @@ export enum ApplicationError {
 }
 
 // Symbol tag — avoids instanceof prototype chain bug, works across module boundaries
-const APP_ERROR_TAG = Symbol('AppError')
+const APP_ERROR_TAG = Symbol('AppError');
 
 export class AppError extends Error {
-  readonly [APP_ERROR_TAG] = true
+  readonly [APP_ERROR_TAG] = true;
 
   constructor(
     public readonly code: ApplicationError,
     message: string,
-    public readonly meta?: Record<string, unknown>
+    public readonly meta?: Record<string, unknown>,
   ) {
-    super(message)
-    this.name = 'AppError'
+    super(message);
+    this.name = 'AppError';
   }
 
   // Use this instead of instanceof — always reliable
   static isAppError(error: unknown): error is AppError {
-    return typeof error === 'object' && error !== null && APP_ERROR_TAG in error
+    return typeof error === 'object' && error !== null && APP_ERROR_TAG in error;
   }
 }
 
 // Convenience subclasses
 export class NotFoundError extends AppError {
-  constructor(message: string) { super(ApplicationError.NOT_FOUND, message) }
+  constructor(message: string) {
+    super(ApplicationError.NOT_FOUND, message);
+  }
 }
 export class ForbiddenError extends AppError {
   constructor(message: string, meta?: Record<string, unknown>) {
-    super(ApplicationError.FORBIDDEN, message, meta)
+    super(ApplicationError.FORBIDDEN, message, meta);
   }
 }
 export class BannedError extends AppError {
   constructor(reason: string, expiresAt: Date | null) {
-    super(ApplicationError.USER_BANNED, 'User is banned', { reason, expiresAt })
+    super(ApplicationError.USER_BANNED, 'User is banned', { reason, expiresAt });
   }
 }
 export class ConflictError extends AppError {
   constructor(
-    code: ApplicationError.CONFLICT | ApplicationError.EMAIL_TAKEN | ApplicationError.USERNAME_TAKEN,
-    message: string
-  ) { super(code, message) }
+    code:
+      | ApplicationError.CONFLICT
+      | ApplicationError.EMAIL_TAKEN
+      | ApplicationError.USERNAME_TAKEN,
+    message: string,
+  ) {
+    super(code, message);
+  }
 }
 export class ValidationError extends AppError {
   constructor(
-    code: ApplicationError.VALIDATION_ERROR | ApplicationError.THREAD_LOCKED | ApplicationError.QUOTED_POST_NOT_IN_THREAD,
-    message: string
-  ) { super(code, message) }
+    code:
+      | ApplicationError.VALIDATION_ERROR
+      | ApplicationError.THREAD_LOCKED
+      | ApplicationError.QUOTED_POST_NOT_IN_THREAD,
+    message: string,
+  ) {
+    super(code, message);
+  }
 }
 export class UnauthorizedError extends AppError {
-  constructor(code: ApplicationError.UNAUTHORIZED | ApplicationError.INVALID_TOKEN, message: string) {
-    super(code, message)
+  constructor(
+    code: ApplicationError.UNAUTHORIZED | ApplicationError.INVALID_TOKEN,
+    message: string,
+  ) {
+    super(code, message);
   }
 }
 ```
@@ -721,33 +810,34 @@ const HTTP_STATUS: Record<ApplicationError, number> = {
   [ApplicationError.THREAD_LOCKED]: 422,
   [ApplicationError.QUOTED_POST_NOT_IN_THREAD]: 422,
   [ApplicationError.INTERNAL_ERROR]: 500,
-}
+};
 
 app.setErrorHandler((error, request, reply) => {
   if (AppError.isAppError(error)) {
-    const status = HTTP_STATUS[error.code] ?? 500
+    const status = HTTP_STATUS[error.code] ?? 500;
     return reply.code(status).send({
       error: error.message,
       code: error.code,
-      ...(error.meta && { meta: error.meta })
-    })
+      ...(error.meta && { meta: error.meta }),
+    });
   }
   if (error.validation) {
-    return reply.code(400).send({ error: 'Invalid request', code: ApplicationError.BAD_REQUEST })
+    return reply.code(400).send({ error: 'Invalid request', code: ApplicationError.BAD_REQUEST });
   }
-  request.log.error({ error }, 'Unhandled error')
-  return reply.code(500).send({ error: 'Internal server error', code: ApplicationError.INTERNAL_ERROR })
-})
+  request.log.error({ error }, 'Unhandled error');
+  return reply
+    .code(500)
+    .send({ error: 'Internal server error', code: ApplicationError.INTERNAL_ERROR });
+});
 ```
 
 ### Rules
+
 - ALL error types defined in `src/domain/errors.ts` — no new error files
 - ALWAYS use `AppError.isAppError()` — never `instanceof AppError`
 - Adding new error type: add to enum → add to HTTP_STATUS → TypeScript will warn if HTTP_STATUS is incomplete
 - Use `meta` field for extra data: `new BannedError(reason, expiresAt)` → meta: { reason, expiresAt }
 - Do NOT map errors to HTTP codes in use-cases — only in global error handler
-
-
 
 - **Notifications (current — MVP):** `createMany` bulk insert, then fire-and-forget WebSocket sends
 - **Notifications (production path):** replace WebSocketNotificationService with
@@ -853,6 +943,7 @@ WS     /ws
 - **Never trust client-provided userId** — always use `request.user.id` from JWT
 
 ### Key limits
+
 - Post content: minLength 1, maxLength 10000
 - Thread title: minLength 3, maxLength 255
 - quote_ids: array of uuid, maxItems 5
@@ -866,19 +957,27 @@ WS     /ws
 Manual DI in `src/bootstrap/*.ts` (wired in `main.ts`) — no DI containers (no InversifyJS, no tsyringe).
 
 ```typescript
-const db = drizzle(postgres(connectionString))
-const connectionManager = new ConnectionManager()
-const notificationRepository = new DrizzleNotificationRepository(db)
-const notificationService = new WebSocketNotificationService(connectionManager, notificationRepository)
-const permissionService = new PermissionService()
-const uow = new DrizzleUnitOfWork(db)
+const db = drizzle(postgres(connectionString));
+const connectionManager = new ConnectionManager();
+const notificationRepository = new DrizzleNotificationRepository(db);
+const notificationService = new WebSocketNotificationService(
+  connectionManager,
+  notificationRepository,
+);
+const permissionService = new PermissionService();
+const uow = new DrizzleUnitOfWork(db);
 
-const createPostUseCase = new CreatePostUseCase(uow, notificationService)
-const createThreadUseCase = new CreateThreadUseCase(uow, notificationService)
-const deletePostUseCase = new DeletePostUseCase(postRepository, userRoleRepository, permissionService, notificationService)
+const createPostUseCase = new CreatePostUseCase(uow, notificationService);
+const createThreadUseCase = new CreateThreadUseCase(uow, notificationService);
+const deletePostUseCase = new DeletePostUseCase(
+  postRepository,
+  userRoleRepository,
+  permissionService,
+  notificationService,
+);
 
-app.register(threadRoutes, { createThreadUseCase })
-app.register(postRoutes, { createPostUseCase, deletePostUseCase })
+app.register(threadRoutes, { createThreadUseCase });
+app.register(postRoutes, { createPostUseCase, deletePostUseCase });
 ```
 
 ---
@@ -891,12 +990,13 @@ app.register(postRoutes, { createPostUseCase, deletePostUseCase })
 - `PermissionService` has dedicated unit tests for all permission combinations
 
 ### Mock pattern for IUnitOfWork
+
 ```typescript
 const mockUow: IUnitOfWork = {
   postRepository: { create: vi.fn(), findById: vi.fn() },
   threadRepository: { findById: vi.fn() },
   run: async (work) => work(mockUow),
-}
+};
 ```
 
 ---
@@ -918,6 +1018,7 @@ const mockUow: IUnitOfWork = {
 ## Frontend
 
 ### Stack
+
 - **React + Vite** (no Next.js)
 - **React Router v6** — client-side routing with nested routes
 - **TanStack Query v5** — all server state (threads, posts, notifications)
@@ -990,6 +1091,7 @@ frontend/src/
 ```
 
 ### State Management Rules
+
 - **Server data** (threads, posts, notifications list) → TanStack Query ONLY
 - **Client state** (auth, WebSocket, unread count) → Zustand ONLY
 - **UI state** (modals, forms) → useState ONLY
@@ -997,6 +1099,7 @@ frontend/src/
 - Never use TanStack Query for purely client-side state
 
 ### Query Keys — always use centralized queryKeys.ts
+
 ```typescript
 export const queryKeys = {
   threads: {
@@ -1010,11 +1113,12 @@ export const queryKeys = {
   notifications: {
     list: (page: number) => ['notifications', page],
     unreadCount: () => ['notifications', 'unread-count'],
-  }
-}
+  },
+};
 ```
 
 ### axios Client
+
 - Base URL from `VITE_API_URL` env variable
 - `withCredentials: true` on all requests — required for cookies cross-origin
 - Request interceptor: read `csrfToken` cookie via `js-cookie` → add `X-CSRF-Token` header on non-safe methods
@@ -1024,7 +1128,9 @@ export const queryKeys = {
 - **Never read tokens from localStorage** — cookies are handled by browser automatically
 
 ### Zustand authStore
+
 Stores only session data — NO tokens:
+
 ```typescript
 interface AuthStore {
   user: PublicUser | null
@@ -1039,17 +1145,20 @@ interface AuthStore {
 ```
 
 Server logout lives in a dedicated hook (`useLogout`) that:
+
 - calls `DELETE /auth/logout`
 - disconnects WebSocket
 - clears auth-related client state
 - redirects to `/login`
 
 ### TanStack Query Config
+
 - `staleTime`: threads 30s, posts 10s, notifications 60s
 - `placeholderData: keepPreviousData` on paginated queries — prevents flash on page change
 - `retry: 1` — don't hammer the server on errors
 
 ### Forms
+
 - **React Hook Form + Zod** for all forms — no other form libraries
 - Zod schemas in `src/schemas/` — frontend only (backend uses Fastify JSON Schema)
 - Server field errors → `form.setError(field, { message })` after catching mutation error
@@ -1076,6 +1185,7 @@ Add `<Toaster />` from sonner to `main.tsx`.
 In axios response interceptor: on 500 or network error → `toast.error('Помилка сервера. Спробуй пізніше.')`.
 
 ### Modals
+
 - **No global modal store** — each component manages its own modal state via `useState`
 - `ConfirmModal` is a pure presentational component: props `open`, `message`, `isPending`, `onConfirm`, `onClose`
 - Block Dialog close while `isPending`: `onOpenChange={(o) => !o && !isPending && onClose()}`
@@ -1097,24 +1207,30 @@ const mutation = useSomeMutation()
 ```
 
 ### Routing Structure
+
 ```tsx
 <Routes>
   <Route path="/login" element={<LoginPage />} />
   <Route path="/register" element={<RegisterPage />} />
 
-  <Route element={<AppLayout />}>           {/* Header + WebSocket init */}
+  <Route element={<AppLayout />}>
+    {' '}
+    {/* Header + WebSocket init */}
     <Route index element={<HomePage />} />
     <Route path="/c/:slug" element={<CategoryPage />} />
     <Route path="/t/:id" element={<ThreadPage />} />
-
-    <Route element={<ProtectedRoute />}>    {/* redirect to /login if no user */}
+    <Route element={<ProtectedRoute />}>
+      {' '}
+      {/* redirect to /login if no user */}
       <Route path="/notifications" element={<NotificationsPage />} />
-
-      <Route element={<ModeratorRoute />}>  {/* redirect if not moderator */}
+      <Route element={<ModeratorRoute />}>
+        {' '}
+        {/* redirect if not moderator */}
         <Route path="/moderation/reports" element={<ReportsPage />} />
       </Route>
-
-      <Route element={<AdminRoute />}>      {/* redirect if not admin */}
+      <Route element={<AdminRoute />}>
+        {' '}
+        {/* redirect if not admin */}
         <Route path="/moderation/users/:id/ban" element={<BanPage />} />
       </Route>
     </Route>
@@ -1123,6 +1239,7 @@ const mutation = useSomeMutation()
 ```
 
 ### WebSocket (wsStore)
+
 - Connect in `AppLayout` useEffect when `authStore.user` is present (after `/me` bootstrap or login)
 - Disconnect on logout or unmount
 - On message → `handleWsMessage()` dispatches to correct handler:
@@ -1134,11 +1251,13 @@ const mutation = useSomeMutation()
 - DO NOT reconnect if close code is 1000 (intentional)
 
 ### Banned User UI
+
 - `authStore` stores `activeBan: { reason, expiresAt } | null` from login response
 - If `activeBan !== null`: hide reply/create buttons, show ban notice banner
 - Backend still enforces ban — frontend is UX only
 
 ### Environment Variables
+
 ```
 VITE_API_URL=http://localhost:3000/api/v1
 VITE_WS_URL=ws://localhost:3000
@@ -1153,6 +1272,7 @@ VITE_WS_URL=ws://localhost:3000
 Three services: `postgres`, `backend`, `frontend`.
 
 Key rules:
+
 - `postgres` has healthcheck — backend waits via `depends_on: condition: service_healthy`
 - `node_modules` in anonymous volumes — never mounted from host
 - Backend hot-reload: `tsx watch src/main.ts`
@@ -1160,12 +1280,13 @@ Key rules:
 
 ```yaml
 # docker-compose.yml structure
-postgres:   image postgres:16-alpine, port 5432, persistent named volume
-backend:    Dockerfile.dev, port 3000, mounts ./backend, env from .env
-frontend:   Dockerfile.dev, port 5173, mounts ./frontend, env from .env
+postgres: image postgres:16-alpine, port 5432, persistent named volume
+backend: Dockerfile.dev, port 3000, mounts ./backend, env from .env
+frontend: Dockerfile.dev, port 5173, mounts ./frontend, env from .env
 ```
 
 ### Useful Commands
+
 ```bash
 docker-compose up                          # start all
 docker-compose up --build                  # rebuild after Dockerfile changes
@@ -1175,6 +1296,7 @@ docker-compose exec backend npm run db:migrate
 ```
 
 ### Logging
+
 - Fastify built-in pino logger — enabled in `fastify({ logger: { ... } })`
 - `development`: pino-pretty transport (human readable)
 - `production`: plain JSON (compatible with any log aggregator)
@@ -1184,6 +1306,7 @@ docker-compose exec backend npm run db:migrate
 - 500 errors logged via `request.log.error` in global error handler
 
 ### Health Check
+
 ```
 GET /health — public endpoint
 Returns: { status: 'ok', db: 'ok', uptime: number }
@@ -1192,6 +1315,7 @@ Used by uptime monitors and docker healthcheck
 ```
 
 ### Monitoring (MVP)
+
 - **Uptime Robot** or **Better Uptime** — free, pings `/health` every 5 min, email alert on down
 - **Sentry** — error tracking, free plan (5000 errors/month)
   - `@sentry/node` on backend, `@sentry/react` on frontend
@@ -1199,6 +1323,7 @@ Used by uptime monitors and docker healthcheck
 - **Docker logs** — sufficient for VPS, `docker-compose logs -f`
 
 ### Backups
+
 - `pg_dump` daily at 3am via cron
 - Keep 7 days locally, delete older via `find ... -mtime +7 -delete`
 - Upload to **Backblaze B2** or S3 (B2 is cheaper: $0.006/GB)
@@ -1210,6 +1335,7 @@ Used by uptime monitors and docker healthcheck
 ```
 
 ### Required .env additions
+
 ```
 SENTRY_DSN=           # backend error tracking
 NODE_ENV=             # development | production
@@ -1217,15 +1343,14 @@ NODE_ENV=             # development | production
 
 ---
 
-
-
 ```yaml
-postgres:   port 5432, persistent volume
-backend:    port 3000, hot-reload via tsx watch
-frontend:   port 5173, Vite dev server
+postgres: port 5432, persistent volume
+backend: port 3000, hot-reload via tsx watch
+frontend: port 5173, Vite dev server
 ```
 
 ### Required .env variables
+
 ```
 DATABASE_URL=
 JWT_ACCESS_SECRET=        # stable — changing this invalidates all active sessions
