@@ -47,3 +47,15 @@ export const deleteThread = async (threadId: string) => {
   const { data } = await api.delete<{ data: { deleted: boolean } }>(`threads/${threadId}`);
   return data;
 };
+
+export const subscribeToThread = async (threadId: string) => {
+  const { data } = await api.post<{ data: { subscribed: true } }>(`threads/${threadId}/subscribe`);
+  return data;
+};
+
+export const unsubscribeFromThread = async (threadId: string) => {
+  const { data } = await api.delete<{ data: { subscribed: false } }>(
+    `threads/${threadId}/subscribe`,
+  );
+  return data;
+};

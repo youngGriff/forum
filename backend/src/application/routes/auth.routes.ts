@@ -41,7 +41,7 @@ const setAuthCookies = (reply: FastifyReply, accessToken: string, refreshToken: 
   reply.setCookie('accessToken', accessToken, {
     ...cookieBase,
     path: '/',
-    maxAge: 60 * 15,
+    maxAge: 60 * 60 * 24 * 7,
   });
   reply.setCookie('refreshToken', refreshToken, {
     ...cookieBase,

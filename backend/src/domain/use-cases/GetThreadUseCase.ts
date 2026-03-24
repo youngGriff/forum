@@ -9,6 +9,7 @@ import { ThreadPage } from '../types/ThreadPage';
 import { IReactionRepository } from '../repositories/IReactionRepository';
 import { ReactionSummary } from '../types/ReactionSummary';
 import { ReactionType } from '../entities/Reaction';
+import { IThreadSubscriptionRepository } from '../repositories/IThreadSubscriptionRepository';
 
 const emptyReactionSummary = (): ReactionSummary => ({
   counts: {
@@ -28,6 +29,7 @@ export class GetThreadUseCase {
     private readonly categoryRepository: ICategoryRepository,
     private readonly userRepository: IUserRepository,
     private readonly reactionRepository: IReactionRepository,
+    private readonly threadSubscriptionRepository: IThreadSubscriptionRepository,
   ) {}
 
   async execute(
@@ -57,6 +59,9 @@ export class GetThreadUseCase {
       postIds,
       requesterId ?? undefined,
     );
+    const isSubscribed = requesterId
+      ? await this.threadSubscriptionRepository.isSubscribed(requesterId, thread.id)
+      : false;
 
     const threadAuthor = authorMap.get(thread.authorId);
     if (!threadAuthor) {
@@ -85,6 +90,7 @@ export class GetThreadUseCase {
           ...thread,
           viewCount: thread.viewCount + 1,
           author: threadAuthor,
+          isSubscribed,
         },
         category,
         posts: postItems,

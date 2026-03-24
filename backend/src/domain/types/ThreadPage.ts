@@ -3,7 +3,9 @@ import { PostWithMeta } from './PostWithMeta';
 import { ThreadWithAuthor } from './ThreadWithAuthor';
 
 export type ThreadPage = {
-  thread: ThreadWithAuthor;
+  thread: ThreadWithAuthor & {
+    isSubscribed: boolean;
+  };
   category: Category;
   posts: PostWithMeta[];
 };

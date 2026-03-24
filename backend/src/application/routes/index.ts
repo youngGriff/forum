@@ -24,6 +24,8 @@ import { RemoveReactionUseCase } from '../../domain/use-cases/RemoveReactionUseC
 import { DeletePostUseCase } from '../../domain/use-cases/DeletePostUseCase';
 import { DeleteThreadUseCase } from '../../domain/use-cases/DeleteThreadUseCase';
 import { ReportPostUseCase } from '../../domain/use-cases/ReportPostUseCase';
+import { SubscribeToThreadUseCase } from '../../domain/use-cases/SubscribeToThreadUseCase';
+import { UnsubscribeFromThreadUseCase } from '../../domain/use-cases/UnsubscribeFromThreadUseCase';
 import { GetReportsUseCase } from '../../domain/use-cases/GetReportsUseCase';
 import { ResolveReportUseCase } from '../../domain/use-cases/ResolveReportUseCase';
 import { DismissReportUseCase } from '../../domain/use-cases/DismissReportUseCase';
@@ -66,6 +68,8 @@ type ApiRoutesOptions = {
   deletePostUseCase: DeletePostUseCase;
   deleteThreadUseCase: DeleteThreadUseCase;
   reportPostUseCase: ReportPostUseCase;
+  subscribeToThreadUseCase: SubscribeToThreadUseCase;
+  unsubscribeFromThreadUseCase: UnsubscribeFromThreadUseCase;
   getReportsUseCase: GetReportsUseCase;
   getReportDetailsUseCase: GetReportDetailsUseCase;
   resolveReportUseCase: ResolveReportUseCase;
@@ -109,6 +113,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     deletePostUseCase,
     deleteThreadUseCase,
     reportPostUseCase,
+    subscribeToThreadUseCase,
+    unsubscribeFromThreadUseCase,
     getReportsUseCase,
     getReportDetailsUseCase,
     resolveReportUseCase,
@@ -154,6 +160,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     deletePostUseCase,
     deleteThreadUseCase,
     reportPostUseCase,
+    subscribeToThreadUseCase,
+    unsubscribeFromThreadUseCase,
   });
 
   await fastify.register(notificationsRoutes, {

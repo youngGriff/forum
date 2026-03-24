@@ -12,6 +12,8 @@ import { GetCategoryThreadsUseCase } from '../../domain/use-cases/GetCategoryThr
 import { GetThreadUseCase } from '../../domain/use-cases/GetThreadUseCase';
 import { ReportPostUseCase } from '../../domain/use-cases/ReportPostUseCase';
 import { UpdateCategoryUseCase } from '../../domain/use-cases/UpdateCategoryUseCase';
+import { SubscribeToThreadUseCase } from '../../domain/use-cases/SubscribeToThreadUseCase';
+import { UnsubscribeFromThreadUseCase } from '../../domain/use-cases/UnsubscribeFromThreadUseCase';
 
 type ForumRoutesOptions = {
   getCategoriesUseCase: GetCategoriesUseCase;
@@ -27,6 +29,8 @@ type ForumRoutesOptions = {
   deletePostUseCase: DeletePostUseCase;
   deleteThreadUseCase: DeleteThreadUseCase;
   reportPostUseCase: ReportPostUseCase;
+  subscribeToThreadUseCase: SubscribeToThreadUseCase;
+  unsubscribeFromThreadUseCase: UnsubscribeFromThreadUseCase;
 };
 
 const toPagination = (query: { page?: number; limit?: number }) => {
@@ -313,6 +317,50 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
           limit: pagination.limit,
         },
       });
+    },
+  );
+
+  fastify.post(
+    '/threads/:id/subscribe',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const result = await options.subscribeToThreadUseCase.execute(request.user.id, id);
+
+      return reply.send({ data: result });
+    },
+  );
+
+  fastify.delete(
+    '/threads/:id/subscribe',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const result = await options.unsubscribeFromThreadUseCase.execute(request.user.id, id);
+
+      return reply.send({ data: result });
     },
   );
 

@@ -34,6 +34,7 @@ export const createInfrastructure = (connectionString: string) => {
   const postRepository = new DrizzlePostRepository(db);
   const reactionRepository = new DrizzleReactionRepository(db);
   const userRoleRepository = new DrizzleUserRoleRepository(db);
+  const threadSubscriptionRepository = new DrizzleThreadSubscriptionRepository(db);
   const reportRepository = new DrizzleReportRepository(db);
   const notificationRepository = new DrizzleNotificationRepository(db);
 
@@ -68,6 +69,7 @@ export const createInfrastructure = (connectionString: string) => {
       postRepository,
       reactionRepository,
       userRoleRepository,
+      threadSubscriptionRepository,
       reportRepository,
       notificationRepository,
     },

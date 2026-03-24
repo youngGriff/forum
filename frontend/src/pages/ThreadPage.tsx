@@ -9,6 +9,7 @@ import { authStore } from '../store/authStore';
 import { useCanModerateCategory } from '../store/useCanModerateCategory';
 import { normalizeApiError } from '../lib/apiErrors';
 import { usePostReaction } from '../hooks/usePostReaction';
+import { useThreadSubscription } from '../hooks/useThreadSubscription';
 import { PostReactions } from '../components/post/PostReactions';
 
 export const ThreadPage = () => {
@@ -35,6 +36,7 @@ export const ThreadPage = () => {
 
   const threadLocked = Boolean(data?.data.thread.isLocked);
   const threadPinned = Boolean(data?.data.thread.isPinned);
+  const isSubscribed = Boolean(data?.data.thread.isSubscribed);
   const canWrite = Boolean(userId) && !activeBan && !threadLocked;
   const canDeleteThread =
     Boolean(userId) &&
@@ -188,6 +190,9 @@ export const ThreadPage = () => {
   });
 
   const toggleReactionMutation = usePostReaction(id, (message) => setActionError(message));
+  const toggleSubscriptionMutation = useThreadSubscription(id, (message) =>
+    setActionError(message),
+  );
 
   return (
     <div>
@@ -207,6 +212,28 @@ export const ThreadPage = () => {
           ) : null}
           {threadLocked ? (
             <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs text-amber-200">Locked</span>
+          ) : null}
+          {user ? (
+            <button
+              type="button"
+              disabled={toggleSubscriptionMutation.isPending}
+              onClick={() => {
+                setActionError(null);
+                setActionNotice(null);
+                toggleSubscriptionMutation.mutate({ nextSubscribed: !isSubscribed });
+              }}
+              className={
+                isSubscribed
+                  ? 'rounded-lg border border-cyan-300/30 bg-cyan-400/15 px-3 py-2 text-sm font-medium text-cyan-100 transition hover:bg-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-60'
+                  : 'rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60'
+              }
+            >
+              {toggleSubscriptionMutation.isPending
+                ? 'Updating...'
+                : isSubscribed
+                  ? 'Following'
+                  : 'Follow thread'}
+            </button>
           ) : null}
 
           {canModerateThisCategory ? (

@@ -22,4 +22,18 @@ export class DrizzleThreadSubscriptionRepository implements IThreadSubscriptionR
         and(eq(threadSubscriptions.userId, userId), eq(threadSubscriptions.threadId, threadId)),
       );
   }
+
+  async isSubscribed(userId: string, threadId: string): Promise<boolean> {
+    const existing = await this.db.query.threadSubscriptions.findFirst({
+      where: and(
+        eq(threadSubscriptions.userId, userId),
+        eq(threadSubscriptions.threadId, threadId),
+      ),
+      columns: {
+        id: true,
+      },
+    });
+
+    return Boolean(existing);
+  }
 }

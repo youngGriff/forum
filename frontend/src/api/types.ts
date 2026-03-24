@@ -80,6 +80,10 @@ export type ThreadSummary = {
   author: PublicUser;
 };
 
+export type ThreadDetails = ThreadSummary & {
+  isSubscribed: boolean;
+};
+
 export type PostItem = {
   id: string;
   content: string;
@@ -157,7 +161,7 @@ export type NotificationListResponse = PaginatedResponse<
 
 export type ThreadPageResponse = PaginatedResponse<
   {
-    thread: ThreadSummary;
+    thread: ThreadDetails;
     category: Category;
     posts: PostItem[];
   }
