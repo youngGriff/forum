@@ -1,45 +1,58 @@
 import { create } from 'zustand';
-import { ActiveBan, PublicUser } from '../api/types';
+import Cookies from 'js-cookie';
+import { ActiveBan, PublicUser, UserPermissions } from '../api/types';
 import { logoutUser } from '../api/auth.api';
+import { resetBootstrapCurrentUser } from '../lib/auth';
 
 type AuthState = {
   user: PublicUser | null;
   activeBan: ActiveBan | null;
-  csrfToken: string | null;
-  isAdmin: boolean;
-  moderatorCategoryIds: string[];
+  permissions: UserPermissions;
   setAuth: (data: {
     user: PublicUser;
     activeBan: ActiveBan | null;
-    csrfToken?: string;
-    isAdmin?: boolean;
-    moderatorCategoryIds?: string[];
+    permissions: UserPermissions;
   }) => void;
-  setCsrfToken: (token: string | null) => void;
-  setIsAdmin: (isAdmin: boolean) => void;
-  setModeratorCategoryIds: (ids: string[]) => void;
+  clearAuth: () => void;
   logout: () => void;
 };
 
 export const authStore = create<AuthState>((set) => ({
   user: null,
   activeBan: null,
-  csrfToken: null,
-  isAdmin: false,
-  moderatorCategoryIds: [],
-  setAuth: ({ user, activeBan, csrfToken, isAdmin, moderatorCategoryIds }) =>
+  permissions: {
+    isAdmin: false,
+    moderatorCategoryIds: [],
+  },
+  setAuth: ({ user, activeBan, permissions }) =>
     set({
       user,
       activeBan,
-      csrfToken: csrfToken ?? null,
-      isAdmin: isAdmin ?? false,
-      moderatorCategoryIds: moderatorCategoryIds ?? [],
+      permissions,
     }),
-  setCsrfToken: (token) => set({ csrfToken: token }),
-  setIsAdmin: (isAdmin) => set({ isAdmin }),
-  setModeratorCategoryIds: (ids) => set({ moderatorCategoryIds: ids }),
+  clearAuth: () => {
+    resetBootstrapCurrentUser();
+    Cookies.remove('csrfToken', { path: '/' });
+    set({
+      user: null,
+      activeBan: null,
+      permissions: {
+        isAdmin: false,
+        moderatorCategoryIds: [],
+      },
+    });
+  },
   logout: () => {
     void logoutUser();
-    set({ user: null, activeBan: null, csrfToken: null, isAdmin: false, moderatorCategoryIds: [] });
+    resetBootstrapCurrentUser();
+    Cookies.remove('csrfToken', { path: '/' });
+    set({
+      user: null,
+      activeBan: null,
+      permissions: {
+        isAdmin: false,
+        moderatorCategoryIds: [],
+      },
+    });
   },
 }));

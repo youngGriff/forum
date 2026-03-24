@@ -9,8 +9,7 @@ import { ResendVerificationEmailUseCase } from '../../domain/use-cases/ResendVer
 import { RequestPasswordResetUseCase } from '../../domain/use-cases/RequestPasswordResetUseCase';
 import { ResetPasswordUseCase } from '../../domain/use-cases/ResetPasswordUseCase';
 import { ApplicationError } from '../../domain/ApplicationError.ts';
-import { IsAdminUseCase } from '../../domain/use-cases/IsAdminUseCase';
-import { GetModeratorCategoryIdsUseCase } from '../../domain/use-cases/GetModeratorCategoryIdsUseCase';
+import { GetCurrentUserUseCase } from '../../domain/use-cases/GetCurrentUserUseCase';
 import { env } from '../../infrastructure/config/env';
 
 type AuthRoutesOptions = {
@@ -22,14 +21,20 @@ type AuthRoutesOptions = {
   resendVerificationEmailUseCase: ResendVerificationEmailUseCase;
   requestPasswordResetUseCase: RequestPasswordResetUseCase;
   resetPasswordUseCase: ResetPasswordUseCase;
-  isAdminUseCase: IsAdminUseCase;
-  getModeratorCategoryIdsUseCase: GetModeratorCategoryIdsUseCase;
+  getCurrentUserUseCase: GetCurrentUserUseCase;
 };
 
 const cookieBase = {
   httpOnly: true,
   secure: env.isProduction,
   sameSite: 'strict' as const,
+};
+
+const csrfCookieBase = {
+  httpOnly: false,
+  secure: env.isProduction,
+  sameSite: 'strict' as const,
+  path: '/',
 };
 
 const setAuthCookies = (reply: FastifyReply, accessToken: string, refreshToken: string) => {
@@ -48,6 +53,25 @@ const setAuthCookies = (reply: FastifyReply, accessToken: string, refreshToken: 
 const clearAuthCookies = (reply: FastifyReply) => {
   reply.clearCookie('accessToken', { ...cookieBase, path: '/' });
   reply.clearCookie('refreshToken', { ...cookieBase, path: '/api/v1/auth/refresh' });
+  reply.clearCookie('csrfToken', csrfCookieBase);
+};
+
+const setCsrfCookie = (reply: FastifyReply, userId: string) => {
+  const csrfToken = reply.generateCsrf({ userInfo: userId });
+  reply.setCookie('csrfToken', csrfToken, csrfCookieBase);
+};
+
+const buildAuthResponse = async (
+  userId: string,
+  getCurrentUserUseCase: GetCurrentUserUseCase,
+) => {
+  const currentUser = await getCurrentUserUseCase.execute(userId);
+
+  return {
+    user: currentUser.user,
+    activeBan: currentUser.activeBan,
+    permissions: currentUser.permissions,
+  };
 };
 
 export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify, options) => {
@@ -107,23 +131,21 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
 
       const accessToken = fastify.jwt.sign({ id: result.user.id }, { expiresIn: '15m' });
       setAuthCookies(reply, accessToken, result.refreshToken);
-      const csrfToken = reply.generateCsrf({ userInfo: result.user.id });
-      const isAdmin = await options.isAdminUseCase.execute(result.user.id);
-      const moderatorCategoryIds = await options.getModeratorCategoryIdsUseCase.execute(
-        result.user.id,
-      );
+      setCsrfCookie(reply, result.user.id);
 
       return reply.send({
-        data: {
-          user: result.user,
-          activeBan: result.activeBan,
-          csrfToken,
-          isAdmin,
-          moderatorCategoryIds,
-        },
+        data: await buildAuthResponse(result.user.id, options.getCurrentUserUseCase),
       });
     },
   );
+
+  fastify.get('/me', { onRequest: [fastify.authenticate] }, async (request, reply) => {
+    setCsrfCookie(reply, request.user.id);
+
+    return reply.send({
+      data: await buildAuthResponse(request.user.id, options.getCurrentUserUseCase),
+    });
+  });
 
   fastify.post('/auth/refresh', async (request, reply) => {
     const refreshToken = request.cookies.refreshToken;
@@ -134,20 +156,10 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
     const result = await options.refreshSessionUseCase.execute({ refreshToken });
     const accessToken = fastify.jwt.sign({ id: result.user.id }, { expiresIn: '15m' });
     setAuthCookies(reply, accessToken, result.refreshToken);
-    const csrfToken = reply.generateCsrf({ userInfo: result.user.id });
-    const isAdmin = await options.isAdminUseCase.execute(result.user.id);
-    const moderatorCategoryIds = await options.getModeratorCategoryIdsUseCase.execute(
-      result.user.id,
-    );
+    setCsrfCookie(reply, result.user.id);
 
     return reply.send({
-      data: {
-        user: result.user,
-        activeBan: result.activeBan,
-        csrfToken,
-        isAdmin,
-        moderatorCategoryIds,
-      },
+      data: await buildAuthResponse(result.user.id, options.getCurrentUserUseCase),
     });
   });
 

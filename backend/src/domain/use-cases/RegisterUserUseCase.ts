@@ -4,7 +4,7 @@ import { IPasswordHasher } from '../services/IPasswordHasher';
 import { IEmailVerificationTokenRepository } from '../repositories/IEmailVerificationTokenRepository';
 import { IOneTimeTokenService } from '../services/IOneTimeTokenService';
 import { IEmailService } from '../services/IEmailService';
-import { ApplicationError } from '../../domain/ApplicationError.ts';
+import { ApplicationError } from '../../domain/ApplicationError';
 
 export type RegisterInput = {
   email: string;

@@ -7,8 +7,7 @@ import { VerifyEmailUseCase } from '../domain/use-cases/VerifyEmailUseCase';
 import { ResendVerificationEmailUseCase } from '../domain/use-cases/ResendVerificationEmailUseCase';
 import { RequestPasswordResetUseCase } from '../domain/use-cases/RequestPasswordResetUseCase';
 import { ResetPasswordUseCase } from '../domain/use-cases/ResetPasswordUseCase';
-import { IsAdminUseCase } from '../domain/use-cases/IsAdminUseCase';
-import { GetModeratorCategoryIdsUseCase } from '../domain/use-cases/GetModeratorCategoryIdsUseCase';
+import { GetCurrentUserUseCase } from '../domain/use-cases/GetCurrentUserUseCase';
 
 export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl: string }) => {
   const {
@@ -72,8 +71,11 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
     passwordHasher,
   );
 
-  const isAdminUseCase = new IsAdminUseCase(userRoleRepository);
-  const getModeratorCategoryIdsUseCase = new GetModeratorCategoryIdsUseCase(userRoleRepository);
+  const getCurrentUserUseCase = new GetCurrentUserUseCase(
+    userRepository,
+    banRepository,
+    userRoleRepository,
+  );
 
   return {
     registerUserUseCase,
@@ -84,8 +86,7 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
     resendVerificationEmailUseCase,
     requestPasswordResetUseCase,
     resetPasswordUseCase,
-    isAdminUseCase,
-    getModeratorCategoryIdsUseCase,
+    getCurrentUserUseCase,
   };
 };
 

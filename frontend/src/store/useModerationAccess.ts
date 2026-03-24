@@ -3,7 +3,7 @@ import { useIsAdmin } from './useIsAdmin';
 
 export const useModerationAccess = () => {
   const isAdmin = useIsAdmin();
-  const moderatorCategoryIds = authStore((s) => s.moderatorCategoryIds);
+  const moderatorCategoryIds = authStore((s) => s.permissions.moderatorCategoryIds);
 
   const canModerate = isAdmin || moderatorCategoryIds.length > 0;
 

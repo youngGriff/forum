@@ -17,7 +17,7 @@ export const ThreadPage = () => {
   const user = authStore((s) => s.user);
   const userId = user?.id ?? null;
   const activeBan = authStore((s) => s.activeBan);
-  const isAdmin = authStore((s) => s.isAdmin);
+  const isAdmin = authStore((s) => s.permissions.isAdmin);
   const [content, setContent] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);

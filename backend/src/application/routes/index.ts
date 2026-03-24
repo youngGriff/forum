@@ -17,14 +17,12 @@ import { CreateThreadUseCase } from '../../domain/use-cases/CreateThreadUseCase'
 import { GetThreadUseCase } from '../../domain/use-cases/GetThreadUseCase';
 import { CreateCategoryUseCase } from '../../domain/use-cases/CreateCategoryUseCase';
 import { UpdateCategoryUseCase } from '../../domain/use-cases/UpdateCategoryUseCase';
-import { IsAdminUseCase } from '../../domain/use-cases/IsAdminUseCase';
 import { CreatePostUseCase } from '../../domain/use-cases/CreatePostUseCase';
 import { UpdatePostUseCase } from '../../domain/use-cases/UpdatePostUseCase';
 import { ReactToPostUseCase } from '../../domain/use-cases/ReactToPostUseCase';
 import { RemoveReactionUseCase } from '../../domain/use-cases/RemoveReactionUseCase';
 import { DeletePostUseCase } from '../../domain/use-cases/DeletePostUseCase';
 import { DeleteThreadUseCase } from '../../domain/use-cases/DeleteThreadUseCase';
-import { GetModeratorCategoryIdsUseCase } from '../../domain/use-cases/GetModeratorCategoryIdsUseCase';
 import { ReportPostUseCase } from '../../domain/use-cases/ReportPostUseCase';
 import { GetReportsUseCase } from '../../domain/use-cases/GetReportsUseCase';
 import { ResolveReportUseCase } from '../../domain/use-cases/ResolveReportUseCase';
@@ -43,6 +41,7 @@ import { GetNotificationsUseCase } from '../../domain/use-cases/GetNotifications
 import { GetUnreadNotificationCountUseCase } from '../../domain/use-cases/GetUnreadNotificationCountUseCase';
 import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/MarkAllNotificationsReadUseCase';
 import { MarkNotificationReadUseCase } from '../../domain/use-cases/MarkNotificationReadUseCase';
+import { GetCurrentUserUseCase } from '../../domain/use-cases/GetCurrentUserUseCase';
 
 type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -53,8 +52,7 @@ type ApiRoutesOptions = {
   resendVerificationEmailUseCase: ResendVerificationEmailUseCase;
   requestPasswordResetUseCase: RequestPasswordResetUseCase;
   resetPasswordUseCase: ResetPasswordUseCase;
-  isAdminUseCase: IsAdminUseCase;
-  getModeratorCategoryIdsUseCase: GetModeratorCategoryIdsUseCase;
+  getCurrentUserUseCase: GetCurrentUserUseCase;
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
   createThreadUseCase: CreateThreadUseCase;
@@ -97,8 +95,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     resendVerificationEmailUseCase,
     requestPasswordResetUseCase,
     resetPasswordUseCase,
-    isAdminUseCase,
-    getModeratorCategoryIdsUseCase,
+    getCurrentUserUseCase,
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
     createThreadUseCase,
@@ -140,8 +137,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     resendVerificationEmailUseCase,
     requestPasswordResetUseCase,
     resetPasswordUseCase,
-    isAdminUseCase,
-    getModeratorCategoryIdsUseCase,
+    getCurrentUserUseCase,
   });
 
   await fastify.register(forumRoutes, {

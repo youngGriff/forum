@@ -3,7 +3,7 @@ import { authStore } from '../../store/authStore';
 
 export const AdminRoute = () => {
   const user = authStore((s) => s.user);
-  const isAdmin = authStore((s) => s.isAdmin);
+  const isAdmin = authStore((s) => s.permissions.isAdmin);
   if (!user) {
     return <Navigate to="/login" replace />;
   }

@@ -50,6 +50,11 @@ export const refreshSession = async () => {
   return data;
 };
 
+export const getCurrentUser = async () => {
+  const { data } = await api.get<AuthResponse>('me');
+  return data;
+};
+
 export const verifyEmail = async (input: VerifyEmailInput) => {
   const { data } = await api.post<VerifyEmailResponse>('auth/verify-email', input);
   return data;

@@ -9,6 +9,7 @@ import { ValidationWrapper } from '../components/ui/validation-wrapper/validatio
 import { FormWrapper } from '../components/ui/form-wrapper/form-wrapper.tsx';
 import { normalizeApiError } from '../lib/apiErrors';
 import { errorValidationStore } from '../store/errorValidationStore.ts';
+import { applyAuthPayload, resetBootstrapCurrentUser } from '../lib/auth';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
@@ -33,13 +34,8 @@ export const LoginPage = () => {
     setFormError(null);
     return loginUser(values)
       .then((result) => {
-        setAuth({
-          user: result.data.user,
-          activeBan: result.data.activeBan,
-          csrfToken: result.data.csrfToken,
-          isAdmin: result.data.isAdmin,
-          moderatorCategoryIds: result.data.moderatorCategoryIds,
-        });
+        resetBootstrapCurrentUser();
+        applyAuthPayload(setAuth, result.data);
         navigate('/');
       })
       .catch((err) => {

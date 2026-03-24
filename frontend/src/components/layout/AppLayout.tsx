@@ -3,39 +3,32 @@ import { useEffect, useState } from 'react';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { authStore } from '../../store/authStore';
-import { refreshSession } from '../../api/auth.api';
+import { getCurrentUser } from '../../api/auth.api';
 import { wsStore } from '../../store/wsStore';
-
-let bootstrapRefreshPromise: Promise<Awaited<ReturnType<typeof refreshSession>> | null> | null =
-  null;
-
-const getBootstrapRefreshPromise = () => {
-  if (!bootstrapRefreshPromise) {
-    bootstrapRefreshPromise = refreshSession().catch(() => null);
-  }
-  return bootstrapRefreshPromise;
-};
+import { applyAuthPayload, getBootstrapCurrentUser } from '../../lib/auth';
 
 export const AppLayout = () => {
   const [loading, setLoading] = useState(true);
   const user = authStore((s) => s.user);
   const setAuth = authStore((s) => s.setAuth);
+  const clearAuth = authStore((s) => s.clearAuth);
   const connect = wsStore((s) => s.connect);
   const disconnect = wsStore((s) => s.disconnect);
 
   useEffect(() => {
     let mounted = true;
-    getBootstrapRefreshPromise()
+    getBootstrapCurrentUser(getCurrentUser)
       .then((result) => {
-        if (mounted && result) {
-          setAuth({
-            user: result.data.user,
-            activeBan: result.data.activeBan,
-            csrfToken: result.data.csrfToken,
-            isAdmin: result.data.isAdmin,
-            moderatorCategoryIds: result.data.moderatorCategoryIds,
-          });
+        if (!mounted) {
+          return;
         }
+
+        if (result) {
+          applyAuthPayload(setAuth, result.data);
+          return;
+        }
+
+        clearAuth();
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -43,7 +36,7 @@ export const AppLayout = () => {
     return () => {
       mounted = false;
     };
-  }, [setAuth]);
+  }, [clearAuth, setAuth]);
 
   useEffect(() => {
     if (user) {

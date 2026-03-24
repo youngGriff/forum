@@ -18,13 +18,16 @@ export type ReactionSummary = {
   userReaction: ReactionType | null;
 };
 
+export type UserPermissions = {
+  isAdmin: boolean;
+  moderatorCategoryIds: string[];
+};
+
 export type AuthResponse = {
   data: {
     user: PublicUser;
     activeBan: ActiveBan | null;
-    csrfToken?: string;
-    isAdmin?: boolean;
-    moderatorCategoryIds?: string[];
+    permissions: UserPermissions;
   };
 };
 
