@@ -2,6 +2,8 @@ import { ForbiddenError, NotFoundError } from '../errors';
 import { IBanRepository } from '../repositories/IBanRepository';
 import { IPostRepository } from '../repositories/IPostRepository';
 import { IReactionRepository } from '../repositories/IReactionRepository';
+import { IThreadRepository } from '../repositories/IThreadRepository';
+import { IUserRepository } from '../repositories/IUserRepository';
 import { ReactionType } from '../entities/Reaction';
 import { ReactionSummary } from '../types/ReactionSummary';
 import { INotificationService } from '../services/INotificationService';
@@ -15,6 +17,8 @@ export type ReactToPostInput = {
 export class ReactToPostUseCase {
   constructor(
     private readonly postRepository: IPostRepository,
+    private readonly threadRepository: IThreadRepository,
+    private readonly userRepository: IUserRepository,
     private readonly reactionRepository: IReactionRepository,
     private readonly notificationService: INotificationService,
     private readonly banRepository: IBanRepository,
@@ -26,6 +30,10 @@ export class ReactToPostUseCase {
     const post = await this.postRepository.findById(input.postId);
     if (!post) {
       throw new NotFoundError('Post not found');
+    }
+    const thread = await this.threadRepository.findById(post.threadId);
+    if (!thread) {
+      throw new NotFoundError('Thread not found');
     }
 
     if (post.authorId === input.requesterId) {
@@ -40,11 +48,18 @@ export class ReactToPostUseCase {
     await this.reactionRepository.upsert(input.postId, input.requesterId, input.type);
 
     if (!existing) {
+      const [reactor] = await this.userRepository.findPublicByIds([input.requesterId]);
+      if (!reactor) {
+        throw new NotFoundError('User not found');
+      }
+
       await this.notificationService.notifyReaction({
         recipientId: post.authorId,
         reactorId: input.requesterId,
+        reactorUsername: reactor.username,
         postId: post.id,
         threadId: post.threadId,
+        threadTitle: thread.title,
         type: input.type,
       });
     }

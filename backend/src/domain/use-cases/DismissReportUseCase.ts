@@ -21,22 +21,25 @@ export class DismissReportUseCase {
 
   async execute(input: DismissReportInput): Promise<void> {
     const roles = await this.userRoleRepository.findByUserId(input.requesterId);
-    const reportWithCategory = await this.reportRepository.findByIdWithCategoryId(input.reportId);
-    if (!reportWithCategory) {
+    const reportWithContext = await this.reportRepository.findByIdWithContext(input.reportId);
+    if (!reportWithContext) {
       throw new NotFoundError('Report not found');
     }
-    if (!this.permissionService.isModeratorOf(roles, reportWithCategory.categoryId)) {
+    if (!this.permissionService.isModeratorOf(roles, reportWithContext.category.id)) {
       throw new ForbiddenError('Not allowed');
     }
-    if (reportWithCategory.report.status !== 'open') {
+    if (reportWithContext.report.status !== 'open') {
       throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'Report already handled');
     }
 
     await this.reportRepository.dismiss(input.reportId, input.requesterId, input.note);
-    await this.notificationService.notifyReportResolved(
-      reportWithCategory.report.reporterId,
-      reportWithCategory.report.id,
-      'dismissed',
-    );
+    await this.notificationService.notifyReportResolved({
+      reporterId: reportWithContext.report.reporterId,
+      reportId: reportWithContext.report.id,
+      outcome: 'dismissed',
+      threadId: reportWithContext.thread.id,
+      postId: reportWithContext.post.id,
+      threadTitle: reportWithContext.thread.title,
+    });
   }
 }

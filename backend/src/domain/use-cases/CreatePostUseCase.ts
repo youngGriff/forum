@@ -37,7 +37,7 @@ export class CreatePostUseCase {
   async execute(input: CreatePostInput): Promise<PostWithAuthor> {
     await this.banRepository.assertCanWrite(input.authorId);
 
-    const post = await this.uow.run(async (tx) => {
+    const { post, threadTitle } = await this.uow.run(async (tx) => {
       const thread = await tx.threadRepository.findById(input.threadId);
       if (!thread) {
         throw new NotFoundError('Thread not found');
@@ -62,7 +62,7 @@ export class CreatePostUseCase {
       // Bump thread activity for listing order.
       await tx.threadRepository.update(thread);
 
-      return created;
+      return { post: created, threadTitle: thread.title };
     });
 
     const [author] = await this.userRepository.findPublicByIds([input.authorId]);
@@ -83,8 +83,11 @@ export class CreatePostUseCase {
 
     await this.notificationService.notifyThreadSubscribers(
       'new_post',
-      input.threadId,
-      postWithMeta,
+      {
+        threadId: input.threadId,
+        threadTitle,
+        post: postWithMeta,
+      },
     );
 
     return postWithAuthor;

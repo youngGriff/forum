@@ -51,6 +51,9 @@ export class DeletePostUseCase {
         recipientId: post.authorId,
         action: 'post_deleted',
         reason: input.reason ?? 'Post removed by moderator',
+        threadId: thread.id,
+        postId: post.id,
+        threadTitle: thread.title,
       });
     }
   }

@@ -59,6 +59,8 @@ export const createForumUseCases = (infra: Infrastructure) => {
   const updatePostUseCase = new UpdatePostUseCase(postRepository, userRepository, banRepository);
   const reactToPostUseCase = new ReactToPostUseCase(
     postRepository,
+    threadRepository,
+    userRepository,
     reactionRepository,
     notificationService,
     banRepository,

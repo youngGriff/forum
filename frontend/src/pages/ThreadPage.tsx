@@ -370,7 +370,11 @@ export const ThreadPage = () => {
 
       <div className="mt-6 space-y-4">
         {data?.data.posts.map((post) => (
-          <article key={post.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+          <article
+            key={post.id}
+            id={`post-${post.id}`}
+            className="scroll-mt-24 rounded-xl border border-white/10 bg-white/[0.03] p-4"
+          >
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm text-cyan-200">{post.author.username}</p>
               <div className="flex items-center gap-2">

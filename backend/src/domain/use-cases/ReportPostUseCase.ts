@@ -45,7 +45,12 @@ export class ReportPostUseCase {
     const moderatorIds = await this.userRoleRepository.findModeratorIdsForCategory(
       thread.categoryId,
     );
-    await this.notificationService.notifyReportReceived(moderatorIds, report.id);
+    await this.notificationService.notifyReportReceived(moderatorIds, {
+      reportId: report.id,
+      threadId: thread.id,
+      postId: post.id,
+      threadTitle: thread.title,
+    });
 
     return report;
   }

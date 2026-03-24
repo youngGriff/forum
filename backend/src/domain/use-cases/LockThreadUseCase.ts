@@ -37,7 +37,10 @@ export class LockThreadUseCase {
 
     const updated: Thread = { ...thread, isLocked: true };
     await this.threadRepository.update(updated);
-    await this.notificationService.notifyThreadSubscribers('thread_locked', updated.id);
+    await this.notificationService.notifyThreadSubscribers('thread_locked', {
+      threadId: updated.id,
+      threadTitle: updated.title,
+    });
     return updated;
   }
 }
