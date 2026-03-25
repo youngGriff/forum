@@ -15,7 +15,7 @@ import { UpdateCategoryUseCase } from '../../domain/use-cases/UpdateCategoryUseC
 import { SubscribeToThreadUseCase } from '../../domain/use-cases/SubscribeToThreadUseCase';
 import { UnsubscribeFromThreadUseCase } from '../../domain/use-cases/UnsubscribeFromThreadUseCase';
 
-type ForumRoutesOptions = {
+export type ForumRoutesOptions = {
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
   createThreadUseCase: CreateThreadUseCase;

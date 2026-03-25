@@ -1,0 +1,146 @@
+import { FastifyPluginAsync } from 'fastify';
+import { ValidationError } from '../../domain/errors.js';
+import { ApplicationError } from '../../domain/ApplicationError.js';
+import { GetAccountProfileUseCase } from '../../domain/use-cases/account/GetAccountProfileUseCase.js';
+import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/account/GetAccountSubscriptionsUseCase.js';
+import { UpdateAccountProfileUseCase } from '../../domain/use-cases/account/UpdateAccountProfileUseCase.js';
+import { ChangePasswordUseCase } from '../../domain/use-cases/account/ChangePasswordUseCase.js';
+import { UploadAvatarUseCase } from '../../domain/use-cases/account/UploadAvatarUseCase.js';
+
+export type AccountRoutesOptions = {
+  getAccountProfileUseCase: GetAccountProfileUseCase;
+  getAccountSubscriptionsUseCase: GetAccountSubscriptionsUseCase;
+  updateAccountProfileUseCase: UpdateAccountProfileUseCase;
+  changePasswordUseCase: ChangePasswordUseCase;
+  uploadAvatarUseCase: UploadAvatarUseCase;
+};
+
+export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fastify, options) => {
+  fastify.get('/account', { onRequest: [fastify.authenticate] }, async (request, reply) => {
+    return reply.send({
+      data: await options.getAccountProfileUseCase.execute(request.user.id),
+    });
+  });
+
+  fastify.patch(
+    '/account',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        body: {
+          type: 'object',
+          minProperties: 1,
+          properties: {
+            username: { type: 'string', minLength: 3, maxLength: 50 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { username } = request.body as {
+        username?: string;
+      };
+
+      await options.updateAccountProfileUseCase.execute({
+        userId: request.user.id,
+        username,
+      });
+
+      return reply.send({
+        data: await options.getAccountProfileUseCase.execute(request.user.id),
+      });
+    },
+  );
+
+  fastify.get(
+    '/account/subscriptions',
+    {
+      onRequest: [fastify.authenticate],
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: {
+            limit: { type: 'integer', minimum: 1, maximum: 50 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { limit } = request.query as { limit?: number };
+
+      return reply.send({
+        data: await options.getAccountSubscriptionsUseCase.execute(
+          request.user.id,
+          Math.min(50, Math.max(1, Number(limit ?? 20))),
+        ),
+      });
+    },
+  );
+
+  fastify.post(
+    '/account/password',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        body: {
+          type: 'object',
+          required: ['currentPassword', 'newPassword'],
+          properties: {
+            currentPassword: { type: 'string', minLength: 8, maxLength: 100 },
+            newPassword: { type: 'string', minLength: 8, maxLength: 100 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { currentPassword, newPassword } = request.body as {
+        currentPassword: string;
+        newPassword: string;
+      };
+
+      await options.changePasswordUseCase.execute({
+        userId: request.user.id,
+        currentPassword,
+        newPassword,
+      });
+
+      return reply.send({ data: { changed: true } });
+    },
+  );
+
+  fastify.post(
+    '/account/avatar',
+    {
+      config: {
+        multipartOptions: {
+          limits: {
+            fileSize: 5 * 1024 * 1024, // 5MB
+            files: 1,
+          },
+        }
+      },
+      onRequest: [fastify.authenticate, fastify.csrfProtection] },
+    async (request, reply) => {
+      const avatar = await request.file();
+
+      if (!avatar) {
+        throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'Avatar file is required');
+      }
+
+      const buffer = await avatar.toBuffer();
+
+      const result = await options.uploadAvatarUseCase.execute({
+        userId: request.user.id,
+        file: {
+          buffer,
+          mimeType: avatar.mimetype,
+          originalName: avatar.filename,
+        },
+      });
+
+      return reply.send({ data: result });
+    },
+  );
+};

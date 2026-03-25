@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,6 +8,7 @@ import {
   getAccountProfile,
   getAccountSubscriptions,
   updateAccountProfile,
+  uploadAvatar,
 } from '../api/auth.api';
 import { authStore } from '../store/authStore';
 import { normalizeApiError } from '../lib/apiErrors';
@@ -38,6 +39,7 @@ export const AccountPage = () => {
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: queryKeys.account.profile(),
@@ -82,6 +84,29 @@ export const AccountPage = () => {
       avatarUrl: profile.user.avatarUrl ?? '',
     });
   }, [profile, profileForm]);
+
+  const uploadAvatarMutation = useMutation({
+    mutationFn: (file: File) => uploadAvatar(file),
+    onSuccess: async (result) => {
+      setProfileError(null);
+      setProfileSuccess('Avatar uploaded successfully.');
+      setAuth({
+        user: {
+          id: profile!.user.id,
+          username: profile!.user.username,
+          avatarUrl: result.data.avatarUrl,
+        },
+        activeBan: profile!.activeBan,
+        permissions: profile!.permissions,
+      });
+      profileForm.setValue('avatarUrl', result.data.avatarUrl);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.account.profile() });
+    },
+    onError: (err) => {
+      setProfileSuccess(null);
+      setProfileError(normalizeApiError(err).message);
+    },
+  });
 
   const updateProfileMutation = useMutation({
     mutationFn: (values: AccountProfileSettingsFormValues) =>
@@ -206,6 +231,79 @@ export const AccountPage = () => {
                     Profile settings
                   </p>
                   <h2 className="mt-2 text-2xl font-semibold text-white">Public identity</h2>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row">
+                <div className="relative group">
+                  <div className="h-24 w-24 overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-2xl transition group-hover:border-cyan-300/30">
+                    {profile.user.avatarUrl ? (
+                      <img
+                        src={profile.user.avatarUrl}
+                        alt={profile.user.username}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-cyan-400/10 text-2xl font-bold text-cyan-300">
+                        {profile.user.username[0].toUpperCase()}
+                      </div>
+                    )}
+                    {uploadAvatarMutation.isPending && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-[2px]">
+                        <div className="h-6 w-6 animate-spin rounded-full border-2 border-cyan-300 border-t-transparent" />
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-white shadow-xl backdrop-blur-md transition hover:bg-white/20 active:scale-95"
+                    title="Upload new avatar"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                  </button>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    className="hidden"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        uploadAvatarMutation.mutate(file);
+                      }
+                    }}
+                  />
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-lg font-medium text-white">Profile picture</h3>
+                  <p className="mt-1 text-sm text-white/60">
+                    Upload a square image (JPG, PNG or WEBP). Max size 5MB.
+                  </p>
+                  <div className="mt-3 flex gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadAvatarMutation.isPending}
+                    >
+                      Change photo
+                    </Button>
+                  </div>
                 </div>
               </div>
 

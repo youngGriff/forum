@@ -13,7 +13,7 @@ import { GetReportDetailsUseCase } from '../../domain/use-cases/GetReportDetails
 import { AssignRoleUseCase } from '../../domain/use-cases/AssignRoleUseCase';
 import { RevokeRoleUseCase } from '../../domain/use-cases/RevokeRoleUseCase';
 
-type ModerationRoutesOptions = {
+export type ModerationRoutesOptions = {
   getReportsUseCase: GetReportsUseCase;
   getReportDetailsUseCase: GetReportDetailsUseCase;
   resolveReportUseCase: ResolveReportUseCase;

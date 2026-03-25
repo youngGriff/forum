@@ -72,6 +72,12 @@ export type ChangePasswordResponse = {
   };
 };
 
+export type AvatarUploadResponse = {
+  data: {
+    avatarUrl: string;
+  };
+};
+
 export type RegisterResponse = {
   data: {
     emailSent: boolean;

@@ -3,6 +3,7 @@ import {
   AccountSubscriptionsResponse,
   AccountProfileResponse,
   AuthResponse,
+  AvatarUploadResponse,
   ChangePasswordResponse,
   MessageResponse,
   RegisterResponse,
@@ -124,5 +125,16 @@ export const resetPassword = async (input: ResetPasswordInput) => {
 
 export const logoutUser = async () => {
   const { data } = await api.delete<{ data: { success: boolean } }>('auth/logout');
+  return data;
+};
+
+export const uploadAvatar = async (file: File) => {
+  const formData = new FormData();
+  formData.append('avatar', file);
+  const { data } = await api.post<AvatarUploadResponse>('account/avatar', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
   return data;
 };

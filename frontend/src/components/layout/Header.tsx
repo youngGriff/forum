@@ -20,9 +20,20 @@ export const Header = () => {
               Notifications ({unread})
             </Link>
             <Link
-              className="hidden rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-white/80 transition hover:border-cyan-300/20 hover:text-cyan-200 sm:inline-flex"
+              className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3 text-white/80 transition hover:border-cyan-300/20 hover:text-cyan-200 sm:inline-flex"
               to="/account"
             >
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.username}
+                  className="h-7 w-7 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-cyan-400/20 text-[10px] font-bold text-cyan-300">
+                  {user.username[0].toUpperCase()}
+                </div>
+              )}
               @{user.username}
             </Link>
             <LogoutButton />

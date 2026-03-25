@@ -1,0 +1,55 @@
+import { Infrastructure } from './createInfrastructure.js';
+import { GetAccountProfileUseCase } from '../domain/use-cases/account/GetAccountProfileUseCase.js';
+import { GetAccountSubscriptionsUseCase } from '../domain/use-cases/account/GetAccountSubscriptionsUseCase.js';
+import { UpdateAccountProfileUseCase } from '../domain/use-cases/account/UpdateAccountProfileUseCase.js';
+import { ChangePasswordUseCase } from '../domain/use-cases/account/ChangePasswordUseCase.js';
+import { UploadAvatarUseCase } from '../domain/use-cases/account/UploadAvatarUseCase.js';
+import { env } from '../infrastructure/config/env.js';
+
+export const createAccountUseCases = (infra: Infrastructure) => {
+  const {
+    repositories: {
+      userRepository,
+      threadSubscriptionRepository,
+      refreshTokenRepository,
+      banRepository,
+      userRoleRepository,
+    },
+    services: { passwordHasher, fileStorage },
+  } = infra;
+
+  const getAccountProfileUseCase = new GetAccountProfileUseCase(
+    userRepository,
+    banRepository,
+    userRoleRepository,
+  );
+  
+  const getAccountSubscriptionsUseCase = new GetAccountSubscriptionsUseCase(
+    threadSubscriptionRepository,
+  );
+  
+  const updateAccountProfileUseCase = new UpdateAccountProfileUseCase(userRepository);
+  
+  const changePasswordUseCase = new ChangePasswordUseCase(
+    userRepository,
+    passwordHasher,
+    refreshTokenRepository,
+  );
+  
+  const uploadAvatarUseCase = new UploadAvatarUseCase(
+    userRepository,
+    fileStorage,
+    env.storage.bucket,
+    env.storage.publicBaseUrl,
+  );
+
+  return {
+    getAccountProfileUseCase,
+    getAccountSubscriptionsUseCase,
+    updateAccountProfileUseCase,
+    changePasswordUseCase,
+    uploadAvatarUseCase,
+  };
+};
+
+export type AccountUseCases = ReturnType<typeof createAccountUseCases>;

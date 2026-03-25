@@ -1,8 +1,9 @@
 import { FastifyPluginAsync } from 'fastify';
-import { authRoutes } from './auth.routes';
-import { forumRoutes } from './forum.routes';
-import { moderationRoutes } from './moderation.routes';
-import { notificationsRoutes } from './notifications.routes';
+import { authRoutes, AuthRoutesOptions } from './auth.routes.js';
+import { accountRoutes, AccountRoutesOptions } from './account.routes.js';
+import { forumRoutes, ForumRoutesOptions } from './forum.routes.js';
+import { moderationRoutes, ModerationRoutesOptions } from './moderation.routes';
+import { notificationsRoutes, NotificationsRoutesOptions } from './notifications.routes';
 import { LoginUserUseCase } from '../../domain/use-cases/LoginUserUseCase';
 import { LogoutUserUseCase } from '../../domain/use-cases/LogoutUserUseCase';
 import { RefreshSessionUseCase } from '../../domain/use-cases/RefreshSessionUseCase';
@@ -44,12 +45,13 @@ import { GetUnreadNotificationCountUseCase } from '../../domain/use-cases/GetUnr
 import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/MarkAllNotificationsReadUseCase';
 import { MarkNotificationReadUseCase } from '../../domain/use-cases/MarkNotificationReadUseCase';
 import { GetCurrentUserUseCase } from '../../domain/use-cases/GetCurrentUserUseCase';
-import { GetAccountProfileUseCase } from '../../domain/use-cases/GetAccountProfileUseCase';
-import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/GetAccountSubscriptionsUseCase';
-import { UpdateAccountProfileUseCase } from '../../domain/use-cases/UpdateAccountProfileUseCase';
-import { ChangePasswordUseCase } from '../../domain/use-cases/ChangePasswordUseCase';
+import { GetAccountProfileUseCase } from '../../domain/use-cases/account/GetAccountProfileUseCase.js';
+import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/account/GetAccountSubscriptionsUseCase.js';
+import { UpdateAccountProfileUseCase } from '../../domain/use-cases/account/UpdateAccountProfileUseCase.js';
+import { ChangePasswordUseCase } from '../../domain/use-cases/account/ChangePasswordUseCase.js';
+import { UploadAvatarUseCase } from '../../domain/use-cases/account/UploadAvatarUseCase.js';
 
-type ApiRoutesOptions = {
+export type ApiRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
   loginUserUseCase: LoginUserUseCase;
   refreshSessionUseCase: RefreshSessionUseCase;
@@ -95,6 +97,7 @@ type ApiRoutesOptions = {
   getUnreadNotificationCountUseCase: GetUnreadNotificationCountUseCase;
   markAllNotificationsReadUseCase: MarkAllNotificationsReadUseCase;
   markNotificationReadUseCase: MarkNotificationReadUseCase;
+  uploadAvatarUseCase: UploadAvatarUseCase;
 };
 
 export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, options) => {
@@ -144,9 +147,10 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     getUnreadNotificationCountUseCase,
     markAllNotificationsReadUseCase,
     markNotificationReadUseCase,
+    uploadAvatarUseCase,
   } = options;
 
-  await fastify.register(authRoutes, {
+  await fastify.register<AuthRoutesOptions>(authRoutes, {
     registerUserUseCase,
     loginUserUseCase,
     refreshSessionUseCase,
@@ -156,13 +160,17 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     requestPasswordResetUseCase,
     resetPasswordUseCase,
     getCurrentUserUseCase,
+  });
+
+  await fastify.register<AccountRoutesOptions>(accountRoutes, {
     getAccountProfileUseCase,
     getAccountSubscriptionsUseCase,
     updateAccountProfileUseCase,
     changePasswordUseCase,
+    uploadAvatarUseCase,
   });
 
-  await fastify.register(forumRoutes, {
+  await fastify.register<ForumRoutesOptions>(forumRoutes, {
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
     createThreadUseCase,
@@ -180,14 +188,14 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     unsubscribeFromThreadUseCase,
   });
 
-  await fastify.register(notificationsRoutes, {
+  await fastify.register<NotificationsRoutesOptions>(notificationsRoutes, {
     getNotificationsUseCase,
     getUnreadNotificationCountUseCase,
     markAllNotificationsReadUseCase,
     markNotificationReadUseCase,
   });
 
-  await fastify.register(moderationRoutes, {
+  await fastify.register<ModerationRoutesOptions>(moderationRoutes, {
     prefix: '/moderation',
     getReportsUseCase,
     getReportDetailsUseCase,

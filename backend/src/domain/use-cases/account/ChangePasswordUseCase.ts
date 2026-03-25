@@ -1,8 +1,8 @@
-import { NotFoundError, ValidationError } from '../errors';
-import { IUserRepository } from '../repositories/IUserRepository';
-import { IPasswordHasher } from '../services/IPasswordHasher';
-import { IRefreshTokenRepository } from '../repositories/IRefreshTokenRepository';
-import { ApplicationError } from '../ApplicationError';
+import { NotFoundError, ValidationError } from '../../errors.js';
+import { IUserRepository } from '../../repositories/IUserRepository.js';
+import { IPasswordHasher } from '../../services/IPasswordHasher.js';
+import { IRefreshTokenRepository } from '../../repositories/IRefreshTokenRepository.js';
+import { ApplicationError } from '../../ApplicationError.js';
 
 export type ChangePasswordInput = {
   userId: string;

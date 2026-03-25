@@ -1,7 +1,7 @@
-import { NotFoundError } from '../errors';
-import { IBanRepository } from '../repositories/IBanRepository';
-import { IUserRepository } from '../repositories/IUserRepository';
-import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
+import { NotFoundError } from '../../errors.js';
+import { IBanRepository } from '../../repositories/IBanRepository.js';
+import { IUserRepository } from '../../repositories/IUserRepository.js';
+import { IUserRoleRepository } from '../../repositories/IUserRoleRepository.js';
 
 export type AccountProfileResult = {
   user: {

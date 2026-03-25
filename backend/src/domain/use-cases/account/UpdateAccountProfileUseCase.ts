@@ -1,11 +1,10 @@
-import { ConflictError, NotFoundError, ValidationError } from '../errors';
-import { IUserRepository } from '../repositories/IUserRepository';
-import { ApplicationError } from '../ApplicationError';
+import { ConflictError, NotFoundError, ValidationError } from '../../errors.js';
+import { IUserRepository } from '../../repositories/IUserRepository.js';
+import { ApplicationError } from '../../ApplicationError.js';
 
 export type UpdateAccountProfileInput = {
   userId: string;
   username?: string;
-  avatarUrl?: string | null;
 };
 
 export class UpdateAccountProfileUseCase {
@@ -18,11 +17,8 @@ export class UpdateAccountProfileUseCase {
     }
 
     const username = input.username?.trim();
-    const rawAvatarUrl = input.avatarUrl === undefined ? undefined : input.avatarUrl?.trim() ?? null;
-    const avatarUrl =
-      rawAvatarUrl === undefined ? undefined : rawAvatarUrl === '' ? null : rawAvatarUrl;
 
-    const patch: { username?: string; avatarUrl?: string | null } = {};
+    const patch: { username?: string; } = {};
 
     if (username !== undefined) {
       if (username.length < 3 || username.length > 50) {
@@ -39,10 +35,6 @@ export class UpdateAccountProfileUseCase {
         }
         patch.username = username;
       }
-    }
-
-    if (avatarUrl !== undefined && avatarUrl !== user.avatarUrl) {
-      patch.avatarUrl = avatarUrl;
     }
 
     if (Object.keys(patch).length === 0) {

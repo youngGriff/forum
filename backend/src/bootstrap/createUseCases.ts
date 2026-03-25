@@ -1,12 +1,14 @@
-import { Infrastructure } from './createInfrastructure';
-import { createAuthUseCases } from './createAuthUseCases';
-import { createForumUseCases } from './createForumUseCases';
-import { createModerationUseCases } from './createModerationUseCases';
-import { createNotificationUseCases } from './createNotificationUseCases';
+import { Infrastructure } from './createInfrastructure.js';
+import { createAuthUseCases } from './createAuthUseCases.js';
+import { createAccountUseCases } from './createAccountUseCases.js';
+import { createForumUseCases } from './createForumUseCases.js';
+import { createModerationUseCases } from './createModerationUseCases.js';
+import { createNotificationUseCases } from './createNotificationUseCases.js';
 
 export const createUseCases = (infra: Infrastructure, config: { frontendUrl: string }) => {
   return {
     ...createAuthUseCases(infra, config),
+    ...createAccountUseCases(infra),
     ...createForumUseCases(infra),
     ...createModerationUseCases(infra),
     ...createNotificationUseCases(infra),

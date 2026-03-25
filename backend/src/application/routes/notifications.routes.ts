@@ -4,7 +4,7 @@ import { GetUnreadNotificationCountUseCase } from '../../domain/use-cases/GetUnr
 import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/MarkAllNotificationsReadUseCase';
 import { MarkNotificationReadUseCase } from '../../domain/use-cases/MarkNotificationReadUseCase';
 
-type NotificationsRoutesOptions = {
+export type NotificationsRoutesOptions = {
   getNotificationsUseCase: GetNotificationsUseCase;
   getUnreadNotificationCountUseCase: GetUnreadNotificationCountUseCase;
   markAllNotificationsReadUseCase: MarkAllNotificationsReadUseCase;

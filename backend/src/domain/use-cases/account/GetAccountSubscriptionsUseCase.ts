@@ -1,5 +1,5 @@
-import { IThreadSubscriptionRepository } from '../repositories/IThreadSubscriptionRepository';
-import { SubscribedThread } from '../types/SubscribedThread';
+import { IThreadSubscriptionRepository } from '../../repositories/IThreadSubscriptionRepository.js';
+import { SubscribedThread } from '../../types/SubscribedThread.js';
 
 export class GetAccountSubscriptionsUseCase {
   constructor(private readonly threadSubscriptionRepository: IThreadSubscriptionRepository) {}
