@@ -1,6 +1,7 @@
 import { Infrastructure } from './createInfrastructure.js';
 import { GetAccountProfileUseCase } from '../domain/use-cases/account/GetAccountProfileUseCase.js';
 import { GetAccountSubscriptionsUseCase } from '../domain/use-cases/account/GetAccountSubscriptionsUseCase.js';
+import { GetAccountSavedPostsUseCase } from '../domain/use-cases/account/GetAccountSavedPostsUseCase.js';
 import { UpdateAccountProfileUseCase } from '../domain/use-cases/account/UpdateAccountProfileUseCase.js';
 import { ChangePasswordUseCase } from '../domain/use-cases/account/ChangePasswordUseCase.js';
 import { UploadAvatarUseCase } from '../domain/use-cases/account/UploadAvatarUseCase.js';
@@ -11,6 +12,7 @@ export const createAccountUseCases = (infra: Infrastructure) => {
     repositories: {
       userRepository,
       threadSubscriptionRepository,
+      savedPostRepository,
       refreshTokenRepository,
       banRepository,
       userRoleRepository,
@@ -28,6 +30,7 @@ export const createAccountUseCases = (infra: Infrastructure) => {
   const getAccountSubscriptionsUseCase = new GetAccountSubscriptionsUseCase(
     threadSubscriptionRepository,
   );
+  const getAccountSavedPostsUseCase = new GetAccountSavedPostsUseCase(savedPostRepository);
 
   const updateAccountProfileUseCase = new UpdateAccountProfileUseCase(userRepository);
 
@@ -48,6 +51,7 @@ export const createAccountUseCases = (infra: Infrastructure) => {
   return {
     getAccountProfileUseCase,
     getAccountSubscriptionsUseCase,
+    getAccountSavedPostsUseCase,
     updateAccountProfileUseCase,
     changePasswordUseCase,
     uploadAvatarUseCase,

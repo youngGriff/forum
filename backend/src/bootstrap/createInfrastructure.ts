@@ -12,6 +12,7 @@ import { DrizzleThreadRepository } from '../infrastructure/repositories/DrizzleT
 import { DrizzlePostRepository } from '../infrastructure/repositories/DrizzlePostRepository';
 import { DrizzleUserRoleRepository } from '../infrastructure/repositories/DrizzleUserRoleRepository';
 import { DrizzleThreadSubscriptionRepository } from '../infrastructure/repositories/DrizzleThreadSubscriptionRepository';
+import { DrizzleSavedPostRepository } from '../infrastructure/repositories/DrizzleSavedPostRepository';
 import { DrizzleReportRepository } from '../infrastructure/repositories/DrizzleReportRepository';
 import { DrizzleModerationAuditRepository } from '../infrastructure/repositories/DrizzleModerationAuditRepository';
 import { DrizzleNotificationRepository } from '../infrastructure/repositories/DrizzleNotificationRepository';
@@ -45,6 +46,7 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
   const reactionRepository = new DrizzleReactionRepository(db);
   const userRoleRepository = new DrizzleUserRoleRepository(db);
   const threadSubscriptionRepository = new DrizzleThreadSubscriptionRepository(db);
+  const savedPostRepository = new DrizzleSavedPostRepository(db);
   const reportRepository = new DrizzleReportRepository(db);
   const moderationAuditRepository = new DrizzleModerationAuditRepository(db);
   const notificationRepository = new DrizzleNotificationRepository(db);
@@ -84,6 +86,7 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
       reactionRepository,
       userRoleRepository,
       threadSubscriptionRepository,
+      savedPostRepository,
       reportRepository,
       moderationAuditRepository,
       notificationRepository,

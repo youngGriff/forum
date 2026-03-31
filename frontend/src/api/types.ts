@@ -66,6 +66,30 @@ export type AccountSubscriptionsResponse = {
   data: SubscribedThread[];
 };
 
+export type SavedPost = {
+  id: string;
+  threadId: string;
+  authorId: string;
+  createdAt: string;
+  updatedAt: string;
+  savedAt: string;
+  excerpt: string;
+  thread: {
+    id: string;
+    title: string;
+  };
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+  author: PublicUser;
+};
+
+export type AccountSavedPostsResponse = {
+  data: SavedPost[];
+};
+
 export type ChangePasswordResponse = {
   data: {
     changed: boolean;
@@ -172,6 +196,7 @@ export type PostItem = {
   updatedAt: string;
   author: PublicUser;
   reactions: ReactionSummary;
+  isSaved: boolean;
 };
 
 export type ReportStatus = 'open' | 'resolved' | 'dismissed';

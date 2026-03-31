@@ -7,4 +7,5 @@ export type PostWithMeta = Post & {
   author: PublicUser;
   quotes: PostQuote[];
   reactions: ReactionSummary;
+  isSaved: boolean;
 };

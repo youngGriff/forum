@@ -50,6 +50,13 @@
       "when": 1774975588268,
       "tag": "0006_groovy_talkback",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1774977364182,
+      "tag": "0007_famous_mandroid",
+      "breakpoints": true
     }
   ]
 }

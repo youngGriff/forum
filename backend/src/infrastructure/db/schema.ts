@@ -189,6 +189,24 @@ export const threadSubscriptions = pgTable(
   }),
 );
 
+export const savedPosts = pgTable(
+  'saved_posts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => posts.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userPostUnique: uniqueIndex('saved_posts_user_post_unique').on(table.userId, table.postId),
+    userPostIdx: index('saved_posts_user_post_idx').on(table.userId, table.postId),
+  }),
+);
+
 export const notifications = pgTable(
   'notifications',
   {

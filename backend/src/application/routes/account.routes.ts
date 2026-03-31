@@ -2,6 +2,7 @@ import { FastifyPluginAsync } from 'fastify';
 import { ValidationError } from '../../domain/errors.js';
 import { ApplicationError } from '../../domain/ApplicationError.js';
 import { GetAccountProfileUseCase } from '../../domain/use-cases/account/GetAccountProfileUseCase.js';
+import { GetAccountSavedPostsUseCase } from '../../domain/use-cases/account/GetAccountSavedPostsUseCase.js';
 import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/account/GetAccountSubscriptionsUseCase.js';
 import { UpdateAccountProfileUseCase } from '../../domain/use-cases/account/UpdateAccountProfileUseCase.js';
 import { ChangePasswordUseCase } from '../../domain/use-cases/account/ChangePasswordUseCase.js';
@@ -11,6 +12,7 @@ const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'
 
 export type AccountRoutesOptions = {
   getAccountProfileUseCase: GetAccountProfileUseCase;
+  getAccountSavedPostsUseCase: GetAccountSavedPostsUseCase;
   getAccountSubscriptionsUseCase: GetAccountSubscriptionsUseCase;
   updateAccountProfileUseCase: UpdateAccountProfileUseCase;
   changePasswordUseCase: ChangePasswordUseCase;
@@ -23,6 +25,31 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
       data: await options.getAccountProfileUseCase.execute(request.user.id),
     });
   });
+
+  fastify.get(
+    '/account/saved-posts',
+    {
+      onRequest: [fastify.authenticate],
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: {
+            limit: { type: 'integer', minimum: 1, maximum: 50 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { limit } = request.query as { limit?: number };
+
+      return reply.send({
+        data: await options.getAccountSavedPostsUseCase.execute(
+          request.user.id,
+          Math.min(50, Math.max(1, Number(limit ?? 20))),
+        ),
+      });
+    },
+  );
 
   fastify.patch(
     '/account',

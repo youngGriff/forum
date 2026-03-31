@@ -30,6 +30,16 @@ export const reportPost = async (postId: string, reason: string) => {
   return data;
 };
 
+export const savePost = async (postId: string) => {
+  const { data } = await api.post<{ data: { saved: boolean } }>(`posts/${postId}/save`);
+  return data;
+};
+
+export const unsavePost = async (postId: string) => {
+  const { data } = await api.delete<{ data: { saved: boolean } }>(`posts/${postId}/save`);
+  return data;
+};
+
 export const reactToPost = async (postId: string, type: ReactionType) => {
   const { data } = await api.post<{ data: ReactionSummary }>(`posts/${postId}/reactions`, { type });
   return data;

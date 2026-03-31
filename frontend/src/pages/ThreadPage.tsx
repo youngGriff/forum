@@ -1,8 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Quote } from 'lucide-react';
-import { createPost, deletePost, getThread, reportPost, updatePost } from '../api/posts.api';
+import { Bookmark, Quote } from 'lucide-react';
+import {
+  createPost,
+  deletePost,
+  getThread,
+  reportPost,
+  savePost,
+  unsavePost,
+  updatePost,
+} from '../api/posts.api';
 import { deleteThread } from '../api/threads.api';
 import { lockThread, pinThread, unlockThread, unpinThread } from '../api/moderation.api';
 import {
@@ -256,6 +264,26 @@ export const ThreadPage = () => {
     },
   });
 
+  const toggleSavedPostMutation = useMutation({
+    mutationFn: async (input: { postId: string; nextSaved: boolean }) => {
+      if (input.nextSaved) {
+        return savePost(input.postId);
+      }
+
+      return unsavePost(input.postId);
+    },
+    onSuccess: async (_result, variables) => {
+      setActionError(null);
+      setActionNotice(variables.nextSaved ? 'Post saved.' : 'Post removed from saved posts.');
+      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.account.savedPostsAll() });
+    },
+    onError: (err) => {
+      setActionNotice(null);
+      setActionError(normalizeApiError(err).message);
+    },
+  });
+
   const toggleReactionMutation = usePostReaction(id, (message) => setActionError(message));
   const toggleSubscriptionMutation = useThreadSubscription(id, (message) =>
     setActionError(message),
@@ -461,36 +489,56 @@ export const ThreadPage = () => {
               </div>
               <div className="flex items-center gap-2">
                 {userId ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={!canWrite}
-                    title={canWrite ? 'Insert quote into reply' : 'You cannot reply right now'}
-                    onClick={() => {
-                      const quoteBlock = quotePostIntoMarkdown({
-                        authorUsername: post.author.username,
-                        content: post.content,
-                      });
-
-                      setFormError(null);
-                      setContent((current) => {
-                        const prefix = current.trim().length > 0 ? `${current.trimEnd()}\n\n` : '';
-                        return `${prefix}${quoteBlock}`;
-                      });
-
-                      requestAnimationFrame(() => {
-                        replyTextareaRef.current?.focus();
-                        replyTextareaRef.current?.scrollIntoView({
-                          behavior: 'smooth',
-                          block: 'center',
+                  <>
+                    <Button
+                      type="button"
+                      variant={post.isSaved ? 'success' : 'ghost'}
+                      size="sm"
+                      disabled={toggleSavedPostMutation.isPending}
+                      title={post.isSaved ? 'Remove from saved posts' : 'Save this post'}
+                      onClick={() => {
+                        setActionError(null);
+                        setActionNotice(null);
+                        toggleSavedPostMutation.mutate({
+                          postId: post.id,
+                          nextSaved: !post.isSaved,
                         });
-                      });
-                    }}
-                  >
-                    <Quote className="h-4 w-4" />
-                    Quote
-                  </Button>
+                      }}
+                    >
+                      <Bookmark className="h-4 w-4" />
+                      {post.isSaved ? 'Saved' : 'Save'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={!canWrite}
+                      title={canWrite ? 'Insert quote into reply' : 'You cannot reply right now'}
+                      onClick={() => {
+                        const quoteBlock = quotePostIntoMarkdown({
+                          authorUsername: post.author.username,
+                          content: post.content,
+                        });
+
+                        setFormError(null);
+                        setContent((current) => {
+                          const prefix = current.trim().length > 0 ? `${current.trimEnd()}\n\n` : '';
+                          return `${prefix}${quoteBlock}`;
+                        });
+
+                        requestAnimationFrame(() => {
+                          replyTextareaRef.current?.focus();
+                          replyTextareaRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center',
+                          });
+                        });
+                      }}
+                    >
+                      <Quote className="h-4 w-4" />
+                      Quote
+                    </Button>
+                  </>
                 ) : null}
 
                 {userId && !activeBan && post.authorId !== userId ? (

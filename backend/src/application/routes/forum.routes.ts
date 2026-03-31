@@ -16,6 +16,8 @@ import { SubscribeToThreadUseCase } from '../../domain/use-cases/SubscribeToThre
 import { UnsubscribeFromThreadUseCase } from '../../domain/use-cases/UnsubscribeFromThreadUseCase';
 import { SearchThreadsUseCase } from '../../domain/use-cases/SearchThreadsUseCase';
 import { SearchPostsUseCase } from '../../domain/use-cases/SearchPostsUseCase';
+import { SavePostUseCase } from '../../domain/use-cases/SavePostUseCase';
+import { UnsavePostUseCase } from '../../domain/use-cases/UnsavePostUseCase';
 
 export type ForumRoutesOptions = {
   getCategoriesUseCase: GetCategoriesUseCase;
@@ -35,6 +37,8 @@ export type ForumRoutesOptions = {
   reportPostUseCase: ReportPostUseCase;
   subscribeToThreadUseCase: SubscribeToThreadUseCase;
   unsubscribeFromThreadUseCase: UnsubscribeFromThreadUseCase;
+  savePostUseCase: SavePostUseCase;
+  unsavePostUseCase: UnsavePostUseCase;
 };
 
 const toPagination = (query: { page?: number; limit?: number }) => {
@@ -451,6 +455,50 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     async (request, reply) => {
       const { id } = request.params as { id: string };
       const result = await options.unsubscribeFromThreadUseCase.execute(request.user.id, id);
+
+      return reply.send({ data: result });
+    },
+  );
+
+  fastify.post(
+    '/posts/:id/save',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const result = await options.savePostUseCase.execute(request.user.id, id);
+
+      return reply.send({ data: result });
+    },
+  );
+
+  fastify.delete(
+    '/posts/:id/save',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const result = await options.unsavePostUseCase.execute(request.user.id, id);
 
       return reply.send({ data: result });
     },

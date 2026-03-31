@@ -1,5 +1,6 @@
 import { api } from './client';
 import {
+  AccountSavedPostsResponse,
   AccountSubscriptionsResponse,
   AccountProfileResponse,
   AuthResponse,
@@ -75,6 +76,13 @@ export const getAccountProfile = async () => {
 
 export const getAccountSubscriptions = async (limit = 20) => {
   const { data } = await api.get<AccountSubscriptionsResponse>('account/subscriptions', {
+    params: { limit },
+  });
+  return data;
+};
+
+export const getAccountSavedPosts = async (limit = 20) => {
+  const { data } = await api.get<AccountSavedPostsResponse>('account/saved-posts', {
     params: { limit },
   });
   return data;

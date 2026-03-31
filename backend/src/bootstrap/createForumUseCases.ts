@@ -16,6 +16,8 @@ import { SubscribeToThreadUseCase } from '../domain/use-cases/SubscribeToThreadU
 import { UnsubscribeFromThreadUseCase } from '../domain/use-cases/UnsubscribeFromThreadUseCase';
 import { SearchThreadsUseCase } from '../domain/use-cases/SearchThreadsUseCase';
 import { SearchPostsUseCase } from '../domain/use-cases/SearchPostsUseCase';
+import { SavePostUseCase } from '../domain/use-cases/SavePostUseCase';
+import { UnsavePostUseCase } from '../domain/use-cases/UnsavePostUseCase';
 
 export const createForumUseCases = (infra: Infrastructure) => {
   const {
@@ -23,6 +25,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
       categoryRepository,
       threadRepository,
       threadSubscriptionRepository,
+      savedPostRepository,
       postRepository,
       reactionRepository,
       userRepository,
@@ -59,6 +62,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     userRepository,
     reactionRepository,
     threadSubscriptionRepository,
+    savedPostRepository,
   );
   const createCategoryUseCase = new CreateCategoryUseCase(categoryRepository, userRoleRepository);
   const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepository, userRoleRepository);
@@ -111,6 +115,8 @@ export const createForumUseCases = (infra: Infrastructure) => {
     threadRepository,
     threadSubscriptionRepository,
   );
+  const savePostUseCase = new SavePostUseCase(postRepository, savedPostRepository);
+  const unsavePostUseCase = new UnsavePostUseCase(postRepository, savedPostRepository);
 
   return {
     getCategoriesUseCase,
@@ -130,6 +136,8 @@ export const createForumUseCases = (infra: Infrastructure) => {
     reportPostUseCase,
     subscribeToThreadUseCase,
     unsubscribeFromThreadUseCase,
+    savePostUseCase,
+    unsavePostUseCase,
   };
 };
 

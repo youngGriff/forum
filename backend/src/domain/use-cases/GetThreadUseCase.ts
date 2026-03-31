@@ -10,6 +10,7 @@ import { IReactionRepository } from '../repositories/IReactionRepository';
 import { ReactionSummary } from '../types/ReactionSummary';
 import { ReactionType } from '../entities/Reaction';
 import { IThreadSubscriptionRepository } from '../repositories/IThreadSubscriptionRepository';
+import { ISavedPostRepository } from '../repositories/ISavedPostRepository';
 
 const emptyReactionSummary = (): ReactionSummary => ({
   counts: {
@@ -30,6 +31,7 @@ export class GetThreadUseCase {
     private readonly userRepository: IUserRepository,
     private readonly reactionRepository: IReactionRepository,
     private readonly threadSubscriptionRepository: IThreadSubscriptionRepository,
+    private readonly savedPostRepository: ISavedPostRepository,
   ) {}
 
   async execute(
@@ -59,6 +61,10 @@ export class GetThreadUseCase {
       postIds,
       requesterId ?? undefined,
     );
+    const savedPostIds = requesterId
+      ? await this.savedPostRepository.findSavedPostIds(requesterId, postIds)
+      : [];
+    const savedPostIdSet = new Set(savedPostIds);
     const isSubscribed = requesterId
       ? await this.threadSubscriptionRepository.isSubscribed(requesterId, thread.id)
       : false;
@@ -80,6 +86,7 @@ export class GetThreadUseCase {
           author,
           quotes: [],
           reactions: reactionMap.get(post.id) ?? emptyReactionSummary(),
+          isSaved: savedPostIdSet.has(post.id),
         };
       })
       .filter((post): post is PostWithMeta => post !== null);

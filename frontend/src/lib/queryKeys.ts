@@ -17,6 +17,8 @@ export const queryKeys = {
   },
   account: {
     profile: () => ['account', 'profile'] as const,
+    savedPosts: (limit: number) => ['account', 'saved-posts', limit] as const,
+    savedPostsAll: () => ['account', 'saved-posts'] as const,
     subscriptions: (limit: number) => ['account', 'subscriptions', limit] as const,
     subscriptionsAll: () => ['account', 'subscriptions'] as const,
   },

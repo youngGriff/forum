@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import {
   changePassword,
+  getAccountSavedPosts,
   getAccountProfile,
   getAccountSubscriptions,
   updateAccountProfile,
@@ -48,6 +49,14 @@ export const AccountPage = () => {
     queryFn: getAccountProfile,
   });
   const {
+    data: savedPostsData,
+    isLoading: isLoadingSavedPosts,
+    error: savedPostsError,
+  } = useQuery({
+    queryKey: queryKeys.account.savedPosts(30),
+    queryFn: () => getAccountSavedPosts(30),
+  });
+  const {
     data: subscriptionsData,
     isLoading: isLoadingSubscriptions,
     error: subscriptionsError,
@@ -73,6 +82,7 @@ export const AccountPage = () => {
   });
 
   const profile = data?.data;
+  const savedPosts = savedPostsData?.data ?? [];
   const subscriptions = subscriptionsData?.data ?? [];
   const watchedUsername = profileForm.watch('username');
   const displayedAvatarUrl = pendingAvatarPreviewUrl ?? profile?.user.avatarUrl ?? null;
@@ -181,6 +191,7 @@ export const AccountPage = () => {
   const subscriptionsErrorMessage = subscriptionsError
     ? normalizeApiError(subscriptionsError).message
     : null;
+  const savedPostsErrorMessage = savedPostsError ? normalizeApiError(savedPostsError).message : null;
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -502,6 +513,63 @@ export const AccountPage = () => {
           </div>
         </div>
       ) : null}
+
+      <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-xs uppercase tracking-[0.18em] text-cyan-300/75">Saved posts</p>
+            <h2 className="mt-2 text-2xl font-semibold text-white">Your reading shelf</h2>
+            <p className="mt-2 text-sm text-white/60">
+              Keep the most useful replies close and jump back to them when you need context fast.
+            </p>
+          </div>
+          {savedPosts.length > 0 ? (
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-white/70">
+              {savedPosts.length} saved
+            </span>
+          ) : null}
+        </div>
+
+        {isLoadingSavedPosts ? <p className="mt-6 text-white/55">Loading saved posts...</p> : null}
+        {savedPostsErrorMessage ? (
+          <p className="mt-6 text-sm text-red-400">{savedPostsErrorMessage}</p>
+        ) : null}
+
+        {savedPosts.length > 0 ? (
+          <div className="mt-6 grid gap-3">
+            {savedPosts.map((post) => (
+              <Link
+                key={post.id}
+                to={`/t/${post.thread.id}#post-${post.id}`}
+                className="rounded-2xl border border-white/10 bg-black/10 p-4 transition hover:border-cyan-300/20 hover:bg-black/20"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-white/[0.05] px-2 py-1 text-[11px] text-white/65">
+                    {post.category.name}
+                  </span>
+                  <span className="rounded-full bg-cyan-400/10 px-2 py-1 text-[11px] text-cyan-200">
+                    Saved {formatDate(post.savedAt)}
+                  </span>
+                </div>
+                <h3 className="mt-3 text-lg font-medium text-white">{post.thread.title}</h3>
+                <p className="mt-3 text-sm leading-6 text-white/70">{post.excerpt}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-white/50">
+                  <span>Author: @{post.author.username}</span>
+                  <span>Posted: {formatDate(post.createdAt)}</span>
+                  <span>Open saved reply</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : !isLoadingSavedPosts ? (
+          <div className="mt-6 rounded-2xl border border-dashed border-white/10 bg-black/10 p-5">
+            <p className="text-sm text-white/70">You have not saved any posts yet.</p>
+            <p className="mt-2 text-sm text-white/50">
+              Use the save button on any reply to keep it here for later.
+            </p>
+          </div>
+        ) : null}
+      </section>
 
       <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
         <div className="flex items-center justify-between gap-4">

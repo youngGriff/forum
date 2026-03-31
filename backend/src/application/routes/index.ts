@@ -29,6 +29,8 @@ import { SubscribeToThreadUseCase } from '../../domain/use-cases/SubscribeToThre
 import { UnsubscribeFromThreadUseCase } from '../../domain/use-cases/UnsubscribeFromThreadUseCase';
 import { SearchThreadsUseCase } from '../../domain/use-cases/SearchThreadsUseCase';
 import { SearchPostsUseCase } from '../../domain/use-cases/SearchPostsUseCase';
+import { SavePostUseCase } from '../../domain/use-cases/SavePostUseCase';
+import { UnsavePostUseCase } from '../../domain/use-cases/UnsavePostUseCase';
 import { GetReportsUseCase } from '../../domain/use-cases/GetReportsUseCase';
 import { ResolveReportUseCase } from '../../domain/use-cases/ResolveReportUseCase';
 import { DismissReportUseCase } from '../../domain/use-cases/DismissReportUseCase';
@@ -49,6 +51,7 @@ import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/MarkAllN
 import { MarkNotificationReadUseCase } from '../../domain/use-cases/MarkNotificationReadUseCase';
 import { GetCurrentUserUseCase } from '../../domain/use-cases/GetCurrentUserUseCase';
 import { GetAccountProfileUseCase } from '../../domain/use-cases/account/GetAccountProfileUseCase.js';
+import { GetAccountSavedPostsUseCase } from '../../domain/use-cases/account/GetAccountSavedPostsUseCase.js';
 import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/account/GetAccountSubscriptionsUseCase.js';
 import { UpdateAccountProfileUseCase } from '../../domain/use-cases/account/UpdateAccountProfileUseCase.js';
 import { ChangePasswordUseCase } from '../../domain/use-cases/account/ChangePasswordUseCase.js';
@@ -65,6 +68,7 @@ export type ApiRoutesOptions = {
   resetPasswordUseCase: ResetPasswordUseCase;
   getCurrentUserUseCase: GetCurrentUserUseCase;
   getAccountProfileUseCase: GetAccountProfileUseCase;
+  getAccountSavedPostsUseCase: GetAccountSavedPostsUseCase;
   getAccountSubscriptionsUseCase: GetAccountSubscriptionsUseCase;
   updateAccountProfileUseCase: UpdateAccountProfileUseCase;
   changePasswordUseCase: ChangePasswordUseCase;
@@ -85,6 +89,8 @@ export type ApiRoutesOptions = {
   reportPostUseCase: ReportPostUseCase;
   subscribeToThreadUseCase: SubscribeToThreadUseCase;
   unsubscribeFromThreadUseCase: UnsubscribeFromThreadUseCase;
+  savePostUseCase: SavePostUseCase;
+  unsavePostUseCase: UnsavePostUseCase;
   getReportsUseCase: GetReportsUseCase;
   getReportDetailsUseCase: GetReportDetailsUseCase;
   resolveReportUseCase: ResolveReportUseCase;
@@ -118,6 +124,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     resetPasswordUseCase,
     getCurrentUserUseCase,
     getAccountProfileUseCase,
+    getAccountSavedPostsUseCase,
     getAccountSubscriptionsUseCase,
     updateAccountProfileUseCase,
     changePasswordUseCase,
@@ -138,6 +145,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     reportPostUseCase,
     subscribeToThreadUseCase,
     unsubscribeFromThreadUseCase,
+    savePostUseCase,
+    unsavePostUseCase,
     getReportsUseCase,
     getReportDetailsUseCase,
     resolveReportUseCase,
@@ -173,6 +182,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
 
   await fastify.register<AccountRoutesOptions>(accountRoutes, {
     getAccountProfileUseCase,
+    getAccountSavedPostsUseCase,
     getAccountSubscriptionsUseCase,
     updateAccountProfileUseCase,
     changePasswordUseCase,
@@ -197,6 +207,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     reportPostUseCase,
     subscribeToThreadUseCase,
     unsubscribeFromThreadUseCase,
+    savePostUseCase,
+    unsavePostUseCase,
   });
 
   await fastify.register<NotificationsRoutesOptions>(notificationsRoutes, {
