@@ -1,4 +1,6 @@
 import { createDb, type Db } from '../infrastructure/db';
+import type { FastifyBaseLogger } from 'fastify';
+import { env } from '../infrastructure/config/env';
 import { DrizzleUserRepository } from '../infrastructure/repositories/DrizzleUserRepository';
 import { DrizzleRefreshTokenRepository } from '../infrastructure/repositories/DrizzleRefreshTokenRepository';
 import { DrizzleBanRepository } from '../infrastructure/repositories/DrizzleBanRepository';
@@ -17,14 +19,18 @@ import { DrizzleUnitOfWork } from '../infrastructure/db/DrizzleUnitOfWork';
 import { BcryptPasswordHasher } from '../infrastructure/services/BcryptPasswordHasher';
 import { CryptoRefreshTokenService } from '../infrastructure/services/CryptoRefreshTokenService';
 import { CryptoOneTimeTokenService } from '../infrastructure/services/CryptoOneTimeTokenService';
+import { FastifyLoggerAdapter } from '../infrastructure/services/FastifyLoggerAdapter';
 import { PermissionService } from '../infrastructure/services/PermissionService';
 import { createEmailService } from '../infrastructure/factories/createEmailService';
 import { createFileStorage } from '../infrastructure/factories/createFileStorage';
 import { ConnectionManager } from '../infrastructure/websocket/ConnectionManager';
 import { WebSocketNotificationService } from '../infrastructure/services/WebSocketNotificationService';
 
-export const createInfrastructure = (connectionString: string) => {
-  const db = createDb(connectionString);
+export const createInfrastructure = (connectionString: string, appLogger: FastifyBaseLogger) => {
+  const db = createDb(connectionString, {
+    logger: appLogger,
+    logQueries: env.dbLogQueries,
+  });
 
   const userRepository = new DrizzleUserRepository(db);
   const refreshTokenRepository = new DrizzleRefreshTokenRepository(db);
@@ -46,6 +52,7 @@ export const createInfrastructure = (connectionString: string) => {
   const oneTimeTokenService = new CryptoOneTimeTokenService();
   const emailService = createEmailService();
   const fileStorage = createFileStorage();
+  const logger = new FastifyLoggerAdapter(appLogger);
   const permissionService = new PermissionService();
   const connectionManager = new ConnectionManager();
   const notificationService = new WebSocketNotificationService(
@@ -84,6 +91,7 @@ export const createInfrastructure = (connectionString: string) => {
       oneTimeTokenService,
       emailService,
       fileStorage,
+      logger,
       permissionService,
       notificationService,
       connectionManager,

@@ -3,6 +3,7 @@ import { NotFoundError } from '../../errors.js';
 import { IUserRepository } from '../../repositories/IUserRepository.js';
 import { IFileStorage } from '../../services/IFileStorage.js';
 import { IFileRepository } from '../../repositories/IFileRepository.js';
+import { ILogger } from '../../services/ILogger.js';
 import type { File } from '../../entities/File.js';
 
 export type UploadAvatarInput = {
@@ -24,6 +25,7 @@ export class UploadAvatarUseCase {
     private readonly fileStorage: IFileStorage,
     private readonly fileRepository: IFileRepository,
     private readonly bucket: string,
+    private readonly logger: ILogger,
   ) {}
 
   async execute(input: UploadAvatarInput): Promise<UploadAvatarOutput> {
@@ -46,7 +48,7 @@ export class UploadAvatarUseCase {
         cacheControl: 'public, max-age=31104000, immutable',
       });
 
-      createdFile = await this.fileRepository.create({
+      const persistedFile = await this.fileRepository.create({
         bucket: this.bucket,
         storageKey: key,
         publicUrl: storedFile.url,
@@ -55,9 +57,10 @@ export class UploadAvatarUseCase {
         size: input.file.buffer.length,
         createdBy: user.id,
       });
+      createdFile = persistedFile;
 
       await this.userRepository.updateProfile(user.id, {
-        avatarFileId: createdFile.id,
+        avatarFileId: persistedFile.id,
       });
 
       if (previousAvatarFileId) {
@@ -83,7 +86,10 @@ export class UploadAvatarUseCase {
       await this.fileRepository.softDelete(previousFile.id);
       await this.fileStorage.deleteFile(previousFile.storageKey);
     } catch (error) {
-      console.error('Failed to delete previous avatar:', error);
+      this.logger.warn('Failed to delete previous avatar', {
+        fileId,
+        error,
+      });
     }
   }
 
@@ -94,7 +100,11 @@ export class UploadAvatarUseCase {
       }
       await this.fileStorage.deleteFile(storageKey);
     } catch (error) {
-      console.error('Failed to rollback avatar upload:', error);
+      this.logger.error('Failed to rollback avatar upload', {
+        storageKey,
+        createdFileId: createdFile?.id ?? null,
+        error,
+      });
     }
   }
 }

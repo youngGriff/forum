@@ -39,6 +39,8 @@ export const AccountPage = () => {
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
+  const [pendingAvatarPreviewUrl, setPendingAvatarPreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data, isLoading, error } = useQuery({
@@ -72,6 +74,12 @@ export const AccountPage = () => {
 
   const profile = data?.data;
   const subscriptions = subscriptionsData?.data ?? [];
+  const watchedUsername = profileForm.watch('username');
+  const displayedAvatarUrl = pendingAvatarPreviewUrl ?? profile?.user.avatarUrl ?? null;
+  const trimmedUsername = watchedUsername.trim();
+  const isUsernameDirty = profile ? trimmedUsername !== profile.user.username : false;
+  const hasPendingAvatar = Boolean(pendingAvatarFile);
+  const hasPendingProfileChanges = isUsernameDirty || hasPendingAvatar;
 
   useEffect(() => {
     if (!profile) {
@@ -83,36 +91,49 @@ export const AccountPage = () => {
     });
   }, [profile, profileForm]);
 
-  const uploadAvatarMutation = useMutation({
-    mutationFn: (file: File) => uploadAvatar(file),
-    onSuccess: async (result) => {
-      setProfileError(null);
-      setProfileSuccess('Avatar uploaded successfully.');
-      setAuth({
-        user: {
-          id: profile!.user.id,
-          username: profile!.user.username,
-          avatarUrl: result.data.avatarUrl,
-        },
-        activeBan: profile!.activeBan,
-        permissions: profile!.permissions,
-      });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.account.profile() });
-    },
-    onError: (err) => {
-      setProfileSuccess(null);
-      setProfileError(normalizeApiError(err).message);
-    },
-  });
+  useEffect(() => {
+    return () => {
+      if (pendingAvatarPreviewUrl) {
+        URL.revokeObjectURL(pendingAvatarPreviewUrl);
+      }
+    };
+  }, [pendingAvatarPreviewUrl]);
 
-  const updateProfileMutation = useMutation({
-    mutationFn: (values: AccountProfileSettingsFormValues) =>
-      updateAccountProfile({
-        username: values.username.trim(),
-      }),
-    onSuccess: async (result) => {
+  const saveProfileMutation = useMutation({
+    mutationFn: async (values: AccountProfileSettingsFormValues) => {
+      if (!profile) {
+        throw new Error('Account profile is not loaded');
+      }
+
+      const nextUsername = values.username.trim();
+      const usernameChanged = nextUsername !== profile.user.username;
+      const avatarChanged = Boolean(pendingAvatarFile);
+
+      if (avatarChanged) {
+        await uploadAvatar(pendingAvatarFile as File);
+      }
+
+      if (usernameChanged) {
+        await updateAccountProfile({
+          username: nextUsername,
+        });
+      }
+
+      return getAccountProfile();
+    },
+    onSuccess: async (result, values) => {
       setProfileError(null);
-      setProfileSuccess('Profile updated.');
+      const nextUsername = values.username.trim();
+      const usernameChanged = profile ? nextUsername !== profile.user.username : false;
+      const avatarChanged = hasPendingAvatar;
+      const successMessage =
+        usernameChanged && avatarChanged
+          ? 'Profile and photo updated.'
+          : avatarChanged
+            ? 'Profile photo updated.'
+            : 'Profile updated.';
+
+      setProfileSuccess(successMessage);
       setAuth({
         user: {
           id: result.data.user.id,
@@ -122,7 +143,16 @@ export const AccountPage = () => {
         activeBan: result.data.activeBan,
         permissions: result.data.permissions,
       });
+      queryClient.setQueryData(queryKeys.account.profile(), result);
       await queryClient.invalidateQueries({ queryKey: queryKeys.account.profile() });
+      setPendingAvatarFile(null);
+      if (pendingAvatarPreviewUrl) {
+        URL.revokeObjectURL(pendingAvatarPreviewUrl);
+      }
+      setPendingAvatarPreviewUrl(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     },
     onError: (err) => {
       setProfileSuccess(null);
@@ -227,9 +257,9 @@ export const AccountPage = () => {
               <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row">
                 <div className="relative group">
                   <div className="h-24 w-24 overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-2xl transition group-hover:border-cyan-300/30">
-                    {profile.user.avatarUrl ? (
+                    {displayedAvatarUrl ? (
                       <img
-                        src={profile.user.avatarUrl}
+                        src={displayedAvatarUrl}
                         alt={profile.user.username}
                         className="h-full w-full object-cover"
                       />
@@ -238,11 +268,11 @@ export const AccountPage = () => {
                         {profile.user.username[0].toUpperCase()}
                       </div>
                     )}
-                    {uploadAvatarMutation.isPending && (
+                    {saveProfileMutation.isPending && hasPendingAvatar ? (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-[2px]">
                         <div className="h-6 w-6 animate-spin rounded-full border-2 border-cyan-300 border-t-transparent" />
                       </div>
-                    )}
+                    ) : null}
                   </div>
                   <button
                     type="button"
@@ -274,25 +304,37 @@ export const AccountPage = () => {
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
-                        uploadAvatarMutation.mutate(file);
+                        if (pendingAvatarPreviewUrl) {
+                          URL.revokeObjectURL(pendingAvatarPreviewUrl);
+                        }
+                        setPendingAvatarFile(file);
+                        setPendingAvatarPreviewUrl(URL.createObjectURL(file));
+                        setProfileError(null);
+                        setProfileSuccess('New photo selected. Save profile to apply it.');
                       }
+                      e.target.value = '';
                     }}
                   />
                 </div>
                 <div className="flex-1">
                   <h3 className="text-lg font-medium text-white">Profile picture</h3>
                   <p className="mt-1 text-sm text-white/60">
-                    Upload a square image (JPG, PNG or WEBP). Max size 5MB.
+                    Choose a square image (JPG, PNG, WEBP, or GIF). Save profile to upload it.
                   </p>
                   <div className="mt-3 flex gap-2">
                     <Button
                       variant="secondary"
                       size="sm"
                       onClick={() => fileInputRef.current?.click()}
-                      disabled={uploadAvatarMutation.isPending}
+                      disabled={saveProfileMutation.isPending}
                     >
-                      Change photo
+                      {hasPendingAvatar ? 'Choose another photo' : 'Choose photo'}
                     </Button>
+                    {hasPendingAvatar ? (
+                      <span className="rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1 text-xs font-medium text-cyan-100">
+                        Pending save
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -303,7 +345,11 @@ export const AccountPage = () => {
                   onSubmit={profileForm.handleSubmit((values) => {
                     setProfileError(null);
                     setProfileSuccess(null);
-                    updateProfileMutation.mutate(values);
+                    if (!hasPendingProfileChanges) {
+                      setProfileSuccess('No changes to save.');
+                      return;
+                    }
+                    saveProfileMutation.mutate(values);
                   })}
                 >
                   <div>
@@ -315,7 +361,7 @@ export const AccountPage = () => {
 
                   <div>
                     <div className="flex items-center gap-3">
-                      <Button type="submit" disabled={updateProfileMutation.isPending}>
+                      <Button type="submit" disabled={saveProfileMutation.isPending}>
                         Save profile
                       </Button>
                       {profileSuccess ? (

@@ -51,6 +51,19 @@ const parseStorageProvider = (value: string | undefined): 'minio' | 's3' => {
   throw new Error('FILE_STORAGE_PROVIDER must be either "minio" or "s3"');
 };
 
+const parseLogLevel = (
+  value: string | undefined,
+): 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' => {
+  const level = (value ?? 'info').trim().toLowerCase();
+  const allowed = new Set(['fatal', 'error', 'warn', 'info', 'debug', 'trace']);
+
+  if (!allowed.has(level)) {
+    throw new Error('LOG_LEVEL must be one of: fatal, error, warn, info, debug, trace');
+  }
+
+  return level as 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace';
+};
+
 const normalizeSingleUrl = (key: string, raw: string): string => {
   const trimmed = raw.trim();
   if (trimmed.includes(',')) {
@@ -84,6 +97,8 @@ export const env = {
   nodeEnv,
   isProduction,
   port: Number(process.env.PORT ?? 3000),
+  logLevel: parseLogLevel(process.env.LOG_LEVEL),
+  dbLogQueries: parseBoolean('DB_LOG_QUERIES', process.env.DB_LOG_QUERIES, false),
 
   databaseUrl: requireEnv('DATABASE_URL', process.env.DATABASE_URL),
   frontendUrl: normalizeSingleUrl(
