@@ -6,13 +6,15 @@ import { authStore } from '../store/authStore';
 import { queryKeys } from '../lib/queryKeys';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
+import { normalizeApiError } from '../lib/apiErrors';
 
 export const CategoryPage = () => {
   const { slug } = useParams();
   const [title, setTitle] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
   const user = authStore((state) => state.user);
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: queryKeys.threads.byCategory(slug ?? '', 1),
     queryFn: () => getThreadsByCategory(slug ?? '', 1),
     enabled: Boolean(slug),
@@ -21,11 +23,16 @@ export const CategoryPage = () => {
     mutationFn: createThread,
     onSuccess: async () => {
       setTitle('');
+      setFormError(null);
       await queryClient.invalidateQueries({
         queryKey: queryKeys.threads.byCategory(slug ?? '', 1),
       });
     },
+    onError: (err) => {
+      setFormError(normalizeApiError(err).message);
+    },
   });
+  const categoryErrorMessage = isError ? normalizeApiError(error).message : null;
 
   return (
     <div>
@@ -41,7 +48,11 @@ export const CategoryPage = () => {
           className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!title.trim()) return;
+            setFormError(null);
+            if (!title.trim()) {
+              setFormError('Thread title cannot be empty.');
+              return;
+            }
             createThreadMutation.mutate({
               title: title.trim(),
               categoryId: data.meta.category.id,
@@ -66,12 +77,27 @@ export const CategoryPage = () => {
               Create
             </Button>
           </div>
+          {formError ? <p className="mt-2 text-sm text-red-400">{formError}</p> : null}
         </form>
       ) : null}
 
       {isLoading ? <p className="mt-6 text-white/50">Loading threads...</p> : null}
+      {categoryErrorMessage ? (
+        <div className="mt-6 rounded-2xl border border-rose-300/20 bg-rose-500/10 p-5">
+          <p className="text-lg font-medium text-rose-100">Could not load this category</p>
+          <p className="mt-2 text-sm text-rose-100/80">{categoryErrorMessage}</p>
+        </div>
+      ) : null}
 
       <div className="mt-6 space-y-3">
+        {!isLoading && !categoryErrorMessage && data?.data.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-8 text-center">
+            <p className="text-lg text-white">No threads yet</p>
+            <p className="mt-2 text-sm text-white/55">
+              {user ? 'Start the first discussion in this category.' : 'This category is waiting for its first thread.'}
+            </p>
+          </div>
+        ) : null}
         {data?.data.map((thread) => (
           <Link
             key={thread.id}

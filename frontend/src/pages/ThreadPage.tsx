@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Quote } from 'lucide-react';
 import { createPost, deletePost, getThread, reportPost, updatePost } from '../api/posts.api';
 import { deleteThread } from '../api/threads.api';
 import { lockThread, pinThread, unlockThread, unpinThread } from '../api/moderation.api';
@@ -32,6 +33,27 @@ import { normalizeApiError } from '../lib/apiErrors';
 import { usePostReaction } from '../hooks/usePostReaction';
 import { useThreadSubscription } from '../hooks/useThreadSubscription';
 import { PostReactions } from '../components/post/PostReactions';
+import { MarkdownEditor } from '../components/post/MarkdownEditor';
+import { MarkdownContent } from '../components/post/MarkdownContent';
+
+const quotePostIntoMarkdown = (input: { authorUsername: string; content: string }) => {
+  const normalizedLines = input.content
+    .trim()
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .filter((line, index, lines) => !(line === '' && lines[index - 1] === ''))
+    .slice(0, 8);
+
+  const clippedLines = normalizedLines.join('\n');
+  const clippedContent = clippedLines.length > 360 ? `${clippedLines.slice(0, 357)}...` : clippedLines;
+  const safeContent = clippedContent || '[quoted post]';
+  const quotedBody = safeContent
+    .split('\n')
+    .map((line) => `> ${line || '>'}`)
+    .join('\n');
+
+  return `> @${input.authorUsername} wrote:\n${quotedBody}\n\n`;
+};
 
 export const ThreadPage = () => {
   const { id } = useParams();
@@ -53,8 +75,10 @@ export const ThreadPage = () => {
   const [reportPostId, setReportPostId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState('');
   const [reportReasonError, setReportReasonError] = useState<string | null>(null);
+  const replyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const editTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: queryKeys.posts.byThread(id ?? '', 1),
     queryFn: () => getThread(id ?? '', 1),
     enabled: Boolean(id),
@@ -219,6 +243,7 @@ export const ThreadPage = () => {
   const toggleSubscriptionMutation = useThreadSubscription(id, (message) =>
     setActionError(message),
   );
+  const threadErrorMessage = isError ? normalizeApiError(error).message : null;
 
   return (
     <div>
@@ -371,62 +396,79 @@ export const ThreadPage = () => {
       ) : null}
 
       {isLoading ? <p className="mt-6 text-white/50">Loading thread...</p> : null}
-
-      <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-sm text-white/70">Reply</p>
-          {threadLocked ? <span className="text-xs text-amber-200/90">Thread is locked</span> : null}
+      {threadErrorMessage ? (
+        <div className="mt-6 rounded-2xl border border-rose-300/20 bg-rose-500/10 p-5">
+          <p className="text-lg font-medium text-rose-100">Could not load this thread</p>
+          <p className="mt-2 text-sm text-rose-100/80">{threadErrorMessage}</p>
+          <div className="mt-4">
+            <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
+              Go back
+            </Button>
+          </div>
         </div>
+      ) : null}
 
-        {!user ? (
-          <p className="mt-3 text-sm text-white/60">Sign in to reply.</p>
-        ) : activeBan ? (
-          <p className="mt-3 text-sm text-red-300">{banMessage}</p>
-        ) : (
-          <form
-            className="mt-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setFormError(null);
-              if (!content.trim()) {
-                setFormError('Write something first.');
-                return;
-              }
-              if (!canWrite) return;
-              createPostMutation.mutate();
-            }}
-          >
-            <Textarea
-              className="min-h-28 resize-y"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Write your reply..."
-              disabled={!canWrite || createPostMutation.isPending}
-            />
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <p className="text-xs text-white/50">{content.trim().length}/10000</p>
-              <Button
-                type="submit"
-                disabled={!canWrite || createPostMutation.isPending}
-              >
-                Post reply
-              </Button>
-            </div>
-            {formError ? <p className="mt-2 text-sm text-red-400">{formError}</p> : null}
-          </form>
-        )}
-      </div>
+      {!isLoading && !threadErrorMessage && data?.data.posts.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-8 text-center">
+          <p className="text-lg text-white">No replies yet</p>
+          <p className="mt-2 text-sm text-white/55">
+            {canWrite
+              ? 'Be the first one to set the tone for this discussion.'
+              : 'This thread is quiet for now.'}
+          </p>
+        </div>
+      ) : null}
 
       <div className="mt-6 space-y-4">
         {data?.data.posts.map((post) => (
           <article
             key={post.id}
             id={`post-${post.id}`}
-            className="scroll-mt-24 rounded-xl border border-white/10 bg-white/[0.03] p-4"
+            className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-4"
           >
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm text-cyan-200">{post.author.username}</p>
+              <div>
+                <p className="text-sm text-cyan-200">{post.author.username}</p>
+                {post.updatedAt !== post.createdAt ? (
+                  <p className="mt-1 text-xs text-white/35">
+                    edited {new Date(post.updatedAt).toLocaleString()}
+                  </p>
+                ) : null}
+              </div>
               <div className="flex items-center gap-2">
+                {userId ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={!canWrite}
+                    title={canWrite ? 'Insert quote into reply' : 'You cannot reply right now'}
+                    onClick={() => {
+                      const quoteBlock = quotePostIntoMarkdown({
+                        authorUsername: post.author.username,
+                        content: post.content,
+                      });
+
+                      setFormError(null);
+                      setContent((current) => {
+                        const prefix = current.trim().length > 0 ? `${current.trimEnd()}\n\n` : '';
+                        return `${prefix}${quoteBlock}`;
+                      });
+
+                      requestAnimationFrame(() => {
+                        replyTextareaRef.current?.focus();
+                        replyTextareaRef.current?.scrollIntoView({
+                          behavior: 'smooth',
+                          block: 'center',
+                        });
+                      });
+                    }}
+                  >
+                    <Quote className="h-4 w-4" />
+                    Quote
+                  </Button>
+                ) : null}
+
                 {userId && !activeBan && post.authorId !== userId ? (
                   <Button
                     type="button"
@@ -515,6 +557,9 @@ export const ThreadPage = () => {
                       setEditError(null);
                       setEditingPostId(post.id);
                       setEditContent(post.content);
+                      requestAnimationFrame(() => {
+                        editTextareaRef.current?.focus();
+                      });
                     }}
                   >
                     Edit
@@ -534,12 +579,13 @@ export const ThreadPage = () => {
                   }
                   updatePostMutation.mutate({ postId: post.id, content: editContent.trim() });
                 }}
-              >
-                <Textarea
-                  className="min-h-28 resize-y"
+                >
+                <MarkdownEditor
                   value={editContent}
-                  onChange={(e) => setEditContent(e.target.value)}
+                  onChange={setEditContent}
                   disabled={updatePostMutation.isPending}
+                  textareaRef={editTextareaRef}
+                  minHeightClassName="min-h-28"
                 />
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <p className="text-xs text-white/50">{editContent.trim().length}/10000</p>
@@ -567,7 +613,9 @@ export const ThreadPage = () => {
               </form>
             ) : (
               <>
-                <p className="mt-3 whitespace-pre-wrap text-white/85">{post.content}</p>
+                <div className="mt-3">
+                  <MarkdownContent content={post.content} />
+                </div>
                 <PostReactions
                   post={post}
                   currentUserId={userId}
@@ -583,6 +631,57 @@ export const ThreadPage = () => {
             )}
           </article>
         ))}
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm text-white/70">Reply</p>
+            <p className="mt-1 text-xs text-white/45">
+              Markdown supported. Use quotes, emphasis, links, and code blocks.
+            </p>
+          </div>
+          {threadLocked ? <span className="text-xs text-amber-200/90">Thread is locked</span> : null}
+        </div>
+
+        {!user ? (
+          <p className="mt-3 text-sm text-white/60">Sign in to reply.</p>
+        ) : activeBan ? (
+          <p className="mt-3 text-sm text-red-300">{banMessage}</p>
+        ) : (
+          <form
+            className="mt-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setFormError(null);
+              if (!content.trim()) {
+                setFormError('Write something first.');
+                return;
+              }
+              if (!canWrite) return;
+              createPostMutation.mutate();
+            }}
+          >
+            <MarkdownEditor
+              value={content}
+              onChange={setContent}
+              placeholder="Write your reply..."
+              disabled={!canWrite || createPostMutation.isPending}
+              textareaRef={replyTextareaRef}
+              previewEmptyMessage="Nothing to preview yet. Start writing and your markdown will render here."
+            />
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <p className="text-xs text-white/50">{content.trim().length}/10000</p>
+              <Button
+                type="submit"
+                disabled={!canWrite || createPostMutation.isPending}
+              >
+                Post reply
+              </Button>
+            </div>
+            {formError ? <p className="mt-2 text-sm text-red-400">{formError}</p> : null}
+          </form>
+        )}
       </div>
 
       <Dialog
