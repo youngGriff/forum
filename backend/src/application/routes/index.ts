@@ -27,6 +27,8 @@ import { DeleteThreadUseCase } from '../../domain/use-cases/DeleteThreadUseCase'
 import { ReportPostUseCase } from '../../domain/use-cases/ReportPostUseCase';
 import { SubscribeToThreadUseCase } from '../../domain/use-cases/SubscribeToThreadUseCase';
 import { UnsubscribeFromThreadUseCase } from '../../domain/use-cases/UnsubscribeFromThreadUseCase';
+import { SearchThreadsUseCase } from '../../domain/use-cases/SearchThreadsUseCase';
+import { SearchPostsUseCase } from '../../domain/use-cases/SearchPostsUseCase';
 import { GetReportsUseCase } from '../../domain/use-cases/GetReportsUseCase';
 import { ResolveReportUseCase } from '../../domain/use-cases/ResolveReportUseCase';
 import { DismissReportUseCase } from '../../domain/use-cases/DismissReportUseCase';
@@ -67,6 +69,8 @@ export type ApiRoutesOptions = {
   changePasswordUseCase: ChangePasswordUseCase;
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
+  searchThreadsUseCase: SearchThreadsUseCase;
+  searchPostsUseCase: SearchPostsUseCase;
   createThreadUseCase: CreateThreadUseCase;
   getThreadUseCase: GetThreadUseCase;
   createCategoryUseCase: CreateCategoryUseCase;
@@ -117,6 +121,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     changePasswordUseCase,
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
+    searchThreadsUseCase,
+    searchPostsUseCase,
     createThreadUseCase,
     getThreadUseCase,
     createCategoryUseCase,
@@ -173,6 +179,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
   await fastify.register<ForumRoutesOptions>(forumRoutes, {
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
+    searchThreadsUseCase,
+    searchPostsUseCase,
     createThreadUseCase,
     getThreadUseCase,
     createCategoryUseCase,

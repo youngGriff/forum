@@ -7,6 +7,11 @@ export interface IThreadRepository {
     categoryId: string,
     pagination: Pagination,
   ): Promise<{ threads: Thread[]; total: number }>;
+  searchByTitle(input: {
+    query: string;
+    categoryId?: string;
+    pagination: Pagination;
+  }): Promise<{ threads: Thread[]; total: number }>;
   create(dto: Omit<Thread, 'id' | 'createdAt' | 'updatedAt'>): Promise<Thread>;
   update(thread: Thread): Promise<void>;
   incrementViewCount(threadId: string): Promise<void>;

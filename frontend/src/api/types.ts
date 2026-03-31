@@ -127,6 +127,34 @@ export type ThreadSummary = {
   author: PublicUser;
 };
 
+export type ThreadSearchResult = ThreadSummary & {
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+};
+
+export type PostSearchResult = {
+  id: string;
+  threadId: string;
+  authorId: string;
+  createdAt: string;
+  updatedAt: string;
+  excerpt: string;
+  rank: number;
+  thread: {
+    id: string;
+    title: string;
+  };
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+  author: PublicUser;
+};
+
 export type ThreadDetails = ThreadSummary & {
   isSubscribed: boolean;
 };
@@ -211,5 +239,27 @@ export type ThreadPageResponse = PaginatedResponse<
     thread: ThreadDetails;
     category: Category;
     posts: PostItem[];
+  }
+>;
+
+export type ThreadSearchResponse = PaginatedResponse<
+  ThreadSearchResult[],
+  {
+    total: number;
+    page: number;
+    limit: number;
+    query: string;
+    category: { id: string; name: string; slug: string } | null;
+  }
+>;
+
+export type PostSearchResponse = PaginatedResponse<
+  PostSearchResult[],
+  {
+    total: number;
+    page: number;
+    limit: number;
+    query: string;
+    category: { id: string; name: string; slug: string } | null;
   }
 >;

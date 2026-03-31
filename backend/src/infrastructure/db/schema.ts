@@ -146,6 +146,11 @@ export const posts = pgTable(
   (table) => ({
     threadIdx: index('posts_thread_id_idx').on(table.threadId),
     authorIdx: index('posts_author_id_idx').on(table.authorId),
+    contentSearchIdx: index('posts_content_search_idx').using(
+      'gin',
+      sql`to_tsvector('simple', ${table.content})`,
+    ),
+    contentTrgmIdx: index('posts_content_trgm_idx').using('gin', table.content.op('gin_trgm_ops')),
   }),
 );
 

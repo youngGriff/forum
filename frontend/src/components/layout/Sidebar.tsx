@@ -29,6 +29,7 @@ export const Sidebar = () => {
     <aside className="hidden w-64 border-r border-white/10 p-4 md:block">
       <nav className="flex flex-col gap-2 text-sm text-white/70">
         <Link to="/">Home</Link>
+        <Link to="/search">Search</Link>
         {isAuthenticated ? <Link to="/account">Account</Link> : null}
         {isAuthenticated && isAdmin && (
           <>

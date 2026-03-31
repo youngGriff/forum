@@ -1,9 +1,10 @@
-import { and, asc, count, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { Db } from '../db';
-import { posts } from '../db/schema';
+import { categories, posts, threads } from '../db/schema';
 import { Post } from '../../domain/entities/Post';
 import { IPostRepository } from '../../domain/repositories/IPostRepository';
 import { Pagination } from '../../domain/types/Pagination';
+import { PostSearchRecord } from '../../domain/types/PostSearchRecord';
 
 export class DrizzlePostRepository implements IPostRepository {
   constructor(private readonly db: Db) {}
@@ -37,6 +38,83 @@ export class DrizzlePostRepository implements IPostRepository {
         .limit(pagination.limit)
         .offset(offset),
       this.db.select({ count: count() }).from(posts).where(baseCondition),
+    ]);
+
+    return {
+      posts: postRows,
+      total: Number(totalRows[0]?.count ?? 0),
+    };
+  }
+
+  async searchByContent(input: {
+    query: string;
+    categoryId?: string;
+    pagination: Pagination;
+  }): Promise<{ posts: PostSearchRecord[]; total: number }> {
+    const normalizedQuery = input.query.trim();
+
+    if (!normalizedQuery) {
+      return { posts: [], total: 0 };
+    }
+
+    const offset = (input.pagination.page - 1) * input.pagination.limit;
+    const tsQuery = sql`websearch_to_tsquery('simple', ${normalizedQuery})`;
+    const searchVector = sql`to_tsvector('simple', ${posts.content})`;
+    const ftsMatch = sql`${searchVector} @@ ${tsQuery}`;
+    const trigramMatch = ilike(posts.content, `%${normalizedQuery}%`);
+    const rank = sql<number>`ts_rank(${searchVector}, ${tsQuery})`;
+    const trigramScore = sql<number>`word_similarity(${normalizedQuery}, ${posts.content})`;
+    const excerpt = sql<string>`case
+      when ${ftsMatch} then ts_headline(
+        'simple',
+        ${posts.content},
+        ${tsQuery},
+        'StartSel=<<, StopSel=>>, MaxWords=24, MinWords=12, ShortWord=2, MaxFragments=2, FragmentDelimiter=" … "'
+      )
+      else left(${posts.content}, 240)
+    end`;
+
+    const filters = [
+      isNull(posts.deletedAt),
+      isNull(threads.deletedAt),
+      or(ftsMatch, trigramMatch),
+      ...(input.categoryId ? [eq(threads.categoryId, input.categoryId)] : []),
+    ];
+
+    const whereClause = and(...filters);
+
+    const [postRows, totalRows] = await Promise.all([
+      this.db
+        .select({
+          id: posts.id,
+          threadId: posts.threadId,
+          authorId: posts.authorId,
+          createdAt: posts.createdAt,
+          updatedAt: posts.updatedAt,
+          excerpt,
+          rank,
+          thread: {
+            id: threads.id,
+            title: threads.title,
+          },
+          category: {
+            id: categories.id,
+            name: categories.name,
+            slug: categories.slug,
+          },
+        })
+        .from(posts)
+        .innerJoin(threads, eq(posts.threadId, threads.id))
+        .innerJoin(categories, eq(threads.categoryId, categories.id))
+        .where(whereClause)
+        .orderBy(desc(rank), desc(trigramScore), desc(posts.createdAt))
+        .limit(input.pagination.limit)
+        .offset(offset),
+      this.db
+        .select({ count: count() })
+        .from(posts)
+        .innerJoin(threads, eq(posts.threadId, threads.id))
+        .where(whereClause),
     ]);
 
     return {

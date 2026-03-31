@@ -1,5 +1,11 @@
 import { api } from './client';
-import { Category, PaginatedResponse, ThreadSummary } from './types';
+import {
+  Category,
+  PaginatedResponse,
+  PostSearchResponse,
+  ThreadSearchResponse,
+  ThreadSummary,
+} from './types';
 
 export const getCategories = async () => {
   const { data } = await api.get<{ data: Category[] }>('categories');
@@ -34,6 +40,30 @@ export const getThreadsByCategory = async (slug: string, page = 1) => {
     PaginatedResponse<ThreadSummary[], { total: number; page: number; limit: number; category: Category }>
   >(`categories/${slug}/threads`, {
     params: { page, limit: 20 },
+  });
+  return data;
+};
+
+export const searchThreads = async (input: { query: string; categoryId?: string; page?: number }) => {
+  const { data } = await api.get<ThreadSearchResponse>('search/threads', {
+    params: {
+      query: input.query,
+      ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+      page: input.page ?? 1,
+      limit: 20,
+    },
+  });
+  return data;
+};
+
+export const searchPosts = async (input: { query: string; categoryId?: string; page?: number }) => {
+  const { data } = await api.get<PostSearchResponse>('search/posts', {
+    params: {
+      query: input.query,
+      ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+      page: input.page ?? 1,
+      limit: 20,
+    },
   });
   return data;
 };

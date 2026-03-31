@@ -14,10 +14,14 @@ import { ReportPostUseCase } from '../../domain/use-cases/ReportPostUseCase';
 import { UpdateCategoryUseCase } from '../../domain/use-cases/UpdateCategoryUseCase';
 import { SubscribeToThreadUseCase } from '../../domain/use-cases/SubscribeToThreadUseCase';
 import { UnsubscribeFromThreadUseCase } from '../../domain/use-cases/UnsubscribeFromThreadUseCase';
+import { SearchThreadsUseCase } from '../../domain/use-cases/SearchThreadsUseCase';
+import { SearchPostsUseCase } from '../../domain/use-cases/SearchPostsUseCase';
 
 export type ForumRoutesOptions = {
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
+  searchThreadsUseCase: SearchThreadsUseCase;
+  searchPostsUseCase: SearchPostsUseCase;
   createThreadUseCase: CreateThreadUseCase;
   getThreadUseCase: GetThreadUseCase;
   createCategoryUseCase: CreateCategoryUseCase;
@@ -44,6 +48,94 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     const categories = await options.getCategoriesUseCase.execute();
     return reply.send({ data: categories });
   });
+
+  fastify.get(
+    '/search/threads',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          required: ['query'],
+          properties: {
+            query: { type: 'string', minLength: 3, maxLength: 25 },
+            categoryId: { type: 'string', format: 'uuid' },
+            page: { type: 'integer', minimum: 1 },
+            limit: { type: 'integer', minimum: 1, maximum: 100 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { query, categoryId } = request.query as {
+        query: string;
+        categoryId?: string;
+        page?: number;
+        limit?: number;
+      };
+      const pagination = toPagination(request.query as { page?: number; limit?: number });
+      const result = await options.searchThreadsUseCase.execute({
+        query,
+        categoryId,
+        pagination,
+      });
+
+      return reply.send({
+        data: result.threads,
+        meta: {
+          total: result.total,
+          page: pagination.page,
+          limit: pagination.limit,
+          query: query.trim(),
+          category: result.category,
+        },
+      });
+    },
+  );
+
+  fastify.get(
+    '/search/posts',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          required: ['query'],
+          properties: {
+            query: { type: 'string', minLength: 3, maxLength: 25 },
+            categoryId: { type: 'string', format: 'uuid' },
+            page: { type: 'integer', minimum: 1 },
+            limit: { type: 'integer', minimum: 1, maximum: 100 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { query, categoryId } = request.query as {
+        query: string;
+        categoryId?: string;
+        page?: number;
+        limit?: number;
+      };
+      const pagination = toPagination(request.query as { page?: number; limit?: number });
+      const result = await options.searchPostsUseCase.execute({
+        query,
+        categoryId,
+        pagination,
+      });
+
+      return reply.send({
+        data: result.posts,
+        meta: {
+          total: result.total,
+          page: pagination.page,
+          limit: pagination.limit,
+          query: query.trim(),
+          category: result.category,
+        },
+      });
+    },
+  );
 
   fastify.post(
     '/categories',

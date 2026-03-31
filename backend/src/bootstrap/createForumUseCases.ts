@@ -14,6 +14,8 @@ import { ReactToPostUseCase } from '../domain/use-cases/ReactToPostUseCase';
 import { RemoveReactionUseCase } from '../domain/use-cases/RemoveReactionUseCase';
 import { SubscribeToThreadUseCase } from '../domain/use-cases/SubscribeToThreadUseCase';
 import { UnsubscribeFromThreadUseCase } from '../domain/use-cases/UnsubscribeFromThreadUseCase';
+import { SearchThreadsUseCase } from '../domain/use-cases/SearchThreadsUseCase';
+import { SearchPostsUseCase } from '../domain/use-cases/SearchPostsUseCase';
 
 export const createForumUseCases = (infra: Infrastructure) => {
   const {
@@ -36,6 +38,16 @@ export const createForumUseCases = (infra: Infrastructure) => {
   const getCategoryThreadsUseCase = new GetCategoryThreadsUseCase(
     categoryRepository,
     threadRepository,
+    userRepository,
+  );
+  const searchThreadsUseCase = new SearchThreadsUseCase(
+    categoryRepository,
+    threadRepository,
+    userRepository,
+  );
+  const searchPostsUseCase = new SearchPostsUseCase(
+    categoryRepository,
+    postRepository,
     userRepository,
   );
   const createThreadUseCase = new CreateThreadUseCase(uow, userRepository, banRepository);
@@ -100,6 +112,8 @@ export const createForumUseCases = (infra: Infrastructure) => {
   return {
     getCategoriesUseCase,
     getCategoryThreadsUseCase,
+    searchThreadsUseCase,
+    searchPostsUseCase,
     createThreadUseCase,
     getThreadUseCase,
     createCategoryUseCase,

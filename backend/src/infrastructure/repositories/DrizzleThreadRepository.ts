@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, isNull, sql } from 'drizzle-orm';
 import { Db } from '../db';
 import { threads } from '../db/schema';
 import { Thread } from '../../domain/entities/Thread';
@@ -35,6 +35,37 @@ export class DrizzleThreadRepository implements IThreadRepository {
         .select({ count: count() })
         .from(threads)
         .where(and(eq(threads.categoryId, categoryId), isNull(threads.deletedAt))),
+    ]);
+
+    return {
+      threads: threadRows,
+      total: Number(totalRows[0]?.count ?? 0),
+    };
+  }
+
+  async searchByTitle(input: {
+    query: string;
+    categoryId?: string;
+    pagination: Pagination;
+  }): Promise<{ threads: Thread[]; total: number }> {
+    const offset = (input.pagination.page - 1) * input.pagination.limit;
+    const filters = [
+      isNull(threads.deletedAt),
+      ilike(threads.title, `%${input.query}%`),
+      ...(input.categoryId ? [eq(threads.categoryId, input.categoryId)] : []),
+    ];
+
+    const whereClause = and(...filters);
+
+    const [threadRows, totalRows] = await Promise.all([
+      this.db
+        .select()
+        .from(threads)
+        .where(whereClause)
+        .orderBy(desc(threads.isPinned), desc(threads.updatedAt))
+        .limit(input.pagination.limit)
+        .offset(offset),
+      this.db.select({ count: count() }).from(threads).where(whereClause),
     ]);
 
     return {

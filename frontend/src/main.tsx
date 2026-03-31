@@ -12,6 +12,7 @@ import { AdminRoute } from './components/layout/AdminRoute';
 import './index.css';
 
 const HomePage = lazyNamed(() => import('./pages/HomePage'), 'HomePage');
+const SearchPage = lazyNamed(() => import('./pages/SearchPage'), 'SearchPage');
 const CategoryPage = lazyNamed(() => import('./pages/CategoryPage'), 'CategoryPage');
 const ThreadPage = lazyNamed(() => import('./pages/ThreadPage'), 'ThreadPage');
 const LoginPage = lazyNamed(() => import('./pages/LoginPage'), 'LoginPage');
@@ -67,6 +68,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
             <Route element={<AppLayout />}>
               <Route index element={<HomePage />} />
+              <Route path="/search" element={<SearchPage />} />
               <Route path="/c/:slug" element={<CategoryPage />} />
               <Route path="/t/:id" element={<ThreadPage />} />
 
