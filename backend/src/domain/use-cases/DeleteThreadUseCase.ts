@@ -1,5 +1,6 @@
 import { ForbiddenError, NotFoundError } from '../errors';
 import { IBanRepository } from '../repositories/IBanRepository';
+import { IModerationAuditRepository } from '../repositories/IModerationAuditRepository';
 import { IThreadRepository } from '../repositories/IThreadRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
 import { IPermissionService } from '../services/IPermissionService';
@@ -15,6 +16,7 @@ export class DeleteThreadUseCase {
     private readonly userRoleRepository: IUserRoleRepository,
     private readonly permissionService: IPermissionService,
     private readonly banRepository: IBanRepository,
+    private readonly moderationAuditRepository: IModerationAuditRepository,
   ) {}
 
   async execute(input: DeleteThreadInput): Promise<void> {
@@ -25,7 +27,8 @@ export class DeleteThreadUseCase {
       throw new NotFoundError('Thread not found');
     }
 
-    if (thread.authorId !== input.requesterId) {
+    const isModerationDelete = thread.authorId !== input.requesterId;
+    if (isModerationDelete) {
       const roles = await this.userRoleRepository.findByUserId(input.requesterId);
       const canModerate = this.permissionService.isModeratorOf(roles, thread.categoryId);
       if (!canModerate) {
@@ -34,5 +37,14 @@ export class DeleteThreadUseCase {
     }
 
     await this.threadRepository.softDelete(input.threadId, input.requesterId);
+    if (isModerationDelete) {
+      await this.moderationAuditRepository.create({
+        action: 'thread_deleted',
+        actorUserId: input.requesterId,
+        targetUserId: thread.authorId,
+        categoryId: thread.categoryId,
+        threadId: thread.id,
+      });
+    }
   }
 }

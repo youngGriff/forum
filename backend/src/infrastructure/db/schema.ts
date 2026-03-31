@@ -24,6 +24,20 @@ export const reactionTypeEnum = pgEnum('reaction_type', [
   'thinking',
   'laugh',
 ]);
+export const moderationAuditActionEnum = pgEnum('moderation_audit_action', [
+  'thread_locked',
+  'thread_unlocked',
+  'thread_pinned',
+  'thread_unpinned',
+  'user_banned',
+  'user_unbanned',
+  'role_assigned',
+  'role_revoked',
+  'report_resolved',
+  'report_dismissed',
+  'post_deleted',
+  'thread_deleted',
+]);
 
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -235,6 +249,35 @@ export const reports = pgTable(
     statusIdx: index('reports_status_idx').on(table.status),
     postIdx: index('reports_post_id_idx').on(table.postId),
     reporterIdx: index('reports_reporter_id_idx').on(table.reporterId),
+  }),
+);
+
+export const moderationAuditLogs = pgTable(
+  'moderation_audit_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    action: moderationAuditActionEnum('action').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    targetUserId: uuid('target_user_id').references(() => users.id),
+    categoryId: uuid('category_id').references(() => categories.id),
+    threadId: uuid('thread_id').references(() => threads.id),
+    postId: uuid('post_id').references(() => posts.id),
+    reportId: uuid('report_id').references(() => reports.id),
+    metadata: jsonb('metadata')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    actionIdx: index('moderation_audit_logs_action_idx').on(table.action),
+    actorIdx: index('moderation_audit_logs_actor_user_id_idx').on(table.actorUserId),
+    targetIdx: index('moderation_audit_logs_target_user_id_idx').on(table.targetUserId),
+    categoryIdx: index('moderation_audit_logs_category_id_idx').on(table.categoryId),
+    threadIdx: index('moderation_audit_logs_thread_id_idx').on(table.threadId),
+    reportIdx: index('moderation_audit_logs_report_id_idx').on(table.reportId),
+    createdAtIdx: index('moderation_audit_logs_created_at_idx').on(desc(table.createdAt)),
   }),
 );
 

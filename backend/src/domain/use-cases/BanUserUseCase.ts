@@ -1,6 +1,7 @@
 import { ForbiddenError, NotFoundError } from '../errors';
 import { Ban } from '../entities/Ban';
 import { IBanRepository } from '../repositories/IBanRepository';
+import { IModerationAuditRepository } from '../repositories/IModerationAuditRepository';
 import { IRefreshTokenRepository } from '../repositories/IRefreshTokenRepository';
 import { IUserRepository } from '../repositories/IUserRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
@@ -21,6 +22,7 @@ export class BanUserUseCase {
     private readonly permissionService: IPermissionService,
     private readonly banRepository: IBanRepository,
     private readonly refreshTokenRepository: IRefreshTokenRepository,
+    private readonly moderationAuditRepository: IModerationAuditRepository,
     private readonly notificationService: INotificationService,
   ) {}
 
@@ -48,6 +50,15 @@ export class BanUserUseCase {
     });
 
     await this.refreshTokenRepository.revokeAllForUser(input.userId);
+    await this.moderationAuditRepository.create({
+      action: 'user_banned',
+      actorUserId: input.requesterId,
+      targetUserId: input.userId,
+      metadata: {
+        reason: input.reason,
+        expiresAt: input.expiresAt?.toISOString() ?? null,
+      },
+    });
     await this.notificationService.notifyModeration({
       recipientId: input.userId,
       action: 'banned',

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { banUser, getUserBans, unbanUser } from '../../api/moderation.api';
 import {
   AlertDialog,
@@ -43,6 +43,7 @@ export const BanPage = () => {
       setReason('');
       setExpiresAt('');
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'bans', id] });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
     },
     onError: (err) => setError(normalizeApiError(err).message),
   });
@@ -55,14 +56,28 @@ export const BanPage = () => {
     onSuccess: async () => {
       setError(null);
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'bans', id] });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
     },
     onError: (err) => setError(normalizeApiError(err).message),
   });
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Ban User</h1>
-      <p className="mt-2 text-white/70">User: {id}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">Ban User</h1>
+          <p className="mt-2 text-white/70">User: {id}</p>
+        </div>
+
+        {id ? (
+          <Link
+            className="text-sm text-white/60 hover:text-cyan-200"
+            to={`/moderation/audit?targetUserId=${id}`}
+          >
+            View audit history
+          </Link>
+        ) : null}
+      </div>
 
       <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
         <p className="text-sm text-white/70">Create ban</p>
@@ -106,7 +121,8 @@ export const BanPage = () => {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Revoke the active ban?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This will revoke the current active ban for this user and restore write access.
+                      This will revoke the current active ban for this user and restore write
+                      access.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -151,12 +167,10 @@ export const BanPage = () => {
               <p className="mt-2 text-xs text-white/50">
                 Created: {new Date(b.createdAt).toLocaleString()}
                 {' · '}
-                Expires:{' '}
-                {b.expiresAt ? new Date(b.expiresAt).toLocaleString() : 'never'}
+                Expires: {b.expiresAt ? new Date(b.expiresAt).toLocaleString() : 'never'}
               </p>
               <p className="mt-1 text-xs text-white/50">
-                Revoked:{' '}
-                {b.revokedAt ? new Date(b.revokedAt).toLocaleString() : 'not revoked'}
+                Revoked: {b.revokedAt ? new Date(b.revokedAt).toLocaleString() : 'not revoked'}
               </p>
             </article>
           ))}

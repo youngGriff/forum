@@ -1,6 +1,7 @@
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import { ApplicationError } from '../ApplicationError';
 import { Role } from '../entities/UserRole';
+import { IModerationAuditRepository } from '../repositories/IModerationAuditRepository';
 import { IUserRepository } from '../repositories/IUserRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
 import { IPermissionService } from '../services/IPermissionService';
@@ -17,6 +18,7 @@ export class AssignRoleUseCase {
     private readonly userRepository: IUserRepository,
     private readonly userRoleRepository: IUserRoleRepository,
     private readonly permissionService: IPermissionService,
+    private readonly moderationAuditRepository: IModerationAuditRepository,
   ) {}
 
   async execute(input: AssignRoleInput) {
@@ -54,6 +56,22 @@ export class AssignRoleUseCase {
       throw new ConflictError(ApplicationError.CONFLICT, 'Role already assigned');
     }
 
-    return this.userRoleRepository.assignRole(input.userId, input.role, input.categoryId ?? null);
+    const assignedRole = await this.userRoleRepository.assignRole(
+      input.userId,
+      input.role,
+      input.categoryId ?? null,
+    );
+
+    await this.moderationAuditRepository.create({
+      action: 'role_assigned',
+      actorUserId: input.requesterId,
+      targetUserId: input.userId,
+      categoryId: input.categoryId ?? null,
+      metadata: {
+        role: input.role,
+      },
+    });
+
+    return assignedRole;
   }
 }

@@ -27,11 +27,12 @@ const ResendVerificationPage = lazyNamed(
   () => import('./pages/ResendVerificationPage'),
   'ResendVerificationPage',
 );
-const NotificationsPage = lazyNamed(
-  () => import('./pages/NotificationsPage'),
-  'NotificationsPage',
-);
+const NotificationsPage = lazyNamed(() => import('./pages/NotificationsPage'), 'NotificationsPage');
 const ReportsPage = lazyNamed(() => import('./pages/moderation/ReportsPage'), 'ReportsPage');
+const ModerationAuditPage = lazyNamed(
+  () => import('./pages/moderation/ModerationAuditPage'),
+  'ModerationAuditPage',
+);
 const BanPage = lazyNamed(() => import('./pages/moderation/BanPage'), 'BanPage');
 const ReportDetailsPage = lazyNamed(
   () => import('./pages/moderation/ReportDetailsPage'),
@@ -41,10 +42,7 @@ const CategoriesAdminPage = lazyNamed(
   () => import('./pages/admin/CategoriesAdminPage'),
   'CategoriesAdminPage',
 );
-const RolesAdminPage = lazyNamed(
-  () => import('./pages/admin/RolesAdminPage'),
-  'RolesAdminPage',
-);
+const RolesAdminPage = lazyNamed(() => import('./pages/admin/RolesAdminPage'), 'RolesAdminPage');
 const AccountPage = lazyNamed(() => import('./pages/AccountPage'), 'AccountPage');
 
 const RouteFallback = () => (
@@ -79,6 +77,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 <Route element={<ModeratorRoute />}>
                   <Route path="/moderation/reports" element={<ReportsPage />} />
                   <Route path="/moderation/reports/:id" element={<ReportDetailsPage />} />
+                  <Route path="/moderation/audit" element={<ModerationAuditPage />} />
                 </Route>
 
                 <Route element={<AdminRoute />}>

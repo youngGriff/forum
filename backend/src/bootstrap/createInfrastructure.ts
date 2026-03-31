@@ -13,6 +13,7 @@ import { DrizzlePostRepository } from '../infrastructure/repositories/DrizzlePos
 import { DrizzleUserRoleRepository } from '../infrastructure/repositories/DrizzleUserRoleRepository';
 import { DrizzleThreadSubscriptionRepository } from '../infrastructure/repositories/DrizzleThreadSubscriptionRepository';
 import { DrizzleReportRepository } from '../infrastructure/repositories/DrizzleReportRepository';
+import { DrizzleModerationAuditRepository } from '../infrastructure/repositories/DrizzleModerationAuditRepository';
 import { DrizzleNotificationRepository } from '../infrastructure/repositories/DrizzleNotificationRepository';
 import { DrizzleReactionRepository } from '../infrastructure/repositories/DrizzleReactionRepository';
 import { DrizzleUnitOfWork } from '../infrastructure/db/DrizzleUnitOfWork';
@@ -45,6 +46,7 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
   const userRoleRepository = new DrizzleUserRoleRepository(db);
   const threadSubscriptionRepository = new DrizzleThreadSubscriptionRepository(db);
   const reportRepository = new DrizzleReportRepository(db);
+  const moderationAuditRepository = new DrizzleModerationAuditRepository(db);
   const notificationRepository = new DrizzleNotificationRepository(db);
 
   const passwordHasher = new BcryptPasswordHasher();
@@ -83,6 +85,7 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
       userRoleRepository,
       threadSubscriptionRepository,
       reportRepository,
+      moderationAuditRepository,
       notificationRepository,
     },
     services: {

@@ -1,6 +1,7 @@
 import { ForbiddenError, NotFoundError } from '../errors';
 import { Thread } from '../entities/Thread';
 import { IBanRepository } from '../repositories/IBanRepository';
+import { IModerationAuditRepository } from '../repositories/IModerationAuditRepository';
 import { IThreadRepository } from '../repositories/IThreadRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
 import { IPermissionService } from '../services/IPermissionService';
@@ -16,6 +17,7 @@ export class UnlockThreadUseCase {
     private readonly userRoleRepository: IUserRoleRepository,
     private readonly permissionService: IPermissionService,
     private readonly banRepository: IBanRepository,
+    private readonly moderationAuditRepository: IModerationAuditRepository,
   ) {}
 
   async execute(input: UnlockThreadInput): Promise<Thread> {
@@ -35,6 +37,12 @@ export class UnlockThreadUseCase {
 
     const updated: Thread = { ...thread, isLocked: false };
     await this.threadRepository.update(updated);
+    await this.moderationAuditRepository.create({
+      action: 'thread_unlocked',
+      actorUserId: input.requesterId,
+      categoryId: thread.categoryId,
+      threadId: thread.id,
+    });
     return updated;
   }
 }

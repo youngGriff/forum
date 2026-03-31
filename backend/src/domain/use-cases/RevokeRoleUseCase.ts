@@ -1,6 +1,7 @@
 import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import { ApplicationError } from '../ApplicationError';
 import { Role } from '../entities/UserRole';
+import { IModerationAuditRepository } from '../repositories/IModerationAuditRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
 import { IPermissionService } from '../services/IPermissionService';
 
@@ -15,6 +16,7 @@ export class RevokeRoleUseCase {
   constructor(
     private readonly userRoleRepository: IUserRoleRepository,
     private readonly permissionService: IPermissionService,
+    private readonly moderationAuditRepository: IModerationAuditRepository,
   ) {}
 
   async execute(input: RevokeRoleInput): Promise<void> {
@@ -44,5 +46,14 @@ export class RevokeRoleUseCase {
     }
 
     await this.userRoleRepository.revokeRole(input.userId, input.role, input.categoryId ?? null);
+    await this.moderationAuditRepository.create({
+      action: 'role_revoked',
+      actorUserId: input.requesterId,
+      targetUserId: input.userId,
+      categoryId: input.categoryId ?? null,
+      metadata: {
+        role: input.role,
+      },
+    });
   }
 }

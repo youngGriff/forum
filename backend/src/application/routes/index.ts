@@ -42,6 +42,7 @@ import { UnpinThreadUseCase } from '../../domain/use-cases/UnpinThreadUseCase';
 import { GetReportDetailsUseCase } from '../../domain/use-cases/GetReportDetailsUseCase';
 import { AssignRoleUseCase } from '../../domain/use-cases/AssignRoleUseCase';
 import { RevokeRoleUseCase } from '../../domain/use-cases/RevokeRoleUseCase';
+import { GetModerationAuditLogsUseCase } from '../../domain/use-cases/GetModerationAuditLogsUseCase';
 import { GetNotificationsUseCase } from '../../domain/use-cases/GetNotificationsUseCase';
 import { GetUnreadNotificationCountUseCase } from '../../domain/use-cases/GetUnreadNotificationCountUseCase';
 import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/MarkAllNotificationsReadUseCase';
@@ -97,6 +98,7 @@ export type ApiRoutesOptions = {
   unpinThreadUseCase: UnpinThreadUseCase;
   assignRoleUseCase: AssignRoleUseCase;
   revokeRoleUseCase: RevokeRoleUseCase;
+  getModerationAuditLogsUseCase: GetModerationAuditLogsUseCase;
   getNotificationsUseCase: GetNotificationsUseCase;
   getUnreadNotificationCountUseCase: GetUnreadNotificationCountUseCase;
   markAllNotificationsReadUseCase: MarkAllNotificationsReadUseCase;
@@ -149,6 +151,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     unpinThreadUseCase,
     assignRoleUseCase,
     revokeRoleUseCase,
+    getModerationAuditLogsUseCase,
     getNotificationsUseCase,
     getUnreadNotificationCountUseCase,
     markAllNotificationsReadUseCase,
@@ -218,5 +221,6 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     unpinThreadUseCase,
     assignRoleUseCase,
     revokeRoleUseCase,
+    getModerationAuditLogsUseCase,
   });
 };

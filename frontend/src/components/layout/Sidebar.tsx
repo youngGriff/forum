@@ -42,9 +42,14 @@ export const Sidebar = () => {
           </>
         )}
         {isAuthenticated && canModerate && (
-          <Link to="/moderation/reports" className="text-cyan-200/90">
-            Moderation: Reports
-          </Link>
+          <>
+            <Link to="/moderation/reports" className="text-cyan-200/90">
+              Moderation: Reports
+            </Link>
+            <Link to="/moderation/audit" className="text-cyan-200/90">
+              Moderation: Audit
+            </Link>
+          </>
         )}
         {subscriptions?.data.length ? (
           <div className="mt-4 rounded-xl border border-white/8 bg-white/[0.03] p-3">
@@ -55,9 +60,7 @@ export const Sidebar = () => {
               className="h-auto w-full justify-between px-0 py-0 text-left hover:bg-transparent"
             >
               <div>
-                <p className="text-[11px] uppercase tracking-[0.2em] text-cyan-300/75">
-                  Following
-                </p>
+                <p className="text-[11px] uppercase tracking-[0.2em] text-cyan-300/75">Following</p>
                 <p className="mt-1 text-xs text-white/45">
                   {subscriptions.data.length} active thread
                   {subscriptions.data.length === 1 ? '' : 's'}

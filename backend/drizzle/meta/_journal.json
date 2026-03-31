@@ -43,6 +43,13 @@
       "when": 1774970134140,
       "tag": "0005_famous_kree",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1774975588268,
+      "tag": "0006_groovy_talkback",
+      "breakpoints": true
     }
   ]
 }

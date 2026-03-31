@@ -12,6 +12,7 @@ import { UnpinThreadUseCase } from '../../domain/use-cases/UnpinThreadUseCase';
 import { GetReportDetailsUseCase } from '../../domain/use-cases/GetReportDetailsUseCase';
 import { AssignRoleUseCase } from '../../domain/use-cases/AssignRoleUseCase';
 import { RevokeRoleUseCase } from '../../domain/use-cases/RevokeRoleUseCase';
+import { GetModerationAuditLogsUseCase } from '../../domain/use-cases/GetModerationAuditLogsUseCase';
 
 export type ModerationRoutesOptions = {
   getReportsUseCase: GetReportsUseCase;
@@ -27,6 +28,7 @@ export type ModerationRoutesOptions = {
   unpinThreadUseCase: UnpinThreadUseCase;
   assignRoleUseCase: AssignRoleUseCase;
   revokeRoleUseCase: RevokeRoleUseCase;
+  getModerationAuditLogsUseCase: GetModerationAuditLogsUseCase;
 };
 
 const toPagination = (query: { page?: number; limit?: number }) => {
@@ -39,6 +41,81 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
   fastify,
   options,
 ) => {
+  fastify.get(
+    '/audit',
+    {
+      onRequest: [fastify.authenticate],
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: {
+            action: {
+              type: 'string',
+              enum: [
+                'thread_locked',
+                'thread_unlocked',
+                'thread_pinned',
+                'thread_unpinned',
+                'user_banned',
+                'user_unbanned',
+                'role_assigned',
+                'role_revoked',
+                'report_resolved',
+                'report_dismissed',
+                'post_deleted',
+                'thread_deleted',
+              ],
+            },
+            categoryId: { type: 'string', format: 'uuid' },
+            reportId: { type: 'string', format: 'uuid' },
+            threadId: { type: 'string', format: 'uuid' },
+            targetUserId: { type: 'string', format: 'uuid' },
+            page: { type: 'integer', minimum: 1 },
+            limit: { type: 'integer', minimum: 1, maximum: 100 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { action, categoryId, reportId, threadId, targetUserId } = request.query as {
+        action?:
+          | 'thread_locked'
+          | 'thread_unlocked'
+          | 'thread_pinned'
+          | 'thread_unpinned'
+          | 'user_banned'
+          | 'user_unbanned'
+          | 'role_assigned'
+          | 'role_revoked'
+          | 'report_resolved'
+          | 'report_dismissed'
+          | 'post_deleted'
+          | 'thread_deleted';
+        categoryId?: string;
+        reportId?: string;
+        threadId?: string;
+        targetUserId?: string;
+      };
+      const pagination = toPagination(request.query as { page?: number; limit?: number });
+
+      const result = await options.getModerationAuditLogsUseCase.execute({
+        requesterId: request.user.id,
+        pagination,
+        action,
+        categoryId,
+        reportId,
+        threadId,
+        targetUserId,
+      });
+
+      return reply.send({
+        data: result.logs,
+        meta: { total: result.total, page: pagination.page, limit: pagination.limit },
+      });
+    },
+  );
+
   fastify.get(
     '/reports',
     {

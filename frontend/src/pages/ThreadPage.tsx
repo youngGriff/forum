@@ -45,7 +45,8 @@ const quotePostIntoMarkdown = (input: { authorUsername: string; content: string 
     .slice(0, 8);
 
   const clippedLines = normalizedLines.join('\n');
-  const clippedContent = clippedLines.length > 360 ? `${clippedLines.slice(0, 357)}...` : clippedLines;
+  const clippedContent =
+    clippedLines.length > 360 ? `${clippedLines.slice(0, 357)}...` : clippedLines;
   const safeContent = clippedContent || '[quoted post]';
   const quotedBody = safeContent
     .split('\n')
@@ -89,14 +90,14 @@ export const ThreadPage = () => {
   const isSubscribed = Boolean(data?.data.thread.isSubscribed);
   const canWrite = Boolean(userId) && !activeBan && !threadLocked;
   const canDeleteThread =
-    Boolean(userId) &&
-    !activeBan &&
-    (Boolean(isAdmin) || data?.data.thread.authorId === userId);
+    Boolean(userId) && !activeBan && (Boolean(isAdmin) || data?.data.thread.authorId === userId);
   const canModerateThisCategory = useCanModerateCategory(data?.data.category.id);
 
   const banMessage = useMemo(() => {
     if (!activeBan) return null;
-    const until = activeBan.expiresAt ? ` until ${new Date(activeBan.expiresAt).toLocaleString()}` : '';
+    const until = activeBan.expiresAt
+      ? ` until ${new Date(activeBan.expiresAt).toLocaleString()}`
+      : '';
     return `You are banned${until}. Reason: ${activeBan.reason}`;
   }, [activeBan]);
 
@@ -124,6 +125,7 @@ export const ThreadPage = () => {
     onSuccess: async () => {
       setActionError(null);
       await queryClient.invalidateQueries({ queryKey: ['threads'] });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
       if (data?.data.category.slug) {
         navigate(`/c/${data.data.category.slug}`, { replace: true });
       } else {
@@ -145,8 +147,11 @@ export const ThreadPage = () => {
       setActionError(null);
       setActionNotice('Thread locked.');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
       if (data?.data.category.slug) {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(data.data.category.slug) });
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.threads.all(data.data.category.slug),
+        });
       }
     },
     onError: (err) => setActionError(normalizeApiError(err).message),
@@ -161,8 +166,11 @@ export const ThreadPage = () => {
       setActionError(null);
       setActionNotice('Thread unlocked.');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
       if (data?.data.category.slug) {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(data.data.category.slug) });
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.threads.all(data.data.category.slug),
+        });
       }
     },
     onError: (err) => setActionError(normalizeApiError(err).message),
@@ -177,8 +185,11 @@ export const ThreadPage = () => {
       setActionError(null);
       setActionNotice('Thread pinned.');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
       if (data?.data.category.slug) {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(data.data.category.slug) });
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.threads.all(data.data.category.slug),
+        });
       }
     },
     onError: (err) => setActionError(normalizeApiError(err).message),
@@ -193,8 +204,11 @@ export const ThreadPage = () => {
       setActionError(null);
       setActionNotice('Thread unpinned.');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
       if (data?.data.category.slug) {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(data.data.category.slug) });
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.threads.all(data.data.category.slug),
+        });
       }
     },
     onError: (err) => setActionError(normalizeApiError(err).message),
@@ -206,6 +220,7 @@ export const ThreadPage = () => {
       setActionError(null);
       setActionNotice('Post deleted.');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
     },
     onError: (err) => {
       const parsed = normalizeApiError(err);
@@ -214,7 +229,8 @@ export const ThreadPage = () => {
   });
 
   const reportPostMutation = useMutation({
-    mutationFn: async (input: { postId: string; reason: string }) => reportPost(input.postId, input.reason),
+    mutationFn: async (input: { postId: string; reason: string }) =>
+      reportPost(input.postId, input.reason),
     onSuccess: async () => {
       setActionError(null);
       setActionNotice('Report sent. Thanks.');
@@ -226,7 +242,8 @@ export const ThreadPage = () => {
   });
 
   const updatePostMutation = useMutation({
-    mutationFn: async (input: { postId: string; content: string }) => updatePost(input.postId, input.content),
+    mutationFn: async (input: { postId: string; content: string }) =>
+      updatePost(input.postId, input.content),
     onSuccess: async () => {
       setEditError(null);
       setEditingPostId(null);
@@ -259,10 +276,14 @@ export const ThreadPage = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           {threadPinned ? (
-            <span className="rounded-full bg-cyan-400/15 px-2 py-1 text-xs text-cyan-200">Pinned</span>
+            <span className="rounded-full bg-cyan-400/15 px-2 py-1 text-xs text-cyan-200">
+              Pinned
+            </span>
           ) : null}
           {threadLocked ? (
-            <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs text-amber-200">Locked</span>
+            <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs text-amber-200">
+              Locked
+            </span>
           ) : null}
 
           {canModerateThisCategory ? (
@@ -293,6 +314,14 @@ export const ThreadPage = () => {
               >
                 {threadLocked ? 'Unlock' : 'Lock'}
               </Button>
+              {id ? (
+                <Link
+                  className="text-sm text-white/60 hover:text-cyan-200"
+                  to={`/moderation/audit?threadId=${id}`}
+                >
+                  History
+                </Link>
+              ) : null}
             </>
           ) : null}
 
@@ -354,9 +383,7 @@ export const ThreadPage = () => {
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-cyan-300/75">
-                Thread follow
-              </p>
+              <p className="text-xs uppercase tracking-[0.18em] text-cyan-300/75">Thread follow</p>
               <h2 className="mt-2 text-lg font-semibold text-white">
                 {isSubscribed ? 'You follow this thread' : 'Stay in the loop'}
               </h2>
@@ -384,10 +411,7 @@ export const ThreadPage = () => {
                     ? 'Following'
                     : 'Follow thread'}
               </Button>
-              <Link
-                to="/account"
-                className="text-sm text-white/60 transition hover:text-cyan-200"
-              >
+              <Link to="/account" className="text-sm text-white/60 transition hover:text-cyan-200">
                 View all followed threads
               </Link>
             </div>
@@ -579,7 +603,7 @@ export const ThreadPage = () => {
                   }
                   updatePostMutation.mutate({ postId: post.id, content: editContent.trim() });
                 }}
-                >
+              >
                 <MarkdownEditor
                   value={editContent}
                   onChange={setEditContent}
@@ -601,10 +625,7 @@ export const ThreadPage = () => {
                     >
                       Cancel
                     </Button>
-                    <Button
-                      type="submit"
-                      disabled={updatePostMutation.isPending}
-                    >
+                    <Button type="submit" disabled={updatePostMutation.isPending}>
                       Save
                     </Button>
                   </div>
@@ -641,7 +662,9 @@ export const ThreadPage = () => {
               Markdown supported. Use quotes, emphasis, links, and code blocks.
             </p>
           </div>
-          {threadLocked ? <span className="text-xs text-amber-200/90">Thread is locked</span> : null}
+          {threadLocked ? (
+            <span className="text-xs text-amber-200/90">Thread is locked</span>
+          ) : null}
         </div>
 
         {!user ? (
@@ -672,10 +695,7 @@ export const ThreadPage = () => {
             />
             <div className="mt-3 flex items-center justify-between gap-3">
               <p className="text-xs text-white/50">{content.trim().length}/10000</p>
-              <Button
-                type="submit"
-                disabled={!canWrite || createPostMutation.isPending}
-              >
+              <Button type="submit" disabled={!canWrite || createPostMutation.isPending}>
                 Post reply
               </Button>
             </div>
@@ -714,7 +734,9 @@ export const ThreadPage = () => {
             placeholder="Explain what is wrong with this post"
           />
           <p className="mt-2 text-xs text-white/45">{reportReason.trim().length}/1000</p>
-          {reportReasonError ? <p className="mt-2 text-sm text-red-400">{reportReasonError}</p> : null}
+          {reportReasonError ? (
+            <p className="mt-2 text-sm text-red-400">{reportReasonError}</p>
+          ) : null}
 
           <DialogFooter>
             <Button

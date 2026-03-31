@@ -1,9 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { dismissReport, getReportDetails, resolveReport } from '../../api/moderation.api';
+import {
+  dismissReport,
+  getModerationAudit,
+  getReportDetails,
+  resolveReport,
+} from '../../api/moderation.api';
+import { ModerationAuditFeed } from '../../components/moderation/ModerationAuditFeed';
 import { ReportActionPanel } from '../../components/moderation/ReportActionPanel';
 import { ReportStatusBadge } from '../../components/moderation/ReportStatusBadge';
 import { normalizeApiError } from '../../lib/apiErrors';
+import { queryKeys } from '../../lib/queryKeys';
 
 const formatDateTime = (value: string) => new Date(value).toLocaleString();
 
@@ -16,6 +23,11 @@ export const ReportDetailsPage = () => {
     queryFn: () => getReportDetails(id ?? ''),
     enabled: Boolean(id),
   });
+  const { data: auditData, isLoading: isAuditLoading } = useQuery({
+    queryKey: queryKeys.moderation.audit('', '', id ?? '', '', '', 1, 10),
+    queryFn: () => getModerationAudit({ reportId: id ?? '', page: 1, limit: 10 }),
+    enabled: Boolean(id),
+  });
 
   const resolveMutation = useMutation({
     mutationFn: async (input: { reportId: string; note: string }) =>
@@ -23,6 +35,7 @@ export const ReportDetailsPage = () => {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'reports'] });
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'report', id] });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
     },
   });
 
@@ -32,6 +45,7 @@ export const ReportDetailsPage = () => {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'reports'] });
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'report', id] });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
     },
   });
 
@@ -39,29 +53,6 @@ export const ReportDetailsPage = () => {
   const details = data?.data;
   const report = details?.report;
   const canAct = report?.status === 'open';
-
-  const auditEvents = report
-    ? [
-        {
-          id: 'created',
-          title: 'Report created',
-          body: `${details?.users.reporter?.username ?? report.reporterId} submitted the report.`,
-          at: report.createdAt,
-        },
-        ...(report.status !== 'open'
-          ? [
-              {
-                id: 'handled',
-                title: report.status === 'resolved' ? 'Report resolved' : 'Report dismissed',
-                body: `${
-                  details?.users.resolvedBy?.username ?? report.resolvedBy ?? 'Moderator'
-                } left note: ${report.resolveNote?.trim() ? report.resolveNote : 'No note left.'}`,
-                at: null,
-              },
-            ]
-          : []),
-      ]
-    : [];
 
   return (
     <div>
@@ -86,7 +77,9 @@ export const ReportDetailsPage = () => {
             <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
               <div className="flex flex-wrap items-center gap-2">
                 <ReportStatusBadge status={report.status} />
-                <span className="text-xs text-white/45">Created {formatDateTime(report.createdAt)}</span>
+                <span className="text-xs text-white/45">
+                  Created {formatDateTime(report.createdAt)}
+                </span>
                 <span className="text-xs text-white/35">#{report.id}</span>
               </div>
 
@@ -98,7 +91,9 @@ export const ReportDetailsPage = () => {
                   </p>
                 </div>
                 <div className="rounded-xl border border-white/8 bg-[#07131b]/55 p-4">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-white/40">Post author</p>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-white/40">
+                    Post author
+                  </p>
                   <p className="mt-2 text-sm text-white/85">
                     {details.users.postAuthor?.username ?? details.post.authorId}
                   </p>
@@ -122,7 +117,9 @@ export const ReportDetailsPage = () => {
                 </div>
               ) : (
                 <div className="mt-5 rounded-xl border border-white/10 bg-[#07131b]/55 p-4">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-white/40">Final note</p>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-white/40">
+                    Final note
+                  </p>
                   <p className="mt-2 text-sm text-white/85">
                     {report.resolveNote?.trim() ? report.resolveNote : 'No moderator note left.'}
                   </p>
@@ -172,7 +169,9 @@ export const ReportDetailsPage = () => {
               </div>
 
               <div className="mt-4 rounded-xl border border-white/8 bg-[#07131b]/55 p-4">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-white/40">Reported post</p>
+                <p className="text-[11px] uppercase tracking-[0.16em] text-white/40">
+                  Reported post
+                </p>
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-white/88">
                   {details.post.content.length > 1200
                     ? `${details.post.content.slice(0, 1200)}…`
@@ -184,27 +183,25 @@ export const ReportDetailsPage = () => {
 
           <aside className="space-y-5">
             <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="text-lg font-semibold text-white">Audit trail</h2>
-              <div className="mt-4 space-y-4">
-                {auditEvents.map((event, index) => (
-                  <div key={event.id} className="flex gap-3">
-                    <div className="flex w-5 flex-col items-center">
-                      <span className="mt-1 h-2.5 w-2.5 rounded-full bg-cyan-300" />
-                      {index < auditEvents.length - 1 ? (
-                        <span className="mt-2 h-full w-px bg-white/10" />
-                      ) : null}
-                    </div>
-                    <div className="min-w-0 flex-1 pb-2">
-                      <p className="text-sm font-medium text-white/88">{event.title}</p>
-                      {event.at ? (
-                        <p className="mt-1 text-xs text-white/45">{formatDateTime(event.at)}</p>
-                      ) : (
-                        <p className="mt-1 text-xs text-white/45">Handled after moderator review</p>
-                      )}
-                      <p className="mt-2 text-sm leading-6 text-white/68">{event.body}</p>
-                    </div>
-                  </div>
-                ))}
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold text-white">Audit trail</h2>
+                <Link
+                  className="text-xs text-white/55 hover:text-cyan-200"
+                  to={`/moderation/audit?reportId=${report.id}`}
+                >
+                  Open full log
+                </Link>
+              </div>
+              <div className="mt-4">
+                {isAuditLoading ? (
+                  <p className="text-sm text-white/50">Loading audit events...</p>
+                ) : (
+                  <ModerationAuditFeed
+                    logs={auditData?.data ?? []}
+                    emptyMessage="No separate audit events recorded for this report yet."
+                    compact
+                  />
+                )}
               </div>
             </section>
 

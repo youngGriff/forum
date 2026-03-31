@@ -1,5 +1,6 @@
 import { ForbiddenError, NotFoundError } from '../errors';
 import { IBanRepository } from '../repositories/IBanRepository';
+import { IModerationAuditRepository } from '../repositories/IModerationAuditRepository';
 import { IPostRepository } from '../repositories/IPostRepository';
 import { IThreadRepository } from '../repositories/IThreadRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
@@ -19,6 +20,7 @@ export class DeletePostUseCase {
     private readonly userRoleRepository: IUserRoleRepository,
     private readonly permissionService: IPermissionService,
     private readonly banRepository: IBanRepository,
+    private readonly moderationAuditRepository: IModerationAuditRepository,
     private readonly notificationService: INotificationService,
   ) {}
 
@@ -47,6 +49,17 @@ export class DeletePostUseCase {
     await this.postRepository.softDelete(input.postId, input.requesterId, input.reason ?? null);
 
     if (isModerationDelete) {
+      await this.moderationAuditRepository.create({
+        action: 'post_deleted',
+        actorUserId: input.requesterId,
+        targetUserId: post.authorId,
+        categoryId: thread.categoryId,
+        threadId: thread.id,
+        postId: post.id,
+        metadata: {
+          reason: input.reason ?? null,
+        },
+      });
       await this.notificationService.notifyModeration({
         recipientId: post.authorId,
         action: 'post_deleted',

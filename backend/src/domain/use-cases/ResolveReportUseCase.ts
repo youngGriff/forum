@@ -1,5 +1,6 @@
 import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import { ApplicationError } from '../ApplicationError';
+import { IModerationAuditRepository } from '../repositories/IModerationAuditRepository';
 import { IReportRepository } from '../repositories/IReportRepository';
 import { IUserRoleRepository } from '../repositories/IUserRoleRepository';
 import { IPermissionService } from '../services/IPermissionService';
@@ -16,6 +17,7 @@ export class ResolveReportUseCase {
     private readonly reportRepository: IReportRepository,
     private readonly userRoleRepository: IUserRoleRepository,
     private readonly permissionService: IPermissionService,
+    private readonly moderationAuditRepository: IModerationAuditRepository,
     private readonly notificationService: INotificationService,
   ) {}
 
@@ -33,6 +35,18 @@ export class ResolveReportUseCase {
     }
 
     await this.reportRepository.resolve(input.reportId, input.requesterId, input.note);
+    await this.moderationAuditRepository.create({
+      action: 'report_resolved',
+      actorUserId: input.requesterId,
+      targetUserId: reportWithContext.report.reporterId,
+      categoryId: reportWithContext.category.id,
+      threadId: reportWithContext.thread.id,
+      postId: reportWithContext.post.id,
+      reportId: reportWithContext.report.id,
+      metadata: {
+        note: input.note,
+      },
+    });
     await this.notificationService.notifyReportResolved({
       reporterId: reportWithContext.report.reporterId,
       reportId: reportWithContext.report.id,

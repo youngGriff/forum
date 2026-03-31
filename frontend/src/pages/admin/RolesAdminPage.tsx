@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { assignRole, revokeRole } from '../../api/moderation.api';
 import { getCategories } from '../../api/threads.api';
 import { Role } from '../../api/types';
@@ -15,6 +16,7 @@ import {
 import { normalizeApiError } from '../../lib/apiErrors';
 
 export const RolesAdminPage = () => {
+  const queryClient = useQueryClient();
   const [userId, setUserId] = useState('');
   const [role, setRole] = useState<Role>('moderator');
   const [categoryId, setCategoryId] = useState<string>('');
@@ -40,20 +42,39 @@ export const RolesAdminPage = () => {
 
   const assignMutation = useMutation({
     mutationFn: () => assignRole(payload),
-    onSuccess: () => setMessage('Role assigned.'),
+    onSuccess: async () => {
+      setMessage('Role assigned.');
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
+    },
     onError: (err) => setMessage(normalizeApiError(err).message),
   });
 
   const revokeMutation = useMutation({
     mutationFn: () => revokeRole(payload),
-    onSuccess: () => setMessage('Role revoked.'),
+    onSuccess: async () => {
+      setMessage('Role revoked.');
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
+    },
     onError: (err) => setMessage(normalizeApiError(err).message),
   });
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Roles</h1>
-      <p className="mt-2 text-white/70">Assign or revoke moderator/admin roles. Member is implicit.</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">Roles</h1>
+          <p className="mt-2 text-white/70">
+            Assign or revoke moderator/admin roles. Member is implicit.
+          </p>
+        </div>
+
+        <Link
+          className="text-sm text-white/60 hover:text-cyan-200"
+          to="/moderation/audit?action=role_assigned"
+        >
+          Open audit log
+        </Link>
+      </div>
 
       <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
         <div className="grid gap-4 md:grid-cols-2">
@@ -71,7 +92,7 @@ export const RolesAdminPage = () => {
             Role
             <div className="mt-1">
               <Select
-              value={role}
+                value={role}
                 onValueChange={(value) => {
                   const next = value as Role;
                   setRole(next);

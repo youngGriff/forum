@@ -29,6 +29,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
       userRoleRepository,
       banRepository,
       reportRepository,
+      moderationAuditRepository,
     },
     services: { permissionService, notificationService },
     uow,
@@ -84,6 +85,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     userRoleRepository,
     permissionService,
     banRepository,
+    moderationAuditRepository,
     notificationService,
   );
   const deleteThreadUseCase = new DeleteThreadUseCase(
@@ -91,6 +93,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     userRoleRepository,
     permissionService,
     banRepository,
+    moderationAuditRepository,
   );
   const reportPostUseCase = new ReportPostUseCase(
     postRepository,

@@ -215,6 +215,38 @@ export type ReportDetails = {
   };
 };
 
+export type ModerationAuditAction =
+  | 'thread_locked'
+  | 'thread_unlocked'
+  | 'thread_pinned'
+  | 'thread_unpinned'
+  | 'user_banned'
+  | 'user_unbanned'
+  | 'role_assigned'
+  | 'role_revoked'
+  | 'report_resolved'
+  | 'report_dismissed'
+  | 'post_deleted'
+  | 'thread_deleted';
+
+export type ModerationAuditLogItem = {
+  id: string;
+  action: ModerationAuditAction;
+  actorUserId: string;
+  targetUserId: string | null;
+  categoryId: string | null;
+  threadId: string | null;
+  postId: string | null;
+  reportId: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+  actor: PublicUser | null;
+  targetUser: PublicUser | null;
+  category: { id: string; name: string; slug: string } | null;
+  thread: { id: string; title: string } | null;
+  report: { id: string } | null;
+};
+
 export type Notification = {
   id: string;
   userId: string;
@@ -234,13 +266,16 @@ export type NotificationListResponse = PaginatedResponse<
   { total: number; page: number; limit: number; unreadCount: number }
 >;
 
-export type ThreadPageResponse = PaginatedResponse<
-  {
-    thread: ThreadDetails;
-    category: Category;
-    posts: PostItem[];
-  }
+export type ModerationAuditListResponse = PaginatedResponse<
+  ModerationAuditLogItem[],
+  { total: number; page: number; limit: number }
 >;
+
+export type ThreadPageResponse = PaginatedResponse<{
+  thread: ThreadDetails;
+  category: Category;
+  posts: PostItem[];
+}>;
 
 export type ThreadSearchResponse = PaginatedResponse<
   ThreadSearchResult[],

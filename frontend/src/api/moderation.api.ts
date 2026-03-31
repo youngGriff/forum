@@ -1,5 +1,37 @@
 import { api } from './client';
-import { Ban, PaginatedResponse, ReportDetails, ReportListItem, ReportStatus, Role } from './types';
+import {
+  Ban,
+  ModerationAuditAction,
+  ModerationAuditListResponse,
+  PaginatedResponse,
+  ReportDetails,
+  ReportListItem,
+  ReportStatus,
+  Role,
+} from './types';
+
+export const getModerationAudit = async (input?: {
+  action?: ModerationAuditAction;
+  categoryId?: string;
+  reportId?: string;
+  threadId?: string;
+  targetUserId?: string;
+  page?: number;
+  limit?: number;
+}) => {
+  const { data } = await api.get<ModerationAuditListResponse>('moderation/audit', {
+    params: {
+      action: input?.action,
+      categoryId: input?.categoryId,
+      reportId: input?.reportId,
+      threadId: input?.threadId,
+      targetUserId: input?.targetUserId,
+      page: input?.page ?? 1,
+      limit: input?.limit ?? 20,
+    },
+  });
+  return data;
+};
 
 export const getReports = async (input?: {
   status?: ReportStatus;
@@ -23,26 +55,37 @@ export const getReportDetails = async (reportId: string) => {
 };
 
 export const resolveReport = async (reportId: string, note: string) => {
-  const { data } = await api.post<{ data: { resolved: boolean } }>(`moderation/reports/${reportId}/resolve`, {
-    note,
-  });
+  const { data } = await api.post<{ data: { resolved: boolean } }>(
+    `moderation/reports/${reportId}/resolve`,
+    {
+      note,
+    },
+  );
   return data;
 };
 
 export const dismissReport = async (reportId: string, note: string) => {
-  const { data } = await api.post<{ data: { dismissed: boolean } }>(`moderation/reports/${reportId}/dismiss`, {
-    note,
-  });
+  const { data } = await api.post<{ data: { dismissed: boolean } }>(
+    `moderation/reports/${reportId}/dismiss`,
+    {
+      note,
+    },
+  );
   return data;
 };
 
-export const banUser = async (userId: string, input: { reason: string; expiresAt: string | null }) => {
+export const banUser = async (
+  userId: string,
+  input: { reason: string; expiresAt: string | null },
+) => {
   const { data } = await api.post<{ data: Ban }>(`moderation/users/${userId}/ban`, input);
   return data;
 };
 
 export const unbanUser = async (userId: string) => {
-  const { data } = await api.post<{ data: { unbanned: boolean } }>(`moderation/users/${userId}/unban`);
+  const { data } = await api.post<{ data: { unbanned: boolean } }>(
+    `moderation/users/${userId}/unban`,
+  );
   return data;
 };
 
@@ -52,31 +95,47 @@ export const getUserBans = async (userId: string) => {
 };
 
 export const lockThread = async (threadId: string) => {
-  const { data } = await api.patch<{ data: { locked: boolean } }>(`moderation/threads/${threadId}/lock`);
+  const { data } = await api.patch<{ data: { locked: boolean } }>(
+    `moderation/threads/${threadId}/lock`,
+  );
   return data;
 };
 
 export const unlockThread = async (threadId: string) => {
-  const { data } = await api.patch<{ data: { locked: boolean } }>(`moderation/threads/${threadId}/unlock`);
+  const { data } = await api.patch<{ data: { locked: boolean } }>(
+    `moderation/threads/${threadId}/unlock`,
+  );
   return data;
 };
 
 export const pinThread = async (threadId: string) => {
-  const { data } = await api.patch<{ data: { pinned: boolean } }>(`moderation/threads/${threadId}/pin`);
+  const { data } = await api.patch<{ data: { pinned: boolean } }>(
+    `moderation/threads/${threadId}/pin`,
+  );
   return data;
 };
 
 export const unpinThread = async (threadId: string) => {
-  const { data } = await api.patch<{ data: { pinned: boolean } }>(`moderation/threads/${threadId}/unpin`);
+  const { data } = await api.patch<{ data: { pinned: boolean } }>(
+    `moderation/threads/${threadId}/unpin`,
+  );
   return data;
 };
 
-export const assignRole = async (input: { userId: string; role: Role; categoryId?: string | null }) => {
+export const assignRole = async (input: {
+  userId: string;
+  role: Role;
+  categoryId?: string | null;
+}) => {
   const { data } = await api.post<{ data: { id: string } }>('moderation/roles/assign', input);
   return data;
 };
 
-export const revokeRole = async (input: { userId: string; role: Role; categoryId?: string | null }) => {
+export const revokeRole = async (input: {
+  userId: string;
+  role: Role;
+  categoryId?: string | null;
+}) => {
   const { data } = await api.delete<{ data: { revoked: boolean } }>('moderation/roles/revoke', {
     data: input,
   });
