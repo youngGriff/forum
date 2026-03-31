@@ -30,7 +30,7 @@ export const users = pgTable('users', {
   email: varchar('email', { length: 255 }).notNull().unique(),
   username: varchar('username', { length: 50 }).notNull().unique(),
   passwordHash: varchar('password_hash', { length: 60 }).notNull(),
-  avatarUrl: text('avatar_url'),
+  avatarFileId: uuid('avatar_file_id').references(() => files.id, { onDelete: 'set null' }),
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   deletedBy: uuid('deleted_by').references(() => users.id),

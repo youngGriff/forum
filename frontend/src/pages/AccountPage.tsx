@@ -58,7 +58,6 @@ export const AccountPage = () => {
     resolver: zodResolver(accountProfileSettingsSchema),
     defaultValues: {
       username: '',
-      avatarUrl: '',
     },
   });
 
@@ -81,7 +80,6 @@ export const AccountPage = () => {
 
     profileForm.reset({
       username: profile.user.username,
-      avatarUrl: profile.user.avatarUrl ?? '',
     });
   }, [profile, profileForm]);
 
@@ -99,7 +97,6 @@ export const AccountPage = () => {
         activeBan: profile!.activeBan,
         permissions: profile!.permissions,
       });
-      profileForm.setValue('avatarUrl', result.data.avatarUrl);
       await queryClient.invalidateQueries({ queryKey: queryKeys.account.profile() });
     },
     onError: (err) => {
@@ -112,7 +109,6 @@ export const AccountPage = () => {
     mutationFn: (values: AccountProfileSettingsFormValues) =>
       updateAccountProfile({
         username: values.username.trim(),
-        avatarUrl: values.avatarUrl.trim() ? values.avatarUrl.trim() : null,
       }),
     onSuccess: async (result) => {
       setProfileError(null);
@@ -208,12 +204,6 @@ export const AccountPage = () => {
                 <div className="rounded-xl border border-white/8 bg-black/10 p-4">
                   <p className="text-xs uppercase tracking-[0.18em] text-white/45">Joined</p>
                   <p className="mt-2 text-sm text-white/80">{formatDate(profile.user.createdAt)}</p>
-                </div>
-                <div className="rounded-xl border border-white/8 bg-black/10 p-4">
-                  <p className="text-xs uppercase tracking-[0.18em] text-white/45">Avatar URL</p>
-                  <p className="mt-2 break-all text-sm text-white/80">
-                    {profile.user.avatarUrl ?? 'Not configured'}
-                  </p>
                 </div>
                 <div className="rounded-xl border border-white/8 bg-black/10 p-4">
                   <p className="text-xs uppercase tracking-[0.18em] text-white/45">Verified at</p>
@@ -324,23 +314,14 @@ export const AccountPage = () => {
                   </div>
 
                   <div>
-                    <ValidationWrapper path="avatarUrl">
-                      <label className="text-sm text-white/75">Avatar URL</label>
-                      <Input
-                        className="mt-1"
-                        placeholder="https://example.com/avatar.png"
-                        {...profileForm.register('avatarUrl')}
-                      />
-                    </ValidationWrapper>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <Button type="submit" disabled={updateProfileMutation.isPending}>
-                      Save profile
-                    </Button>
-                    {profileSuccess ? (
-                      <p className="text-sm text-emerald-300">{profileSuccess}</p>
-                    ) : null}
+                    <div className="flex items-center gap-3">
+                      <Button type="submit" disabled={updateProfileMutation.isPending}>
+                        Save profile
+                      </Button>
+                      {profileSuccess ? (
+                        <p className="text-sm text-emerald-300">{profileSuccess}</p>
+                      ) : null}
+                    </div>
                   </div>
                   {profileError ? <p className="text-sm text-red-400">{profileError}</p> : null}
                 </form>

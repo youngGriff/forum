@@ -4,6 +4,7 @@ export type User = {
   username: string;
   passwordHash: string;
   avatarUrl: string | null;
+  avatarFileId: string | null;
   emailVerifiedAt: Date | null;
   deletedAt: Date | null;
   deletedBy: string | null;

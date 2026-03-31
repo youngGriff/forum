@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { Db } from '../db';
-import { users } from '../db/schema';
+import { files, users } from '../db/schema';
 import { CreateUserDTO, IUserRepository } from '../../domain/repositories/IUserRepository';
 import { PublicUser, User } from '../../domain/entities/User';
 
@@ -9,8 +9,21 @@ export class DrizzleUserRepository implements IUserRepository {
 
   async findById(id: string): Promise<User | null> {
     const rows = await this.db
-      .select()
+      .select({
+        id: users.id,
+        email: users.email,
+        username: users.username,
+        passwordHash: users.passwordHash,
+        avatarUrl: files.publicUrl,
+        avatarFileId: users.avatarFileId,
+        emailVerifiedAt: users.emailVerifiedAt,
+        deletedAt: users.deletedAt,
+        deletedBy: users.deletedBy,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+      })
       .from(users)
+      .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
       .where(and(eq(users.id, id), isNull(users.deletedAt)))
       .limit(1);
     return rows[0] ?? null;
@@ -18,8 +31,21 @@ export class DrizzleUserRepository implements IUserRepository {
 
   async findByEmail(email: string): Promise<User | null> {
     const rows = await this.db
-      .select()
+      .select({
+        id: users.id,
+        email: users.email,
+        username: users.username,
+        passwordHash: users.passwordHash,
+        avatarUrl: files.publicUrl,
+        avatarFileId: users.avatarFileId,
+        emailVerifiedAt: users.emailVerifiedAt,
+        deletedAt: users.deletedAt,
+        deletedBy: users.deletedBy,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+      })
       .from(users)
+      .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
       .where(and(eq(users.email, email), isNull(users.deletedAt)))
       .limit(1);
     return rows[0] ?? null;
@@ -27,8 +53,21 @@ export class DrizzleUserRepository implements IUserRepository {
 
   async findByUsername(username: string): Promise<User | null> {
     const rows = await this.db
-      .select()
+      .select({
+        id: users.id,
+        email: users.email,
+        username: users.username,
+        passwordHash: users.passwordHash,
+        avatarUrl: files.publicUrl,
+        avatarFileId: users.avatarFileId,
+        emailVerifiedAt: users.emailVerifiedAt,
+        deletedAt: users.deletedAt,
+        deletedBy: users.deletedBy,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+      })
       .from(users)
+      .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
       .where(and(eq(users.username, username), isNull(users.deletedAt)))
       .limit(1);
     return rows[0] ?? null;
@@ -43,9 +82,10 @@ export class DrizzleUserRepository implements IUserRepository {
       .select({
         id: users.id,
         username: users.username,
-        avatarUrl: users.avatarUrl,
+        avatarUrl: files.publicUrl,
       })
       .from(users)
+      .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
       .where(inArray(users.id, ids));
   }
 
@@ -56,7 +96,7 @@ export class DrizzleUserRepository implements IUserRepository {
         email: dto.email,
         username: dto.username,
         passwordHash: dto.passwordHash,
-        avatarUrl: dto.avatarUrl ?? null,
+        avatarFileId: dto.avatarFileId ?? null,
       })
       .returning();
     return rows[0];
@@ -71,7 +111,7 @@ export class DrizzleUserRepository implements IUserRepository {
 
   async updateProfile(
     userId: string,
-    patch: { username?: string; avatarUrl?: string | null },
+    patch: { username?: string; avatarFileId?: string | null },
   ): Promise<void> {
     await this.db
       .update(users)

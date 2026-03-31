@@ -7,6 +7,8 @@ import { UpdateAccountProfileUseCase } from '../../domain/use-cases/account/Upda
 import { ChangePasswordUseCase } from '../../domain/use-cases/account/ChangePasswordUseCase.js';
 import { UploadAvatarUseCase } from '../../domain/use-cases/account/UploadAvatarUseCase.js';
 
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
 export type AccountRoutesOptions = {
   getAccountProfileUseCase: GetAccountProfileUseCase;
   getAccountSubscriptionsUseCase: GetAccountSubscriptionsUseCase;
@@ -119,14 +121,22 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
             fileSize: 5 * 1024 * 1024, // 5MB
             files: 1,
           },
-        }
+        },
       },
-      onRequest: [fastify.authenticate, fastify.csrfProtection] },
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+    },
     async (request, reply) => {
       const avatar = await request.file();
 
       if (!avatar) {
         throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'Avatar file is required');
+      }
+
+      if (!ALLOWED_MIME_TYPES.includes(avatar.mimetype)) {
+        throw new ValidationError(
+          ApplicationError.VALIDATION_ERROR,
+          `Invalid file type. Allowed types: ${ALLOWED_MIME_TYPES.join(', ')}`,
+        );
       }
 
       const buffer = await avatar.toBuffer();

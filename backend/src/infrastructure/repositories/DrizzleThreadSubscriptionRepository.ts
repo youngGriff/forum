@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { Db } from '../db';
-import { categories, threadSubscriptions, threads, users } from '../db/schema';
+import { categories, files, threadSubscriptions, threads, users } from '../db/schema';
 import { IThreadSubscriptionRepository } from '../../domain/repositories/IThreadSubscriptionRepository';
 import { SubscribedThread } from '../../domain/types/SubscribedThread';
 
@@ -56,13 +56,14 @@ export class DrizzleThreadSubscriptionRepository implements IThreadSubscriptionR
         author: {
           id: users.id,
           username: users.username,
-          avatarUrl: users.avatarUrl,
+          avatarUrl: files.publicUrl,
         },
       })
       .from(threadSubscriptions)
       .innerJoin(threads, eq(threadSubscriptions.threadId, threads.id))
       .innerJoin(categories, eq(threads.categoryId, categories.id))
       .innerJoin(users, eq(threads.authorId, users.id))
+      .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
       .where(and(eq(threadSubscriptions.userId, userId), isNull(threads.deletedAt)))
       .orderBy(desc(threadSubscriptions.createdAt))
       .limit(limit);

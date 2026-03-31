@@ -4,7 +4,7 @@ export type CreateUserDTO = {
   email: string;
   username: string;
   passwordHash: string;
-  avatarUrl?: string | null;
+  avatarFileId?: string | null;
 };
 
 export interface IUserRepository {
@@ -16,7 +16,7 @@ export interface IUserRepository {
   markEmailVerified(userId: string): Promise<void>;
   updateProfile(
     userId: string,
-    patch: { username?: string; avatarUrl?: string | null },
+    patch: { username?: string; avatarFileId?: string | null },
   ): Promise<void>;
   updatePassword(userId: string, passwordHash: string): Promise<void>;
   softDelete(userId: string, deletedBy: string): Promise<void>;

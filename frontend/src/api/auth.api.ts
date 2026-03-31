@@ -37,7 +37,6 @@ export type ResetPasswordInput = {
 
 export type UpdateAccountProfileInput = {
   username: string;
-  avatarUrl: string | null;
 };
 
 export type ChangePasswordInput = {

@@ -14,6 +14,7 @@ export const createAccountUseCases = (infra: Infrastructure) => {
       refreshTokenRepository,
       banRepository,
       userRoleRepository,
+      fileRepository,
     },
     services: { passwordHasher, fileStorage },
   } = infra;
@@ -23,24 +24,24 @@ export const createAccountUseCases = (infra: Infrastructure) => {
     banRepository,
     userRoleRepository,
   );
-  
+
   const getAccountSubscriptionsUseCase = new GetAccountSubscriptionsUseCase(
     threadSubscriptionRepository,
   );
-  
+
   const updateAccountProfileUseCase = new UpdateAccountProfileUseCase(userRepository);
-  
+
   const changePasswordUseCase = new ChangePasswordUseCase(
     userRepository,
     passwordHasher,
     refreshTokenRepository,
   );
-  
+
   const uploadAvatarUseCase = new UploadAvatarUseCase(
     userRepository,
     fileStorage,
+    fileRepository,
     env.storage.bucket,
-    env.storage.publicBaseUrl,
   );
 
   return {

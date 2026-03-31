@@ -26,13 +26,6 @@ export const resetPasswordSchema = z.object({
 
 export const accountProfileSettingsSchema = z.object({
   username: z.string().min(3).max(50),
-  avatarUrl: z
-    .string()
-    .trim()
-    .max(2048)
-    .refine((value) => value === '' || /^https?:\/\//.test(value), {
-      message: 'Avatar URL must start with http:// or https://',
-    }),
 });
 
 export const changePasswordSchema = z
