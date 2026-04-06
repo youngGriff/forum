@@ -1,0 +1,95 @@
+import { NotFoundError, ValidationError } from '../../errors';
+import { ApplicationError } from '../../ApplicationError';
+import { IUnitOfWork } from '../../IUnitOfWork';
+import { IBanRepository } from '../../repositories/IBanRepository';
+import { IUserRepository } from '../../repositories/IUserRepository';
+import { PostWithAuthor } from '../../types/PostWithAuthor';
+import { INotificationService } from '../../services/INotificationService';
+import { ReactionSummary } from '../../types/ReactionSummary';
+import { ReactionType } from '../../entities/Reaction';
+import { PostWithMeta } from '../../types/PostWithMeta';
+
+const emptyReactionSummary = (): ReactionSummary => ({
+  counts: {
+    [ReactionType.LIKE]: 0,
+    [ReactionType.HEART]: 0,
+    [ReactionType.FIRE]: 0,
+    [ReactionType.THINKING]: 0,
+    [ReactionType.LAUGH]: 0,
+  },
+  userReaction: null,
+});
+
+export type CreatePostInput = {
+  threadId: string;
+  authorId: string;
+  content: string;
+};
+
+export class CreatePostUseCase {
+  constructor(
+    private readonly uow: IUnitOfWork,
+    private readonly userRepository: IUserRepository,
+    private readonly banRepository: IBanRepository,
+    private readonly notificationService: INotificationService,
+  ) {}
+
+  async execute(input: CreatePostInput): Promise<PostWithAuthor> {
+    await this.banRepository.assertCanWrite(input.authorId);
+
+    const { post, threadTitle } = await this.uow.run(async (tx) => {
+      const thread = await tx.threadRepository.findById(input.threadId);
+      if (!thread) {
+        throw new NotFoundError('Thread not found');
+      }
+      if (thread.isLocked) {
+        throw new ValidationError(ApplicationError.THREAD_LOCKED, 'Thread is locked');
+      }
+
+      const created = await tx.postRepository.create({
+        content: input.content,
+        threadId: input.threadId,
+        authorId: input.authorId,
+        quoteIds: [],
+        deletedAt: null,
+        deletedBy: null,
+        deleteReason: null,
+      });
+
+      // Auto-subscribe author to the thread (idempotent).
+      await tx.threadSubscriptionRepository.subscribe(input.authorId, input.threadId);
+
+      // Bump thread activity for listing order.
+      await tx.threadRepository.update(thread);
+
+      return { post: created, threadTitle: thread.title };
+    });
+
+    const [author] = await this.userRepository.findPublicByIds([input.authorId]);
+    if (!author) {
+      throw new NotFoundError('Author not found');
+    }
+
+    const postWithAuthor: PostWithAuthor = {
+      ...post,
+      author,
+    };
+
+    const postWithMeta: PostWithMeta = {
+      ...postWithAuthor,
+      quotes: [],
+      reactions: emptyReactionSummary(),
+    };
+
+    await this.notificationService.notifyThreadSubscribers(
+      'new_post',
+      {
+        threadId: input.threadId,
+        threadTitle,
+        post: postWithMeta,
+      },
+    );
+
+    return postWithAuthor;
+  }
+}

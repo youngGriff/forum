@@ -1,13 +1,13 @@
 import { Infrastructure } from './createInfrastructure';
-import { RegisterUserUseCase } from '../domain/use-cases/RegisterUserUseCase';
-import { LoginUserUseCase } from '../domain/use-cases/LoginUserUseCase';
-import { RefreshSessionUseCase } from '../domain/use-cases/RefreshSessionUseCase';
-import { LogoutUserUseCase } from '../domain/use-cases/LogoutUserUseCase';
-import { VerifyEmailUseCase } from '../domain/use-cases/VerifyEmailUseCase';
-import { ResendVerificationEmailUseCase } from '../domain/use-cases/ResendVerificationEmailUseCase';
-import { RequestPasswordResetUseCase } from '../domain/use-cases/RequestPasswordResetUseCase';
-import { ResetPasswordUseCase } from '../domain/use-cases/ResetPasswordUseCase';
-import { GetCurrentUserUseCase } from '../domain/use-cases/GetCurrentUserUseCase';
+import { RegisterUserUseCase } from '../domain/use-cases/auth/RegisterUserUseCase';
+import { LoginUserUseCase } from '../domain/use-cases/auth/LoginUserUseCase';
+import { RefreshSessionUseCase } from '../domain/use-cases/auth/RefreshSessionUseCase';
+import { LogoutUserUseCase } from '../domain/use-cases/auth/LogoutUserUseCase';
+import { VerifyEmailUseCase } from '../domain/use-cases/auth/VerifyEmailUseCase';
+import { ResendVerificationEmailUseCase } from '../domain/use-cases/auth/ResendVerificationEmailUseCase';
+import { RequestPasswordResetUseCase } from '../domain/use-cases/auth/RequestPasswordResetUseCase';
+import { ResetPasswordUseCase } from '../domain/use-cases/auth/ResetPasswordUseCase';
+import { GetCurrentUserUseCase } from '../domain/use-cases/auth/GetCurrentUserUseCase';
 
 import { env } from '../infrastructure/config/env';
 

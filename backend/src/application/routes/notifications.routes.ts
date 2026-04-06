@@ -1,8 +1,8 @@
 import { FastifyPluginAsync } from 'fastify';
-import { GetNotificationsUseCase } from '../../domain/use-cases/GetNotificationsUseCase';
-import { GetUnreadNotificationCountUseCase } from '../../domain/use-cases/GetUnreadNotificationCountUseCase';
-import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/MarkAllNotificationsReadUseCase';
-import { MarkNotificationReadUseCase } from '../../domain/use-cases/MarkNotificationReadUseCase';
+import { GetNotificationsUseCase } from '../../domain/use-cases/notifications/GetNotificationsUseCase';
+import { GetUnreadNotificationCountUseCase } from '../../domain/use-cases/notifications/GetUnreadNotificationCountUseCase';
+import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/notifications/MarkAllNotificationsReadUseCase';
+import { MarkNotificationReadUseCase } from '../../domain/use-cases/notifications/MarkNotificationReadUseCase';
 
 export type NotificationsRoutesOptions = {
   getNotificationsUseCase: GetNotificationsUseCase;

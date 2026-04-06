@@ -1,18 +1,18 @@
 import { Infrastructure } from './createInfrastructure';
-import { GetReportsUseCase } from '../domain/use-cases/GetReportsUseCase';
-import { GetReportDetailsUseCase } from '../domain/use-cases/GetReportDetailsUseCase';
-import { ResolveReportUseCase } from '../domain/use-cases/ResolveReportUseCase';
-import { DismissReportUseCase } from '../domain/use-cases/DismissReportUseCase';
-import { BanUserUseCase } from '../domain/use-cases/BanUserUseCase';
-import { UnbanUserUseCase } from '../domain/use-cases/UnbanUserUseCase';
-import { GetUserBansUseCase } from '../domain/use-cases/GetUserBansUseCase';
-import { LockThreadUseCase } from '../domain/use-cases/LockThreadUseCase';
-import { UnlockThreadUseCase } from '../domain/use-cases/UnlockThreadUseCase';
-import { PinThreadUseCase } from '../domain/use-cases/PinThreadUseCase';
-import { UnpinThreadUseCase } from '../domain/use-cases/UnpinThreadUseCase';
-import { AssignRoleUseCase } from '../domain/use-cases/AssignRoleUseCase';
-import { RevokeRoleUseCase } from '../domain/use-cases/RevokeRoleUseCase';
-import { GetModerationAuditLogsUseCase } from '../domain/use-cases/GetModerationAuditLogsUseCase';
+import { GetReportsUseCase } from '../domain/use-cases/reports/GetReportsUseCase';
+import { GetReportDetailsUseCase } from '../domain/use-cases/reports/GetReportDetailsUseCase';
+import { ResolveReportUseCase } from '../domain/use-cases/reports/ResolveReportUseCase';
+import { DismissReportUseCase } from '../domain/use-cases/reports/DismissReportUseCase';
+import { BanUserUseCase } from '../domain/use-cases/moderation/BanUserUseCase';
+import { UnbanUserUseCase } from '../domain/use-cases/moderation/UnbanUserUseCase';
+import { GetUserBansUseCase } from '../domain/use-cases/moderation/GetUserBansUseCase';
+import { LockThreadUseCase } from '../domain/use-cases/threads/LockThreadUseCase';
+import { UnlockThreadUseCase } from '../domain/use-cases/threads/UnlockThreadUseCase';
+import { PinThreadUseCase } from '../domain/use-cases/threads/PinThreadUseCase';
+import { UnpinThreadUseCase } from '../domain/use-cases/threads/UnpinThreadUseCase';
+import { AssignRoleUseCase } from '../domain/use-cases/roles/AssignRoleUseCase';
+import { RevokeRoleUseCase } from '../domain/use-cases/roles/RevokeRoleUseCase';
+import { GetModerationAuditLogsUseCase } from '../domain/use-cases/moderation/GetModerationAuditLogsUseCase';
 
 export const createModerationUseCases = (infra: Infrastructure) => {
   const {

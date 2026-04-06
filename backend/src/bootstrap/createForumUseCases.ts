@@ -1,23 +1,23 @@
 import { Infrastructure } from './createInfrastructure';
-import { GetCategoriesUseCase } from '../domain/use-cases/GetCategoriesUseCase';
-import { GetCategoryThreadsUseCase } from '../domain/use-cases/GetCategoryThreadsUseCase';
-import { CreateThreadUseCase } from '../domain/use-cases/CreateThreadUseCase';
-import { GetThreadUseCase } from '../domain/use-cases/GetThreadUseCase';
-import { CreateCategoryUseCase } from '../domain/use-cases/CreateCategoryUseCase';
-import { UpdateCategoryUseCase } from '../domain/use-cases/UpdateCategoryUseCase';
-import { CreatePostUseCase } from '../domain/use-cases/CreatePostUseCase';
-import { DeletePostUseCase } from '../domain/use-cases/DeletePostUseCase';
-import { DeleteThreadUseCase } from '../domain/use-cases/DeleteThreadUseCase';
-import { ReportPostUseCase } from '../domain/use-cases/ReportPostUseCase';
-import { UpdatePostUseCase } from '../domain/use-cases/UpdatePostUseCase';
-import { ReactToPostUseCase } from '../domain/use-cases/ReactToPostUseCase';
-import { RemoveReactionUseCase } from '../domain/use-cases/RemoveReactionUseCase';
-import { SubscribeToThreadUseCase } from '../domain/use-cases/SubscribeToThreadUseCase';
-import { UnsubscribeFromThreadUseCase } from '../domain/use-cases/UnsubscribeFromThreadUseCase';
-import { SearchThreadsUseCase } from '../domain/use-cases/SearchThreadsUseCase';
-import { SearchPostsUseCase } from '../domain/use-cases/SearchPostsUseCase';
-import { SavePostUseCase } from '../domain/use-cases/SavePostUseCase';
-import { UnsavePostUseCase } from '../domain/use-cases/UnsavePostUseCase';
+import { GetCategoriesUseCase } from '../domain/use-cases/categories/GetCategoriesUseCase';
+import { GetCategoryThreadsUseCase } from '../domain/use-cases/categories/GetCategoryThreadsUseCase';
+import { CreateThreadUseCase } from '../domain/use-cases/threads/CreateThreadUseCase';
+import { GetThreadUseCase } from '../domain/use-cases/threads/GetThreadUseCase';
+import { CreateCategoryUseCase } from '../domain/use-cases/categories/CreateCategoryUseCase';
+import { UpdateCategoryUseCase } from '../domain/use-cases/categories/UpdateCategoryUseCase';
+import { CreatePostUseCase } from '../domain/use-cases/posts/CreatePostUseCase';
+import { DeletePostUseCase } from '../domain/use-cases/posts/DeletePostUseCase';
+import { DeleteThreadUseCase } from '../domain/use-cases/threads/DeleteThreadUseCase';
+import { ReportPostUseCase } from '../domain/use-cases/reports/ReportPostUseCase';
+import { UpdatePostUseCase } from '../domain/use-cases/posts/UpdatePostUseCase';
+import { ReactToPostUseCase } from '../domain/use-cases/reactions/ReactToPostUseCase';
+import { RemoveReactionUseCase } from '../domain/use-cases/reactions/RemoveReactionUseCase';
+import { SubscribeToThreadUseCase } from '../domain/use-cases/threads/SubscribeToThreadUseCase';
+import { UnsubscribeFromThreadUseCase } from '../domain/use-cases/threads/UnsubscribeFromThreadUseCase';
+import { SearchThreadsUseCase } from '../domain/use-cases/threads/SearchThreadsUseCase';
+import { SearchPostsUseCase } from '../domain/use-cases/posts/SearchPostsUseCase';
+import { SavePostUseCase } from '../domain/use-cases/posts/SavePostUseCase';
+import { UnsavePostUseCase } from '../domain/use-cases/posts/UnsavePostUseCase';
 
 export const createForumUseCases = (infra: Infrastructure) => {
   const {
