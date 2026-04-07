@@ -1,3 +1,4 @@
+import { ActivityCategoryFilter } from '../types/ActivityCategoryFilter.js';
 import { Thread } from '../entities/Thread';
 import { Pagination } from '../types/Pagination';
 import { ForumHomeThread } from '../types/ForumHomeThread.js';
@@ -14,6 +15,12 @@ export interface IThreadRepository {
     categoryId?: string;
     pagination: Pagination;
   }): Promise<{ threads: Thread[]; total: number }>;
+  findPaginatedByAuthor(input: {
+    authorId: string;
+    categoryId?: string;
+    pagination: Pagination;
+  }): Promise<{ threads: PublicProfileThread[]; total: number }>;
+  findAuthorCategories(authorId: string): Promise<ActivityCategoryFilter[]>;
   findRecent(limit: number): Promise<ForumHomeThread[]>;
   findTrending(input: { limit: number; since: Date }): Promise<ForumHomeThread[]>;
   countCreatedSince(since: Date): Promise<number>;

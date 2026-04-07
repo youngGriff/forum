@@ -3,6 +3,7 @@ import { Db } from '../db';
 import { categories, files, threads, users } from '../db/schema';
 import { Thread } from '../../domain/entities/Thread';
 import { IThreadRepository } from '../../domain/repositories/IThreadRepository';
+import { ActivityCategoryFilter } from '../../domain/types/ActivityCategoryFilter.js';
 import { Pagination } from '../../domain/types/Pagination';
 import { ForumHomeThread } from '../../domain/types/ForumHomeThread.js';
 import { PublicProfileThread } from '../../domain/types/PublicProfileThread.js';
@@ -74,6 +75,62 @@ export class DrizzleThreadRepository implements IThreadRepository {
       threads: threadRows,
       total: Number(totalRows[0]?.count ?? 0),
     };
+  }
+
+  async findPaginatedByAuthor(input: {
+    authorId: string;
+    categoryId?: string;
+    pagination: Pagination;
+  }): Promise<{ threads: PublicProfileThread[]; total: number }> {
+    const offset = (input.pagination.page - 1) * input.pagination.limit;
+    const whereClause = and(
+      eq(threads.authorId, input.authorId),
+      isNull(threads.deletedAt),
+      ...(input.categoryId ? [eq(threads.categoryId, input.categoryId)] : []),
+    );
+
+    const [threadRows, totalRows] = await Promise.all([
+      this.db
+        .select({
+          id: threads.id,
+          title: threads.title,
+          isPinned: threads.isPinned,
+          isLocked: threads.isLocked,
+          viewCount: threads.viewCount,
+          createdAt: threads.createdAt,
+          updatedAt: threads.updatedAt,
+          category: {
+            id: categories.id,
+            name: categories.name,
+            slug: categories.slug,
+          },
+        })
+        .from(threads)
+        .innerJoin(categories, eq(threads.categoryId, categories.id))
+        .where(whereClause)
+        .orderBy(desc(threads.updatedAt))
+        .limit(input.pagination.limit)
+        .offset(offset),
+      this.db.select({ count: count() }).from(threads).where(whereClause),
+    ]);
+
+    return {
+      threads: threadRows,
+      total: Number(totalRows[0]?.count ?? 0),
+    };
+  }
+
+  async findAuthorCategories(authorId: string): Promise<ActivityCategoryFilter[]> {
+    return this.db
+      .selectDistinct({
+        id: categories.id,
+        name: categories.name,
+        slug: categories.slug,
+      })
+      .from(threads)
+      .innerJoin(categories, eq(threads.categoryId, categories.id))
+      .where(and(eq(threads.authorId, authorId), isNull(threads.deletedAt)))
+      .orderBy(categories.name);
   }
 
   async findRecent(limit: number): Promise<ForumHomeThread[]> {

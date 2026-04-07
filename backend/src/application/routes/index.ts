@@ -33,6 +33,7 @@ import { SearchPostsUseCase } from '../../domain/use-cases/posts/SearchPostsUseC
 import { SavePostUseCase } from '../../domain/use-cases/posts/SavePostUseCase';
 import { UnsavePostUseCase } from '../../domain/use-cases/posts/UnsavePostUseCase';
 import { GetPublicUserProfileUseCase } from '../../domain/use-cases/users/GetPublicUserProfileUseCase';
+import { GetPublicUserActivityUseCase } from '../../domain/use-cases/users/GetPublicUserActivityUseCase.js';
 import { SearchMentionableUsersUseCase } from '../../domain/use-cases/users/SearchMentionableUsersUseCase';
 import { GetReportsUseCase } from '../../domain/use-cases/reports/GetReportsUseCase';
 import { ResolveReportUseCase } from '../../domain/use-cases/reports/ResolveReportUseCase';
@@ -81,6 +82,7 @@ export type ApiRoutesOptions = {
   searchThreadsUseCase: SearchThreadsUseCase;
   searchPostsUseCase: SearchPostsUseCase;
   getPublicUserProfileUseCase: GetPublicUserProfileUseCase;
+  getPublicUserActivityUseCase: GetPublicUserActivityUseCase;
   searchMentionableUsersUseCase: SearchMentionableUsersUseCase;
   createThreadUseCase: CreateThreadUseCase;
   getThreadUseCase: GetThreadUseCase;
@@ -140,6 +142,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     searchThreadsUseCase,
     searchPostsUseCase,
     getPublicUserProfileUseCase,
+    getPublicUserActivityUseCase,
     searchMentionableUsersUseCase,
     createThreadUseCase,
     getThreadUseCase,
@@ -205,6 +208,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     searchThreadsUseCase,
     searchPostsUseCase,
     getPublicUserProfileUseCase,
+    getPublicUserActivityUseCase,
     searchMentionableUsersUseCase,
     createThreadUseCase,
     getThreadUseCase,

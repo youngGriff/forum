@@ -27,6 +27,8 @@ export const queryKeys = {
   },
   users: {
     profile: (username: string) => ['users', 'profile', username] as const,
+    activity: (username: string, type: string, categoryId: string, page: number) =>
+      ['users', 'activity', username, type, categoryId, page] as const,
   },
   moderation: {
     audit: (

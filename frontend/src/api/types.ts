@@ -144,6 +144,32 @@ export type PublicUserProfileResponse = {
   };
 };
 
+export type ActivityCategoryFilter = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+export type PublicUserActivityType = 'threads' | 'posts';
+
+export type PublicUserActivityResponse = {
+  data: {
+    user: PublicUser & {
+      createdAt: string;
+    };
+    type: PublicUserActivityType;
+    categories: ActivityCategoryFilter[];
+    items: PublicProfileThread[] | PublicProfilePost[];
+  };
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    type: PublicUserActivityType;
+    categoryId: string | null;
+  };
+};
+
 export type MentionSuggestionResponse = {
   data: PublicUser[];
 };

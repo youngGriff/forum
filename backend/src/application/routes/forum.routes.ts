@@ -20,6 +20,7 @@ import { SearchPostsUseCase } from '../../domain/use-cases/posts/SearchPostsUseC
 import { SavePostUseCase } from '../../domain/use-cases/posts/SavePostUseCase';
 import { UnsavePostUseCase } from '../../domain/use-cases/posts/UnsavePostUseCase';
 import { GetPublicUserProfileUseCase } from '../../domain/use-cases/users/GetPublicUserProfileUseCase';
+import { GetPublicUserActivityUseCase } from '../../domain/use-cases/users/GetPublicUserActivityUseCase.js';
 import { SearchMentionableUsersUseCase } from '../../domain/use-cases/users/SearchMentionableUsersUseCase';
 
 export type ForumRoutesOptions = {
@@ -29,6 +30,7 @@ export type ForumRoutesOptions = {
   searchThreadsUseCase: SearchThreadsUseCase;
   searchPostsUseCase: SearchPostsUseCase;
   getPublicUserProfileUseCase: GetPublicUserProfileUseCase;
+  getPublicUserActivityUseCase: GetPublicUserActivityUseCase;
   searchMentionableUsersUseCase: SearchMentionableUsersUseCase;
   createThreadUseCase: CreateThreadUseCase;
   getThreadUseCase: GetThreadUseCase;
@@ -87,6 +89,64 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       );
 
       return reply.send({ data: users });
+    },
+  );
+
+  fastify.get(
+    '/users/:username/activity',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['username'],
+          properties: {
+            username: { type: 'string', minLength: 3, maxLength: 50 },
+          },
+          additionalProperties: false,
+        },
+        querystring: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', enum: ['threads', 'posts'] },
+            categoryId: { type: 'string', format: 'uuid' },
+            page: { type: 'integer', minimum: 1 },
+            limit: { type: 'integer', minimum: 1, maximum: 50 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { username } = request.params as { username: string };
+      const { type, categoryId } = request.query as {
+        type?: 'threads' | 'posts';
+        categoryId?: string;
+        page?: number;
+        limit?: number;
+      };
+      const pagination = toPagination(request.query as { page?: number; limit?: number });
+      const activity = await options.getPublicUserActivityUseCase.execute({
+        username,
+        type: type ?? 'threads',
+        categoryId,
+        pagination,
+      });
+
+      return reply.send({
+        data: {
+          user: activity.user,
+          type: activity.type,
+          categories: activity.categories,
+          items: activity.items,
+        },
+        meta: {
+          total: activity.pagination.total,
+          page: activity.pagination.page,
+          limit: activity.pagination.limit,
+          type: activity.type,
+          categoryId: categoryId ?? null,
+        },
+      });
     },
   );
 

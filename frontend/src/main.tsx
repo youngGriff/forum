@@ -17,6 +17,10 @@ const PublicUserProfilePage = lazyNamed(
   () => import('./pages/PublicUserProfilePage'),
   'PublicUserProfilePage',
 );
+const PublicUserActivityPage = lazyNamed(
+  () => import('./pages/PublicUserActivityPage'),
+  'PublicUserActivityPage',
+);
 const CategoryPage = lazyNamed(() => import('./pages/CategoryPage'), 'CategoryPage');
 const ThreadPage = lazyNamed(() => import('./pages/ThreadPage'), 'ThreadPage');
 const LoginPage = lazyNamed(() => import('./pages/LoginPage'), 'LoginPage');
@@ -72,6 +76,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route index element={<HomePage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/u/:username" element={<PublicUserProfilePage />} />
+              <Route path="/u/:username/activity" element={<PublicUserActivityPage />} />
               <Route path="/c/:slug" element={<CategoryPage />} />
               <Route path="/t/:id" element={<ThreadPage />} />
 

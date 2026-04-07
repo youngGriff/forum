@@ -150,6 +150,15 @@ export const PublicUserProfilePage = () => {
             </div>
           </section>
 
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to={`/u/${profile.user.username}/activity?type=threads`}>
+              <Button>View all activity</Button>
+            </Link>
+            <Link to={`/u/${profile.user.username}/activity?type=posts`}>
+              <Button variant="secondary">Jump to posts</Button>
+            </Link>
+          </div>
+
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
               <div className="flex items-center justify-between gap-3">

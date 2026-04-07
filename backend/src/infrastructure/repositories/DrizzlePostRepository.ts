@@ -3,6 +3,7 @@ import { Db } from '../db';
 import { categories, posts, threads } from '../db/schema';
 import { Post } from '../../domain/entities/Post';
 import { IPostRepository } from '../../domain/repositories/IPostRepository';
+import { ActivityCategoryFilter } from '../../domain/types/ActivityCategoryFilter.js';
 import { Pagination } from '../../domain/types/Pagination';
 import { PublicProfilePost } from '../../domain/types/PublicProfilePost.js';
 import { PostSearchRecord } from '../../domain/types/PostSearchRecord';
@@ -122,6 +123,72 @@ export class DrizzlePostRepository implements IPostRepository {
       posts: postRows,
       total: Number(totalRows[0]?.count ?? 0),
     };
+  }
+
+  async findPaginatedByAuthor(input: {
+    authorId: string;
+    categoryId?: string;
+    pagination: Pagination;
+  }): Promise<{ posts: PublicProfilePost[]; total: number }> {
+    const offset = (input.pagination.page - 1) * input.pagination.limit;
+    const filters = [
+      eq(posts.authorId, input.authorId),
+      isNull(posts.deletedAt),
+      isNull(threads.deletedAt),
+      ...(input.categoryId ? [eq(threads.categoryId, input.categoryId)] : []),
+    ];
+    const whereClause = and(...filters);
+
+    const [postRows, totalRows] = await Promise.all([
+      this.db
+        .select({
+          id: posts.id,
+          threadId: posts.threadId,
+          createdAt: posts.createdAt,
+          updatedAt: posts.updatedAt,
+          excerpt: sql<string>`left(${posts.content}, 240)`,
+          thread: {
+            id: threads.id,
+            title: threads.title,
+          },
+          category: {
+            id: categories.id,
+            name: categories.name,
+            slug: categories.slug,
+          },
+        })
+        .from(posts)
+        .innerJoin(threads, eq(posts.threadId, threads.id))
+        .innerJoin(categories, eq(threads.categoryId, categories.id))
+        .where(whereClause)
+        .orderBy(desc(posts.createdAt))
+        .limit(input.pagination.limit)
+        .offset(offset),
+      this.db
+        .select({ count: count() })
+        .from(posts)
+        .innerJoin(threads, eq(posts.threadId, threads.id))
+        .where(whereClause),
+    ]);
+
+    return {
+      posts: postRows,
+      total: Number(totalRows[0]?.count ?? 0),
+    };
+  }
+
+  async findAuthorCategories(authorId: string): Promise<ActivityCategoryFilter[]> {
+    return this.db
+      .selectDistinct({
+        id: categories.id,
+        name: categories.name,
+        slug: categories.slug,
+      })
+      .from(posts)
+      .innerJoin(threads, eq(posts.threadId, threads.id))
+      .innerJoin(categories, eq(threads.categoryId, categories.id))
+      .where(and(eq(posts.authorId, authorId), isNull(posts.deletedAt), isNull(threads.deletedAt)))
+      .orderBy(categories.name);
   }
 
   async countCreatedSince(since: Date): Promise<number> {
