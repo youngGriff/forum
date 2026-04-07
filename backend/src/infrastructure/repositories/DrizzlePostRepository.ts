@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, isNull, or, sql } from 'drizzle-orm';
 import { Db } from '../db';
 import { categories, posts, threads } from '../db/schema';
 import { Post } from '../../domain/entities/Post';
@@ -122,6 +122,16 @@ export class DrizzlePostRepository implements IPostRepository {
       posts: postRows,
       total: Number(totalRows[0]?.count ?? 0),
     };
+  }
+
+  async countCreatedSince(since: Date): Promise<number> {
+    const rows = await this.db
+      .select({ count: count() })
+      .from(posts)
+      .innerJoin(threads, eq(posts.threadId, threads.id))
+      .where(and(isNull(posts.deletedAt), isNull(threads.deletedAt), gte(posts.createdAt, since)));
+
+    return Number(rows[0]?.count ?? 0);
   }
 
   async findRecentByAuthor(authorId: string, limit: number): Promise<PublicProfilePost[]> {

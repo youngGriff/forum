@@ -1,9 +1,10 @@
-import { and, count, desc, eq, ilike, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ilike, isNull, sql } from 'drizzle-orm';
 import { Db } from '../db';
-import { categories, threads } from '../db/schema';
+import { categories, files, threads, users } from '../db/schema';
 import { Thread } from '../../domain/entities/Thread';
 import { IThreadRepository } from '../../domain/repositories/IThreadRepository';
 import { Pagination } from '../../domain/types/Pagination';
+import { ForumHomeThread } from '../../domain/types/ForumHomeThread.js';
 import { PublicProfileThread } from '../../domain/types/PublicProfileThread.js';
 
 export class DrizzleThreadRepository implements IThreadRepository {
@@ -73,6 +74,92 @@ export class DrizzleThreadRepository implements IThreadRepository {
       threads: threadRows,
       total: Number(totalRows[0]?.count ?? 0),
     };
+  }
+
+  async findRecent(limit: number): Promise<ForumHomeThread[]> {
+    return this.db
+      .select({
+        id: threads.id,
+        title: threads.title,
+        isPinned: threads.isPinned,
+        isLocked: threads.isLocked,
+        viewCount: threads.viewCount,
+        createdAt: threads.createdAt,
+        updatedAt: threads.updatedAt,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          slug: categories.slug,
+        },
+        author: {
+          id: users.id,
+          username: users.username,
+          avatarUrl: files.publicUrl,
+        },
+      })
+      .from(threads)
+      .innerJoin(categories, eq(threads.categoryId, categories.id))
+      .innerJoin(users, eq(threads.authorId, users.id))
+      .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
+      .where(and(isNull(threads.deletedAt), isNull(users.deletedAt)))
+      .orderBy(desc(threads.updatedAt))
+      .limit(limit);
+  }
+
+  async findTrending(input: { limit: number; since: Date }): Promise<ForumHomeThread[]> {
+    const sinceIso = input.since.toISOString();
+    const trendingScore = sql<number>`
+      (${threads.viewCount} * 1.0)
+      + (extract(epoch from (${threads.updatedAt} - ${sinceIso}::timestamptz)) / 3600.0)
+    `;
+
+    return this.db
+      .select({
+        id: threads.id,
+        title: threads.title,
+        isPinned: threads.isPinned,
+        isLocked: threads.isLocked,
+        viewCount: threads.viewCount,
+        createdAt: threads.createdAt,
+        updatedAt: threads.updatedAt,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          slug: categories.slug,
+        },
+        author: {
+          id: users.id,
+          username: users.username,
+          avatarUrl: files.publicUrl,
+        },
+      })
+      .from(threads)
+      .innerJoin(categories, eq(threads.categoryId, categories.id))
+      .innerJoin(users, eq(threads.authorId, users.id))
+      .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
+      .where(and(isNull(threads.deletedAt), isNull(users.deletedAt), gte(threads.updatedAt, input.since)))
+      .orderBy(desc(trendingScore), desc(threads.viewCount), desc(threads.updatedAt))
+      .limit(input.limit);
+  }
+
+  async countCreatedSince(since: Date): Promise<number> {
+    const rows = await this.db
+      .select({ count: count() })
+      .from(threads)
+      .where(and(isNull(threads.deletedAt), gte(threads.createdAt, since)));
+
+    return Number(rows[0]?.count ?? 0);
+  }
+
+  async countActiveCategoriesSince(since: Date): Promise<number> {
+    const rows = await this.db
+      .select({
+        count: sql<number>`count(distinct ${threads.categoryId})`,
+      })
+      .from(threads)
+      .where(and(isNull(threads.deletedAt), gte(threads.updatedAt, since)));
+
+    return Number(rows[0]?.count ?? 0);
   }
 
   async findRecentByAuthor(authorId: string, limit: number): Promise<PublicProfileThread[]> {

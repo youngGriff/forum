@@ -194,6 +194,15 @@ export type Category = {
   createdAt: string;
 };
 
+export type HomeCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  displayOrder: number;
+  threadCount: number;
+};
+
 export type ThreadSummary = {
   id: string;
   title: string;
@@ -214,6 +223,37 @@ export type ThreadSearchResult = ThreadSummary & {
     id: string;
     name: string;
     slug: string;
+  };
+};
+
+export type HomeThread = {
+  id: string;
+  title: string;
+  isPinned: boolean;
+  isLocked: boolean;
+  viewCount: number;
+  createdAt: string;
+  updatedAt: string;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+  author: PublicUser;
+};
+
+export type ForumHomeResponse = {
+  data: {
+    pinnedCategories: HomeCategory[];
+    recentThreads: HomeThread[];
+    trendingThreads: HomeThread[];
+    stats: {
+      threadsToday: number;
+      postsToday: number;
+      activeCategoriesToday: number;
+      totalCategories: number;
+      generatedAt: string;
+    };
   };
 };
 

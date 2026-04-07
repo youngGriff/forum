@@ -1,5 +1,6 @@
 import { Infrastructure } from './createInfrastructure';
 import { GetCategoriesUseCase } from '../domain/use-cases/categories/GetCategoriesUseCase';
+import { GetForumHomeUseCase } from '../domain/use-cases/home/GetForumHomeUseCase';
 import { GetCategoryThreadsUseCase } from '../domain/use-cases/categories/GetCategoryThreadsUseCase';
 import { CreateThreadUseCase } from '../domain/use-cases/threads/CreateThreadUseCase';
 import { GetThreadUseCase } from '../domain/use-cases/threads/GetThreadUseCase';
@@ -41,6 +42,11 @@ export const createForumUseCases = (infra: Infrastructure) => {
   } = infra;
 
   const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepository);
+  const getForumHomeUseCase = new GetForumHomeUseCase(
+    categoryRepository,
+    threadRepository,
+    postRepository,
+  );
   const getCategoryThreadsUseCase = new GetCategoryThreadsUseCase(
     categoryRepository,
     threadRepository,
@@ -136,6 +142,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
 
   return {
     getCategoriesUseCase,
+    getForumHomeUseCase,
     getCategoryThreadsUseCase,
     searchThreadsUseCase,
     searchPostsUseCase,

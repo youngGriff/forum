@@ -1,6 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import { CreateThreadUseCase } from '../../domain/use-cases/threads/CreateThreadUseCase';
 import { CreateCategoryUseCase } from '../../domain/use-cases/categories/CreateCategoryUseCase';
+import { GetForumHomeUseCase } from '../../domain/use-cases/home/GetForumHomeUseCase.js';
 import { CreatePostUseCase } from '../../domain/use-cases/posts/CreatePostUseCase';
 import { UpdatePostUseCase } from '../../domain/use-cases/posts/UpdatePostUseCase';
 import { ReactToPostUseCase } from '../../domain/use-cases/reactions/ReactToPostUseCase';
@@ -22,6 +23,7 @@ import { GetPublicUserProfileUseCase } from '../../domain/use-cases/users/GetPub
 import { SearchMentionableUsersUseCase } from '../../domain/use-cases/users/SearchMentionableUsersUseCase';
 
 export type ForumRoutesOptions = {
+  getForumHomeUseCase: GetForumHomeUseCase;
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
   searchThreadsUseCase: SearchThreadsUseCase;
@@ -52,6 +54,11 @@ const toPagination = (query: { page?: number; limit?: number }) => {
 };
 
 export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastify, options) => {
+  fastify.get('/home', async (_request, reply) => {
+    const home = await options.getForumHomeUseCase.execute();
+    return reply.send({ data: home });
+  });
+
   fastify.get('/categories', async (_request, reply) => {
     const categories = await options.getCategoriesUseCase.execute();
     return reply.send({ data: categories });

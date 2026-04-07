@@ -13,6 +13,7 @@ import { ResendVerificationEmailUseCase } from '../../domain/use-cases/auth/Rese
 import { RequestPasswordResetUseCase } from '../../domain/use-cases/auth/RequestPasswordResetUseCase';
 import { ResetPasswordUseCase } from '../../domain/use-cases/auth/ResetPasswordUseCase';
 import { GetCategoriesUseCase } from '../../domain/use-cases/categories/GetCategoriesUseCase';
+import { GetForumHomeUseCase } from '../../domain/use-cases/home/GetForumHomeUseCase.js';
 import { GetCategoryThreadsUseCase } from '../../domain/use-cases/categories/GetCategoryThreadsUseCase';
 import { CreateThreadUseCase } from '../../domain/use-cases/threads/CreateThreadUseCase';
 import { GetThreadUseCase } from '../../domain/use-cases/threads/GetThreadUseCase';
@@ -75,6 +76,7 @@ export type ApiRoutesOptions = {
   updateAccountProfileUseCase: UpdateAccountProfileUseCase;
   changePasswordUseCase: ChangePasswordUseCase;
   getCategoriesUseCase: GetCategoriesUseCase;
+  getForumHomeUseCase: GetForumHomeUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
   searchThreadsUseCase: SearchThreadsUseCase;
   searchPostsUseCase: SearchPostsUseCase;
@@ -133,6 +135,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     updateAccountProfileUseCase,
     changePasswordUseCase,
     getCategoriesUseCase,
+    getForumHomeUseCase,
     getCategoryThreadsUseCase,
     searchThreadsUseCase,
     searchPostsUseCase,
@@ -197,6 +200,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
 
   await fastify.register<ForumRoutesOptions>(forumRoutes, {
     getCategoriesUseCase,
+    getForumHomeUseCase,
     getCategoryThreadsUseCase,
     searchThreadsUseCase,
     searchPostsUseCase,

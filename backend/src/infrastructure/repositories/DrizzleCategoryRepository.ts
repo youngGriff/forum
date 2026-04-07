@@ -1,8 +1,9 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, count, eq, isNull, sql } from 'drizzle-orm';
 import { Db } from '../db';
-import { categories } from '../db/schema';
+import { categories, threads } from '../db/schema';
 import { Category } from '../../domain/entities/Category';
 import { ICategoryRepository } from '../../domain/repositories/ICategoryRepository';
+import { ForumHomeCategory } from '../../domain/types/ForumHomeCategory.js';
 
 export class DrizzleCategoryRepository implements ICategoryRepository {
   constructor(private readonly db: Db) {}
@@ -12,6 +13,33 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
       .select()
       .from(categories)
       .orderBy(asc(categories.displayOrder), asc(categories.name));
+  }
+
+  async findFeatured(limit: number): Promise<ForumHomeCategory[]> {
+    const rows = await this.db
+      .select({
+        id: categories.id,
+        name: categories.name,
+        slug: categories.slug,
+        description: categories.description,
+        displayOrder: categories.displayOrder,
+        threadCount: count(threads.id),
+      })
+      .from(categories)
+      .leftJoin(threads, sql`${threads.categoryId} = ${categories.id} and ${threads.deletedAt} is null`)
+      .groupBy(categories.id)
+      .orderBy(asc(categories.displayOrder), asc(categories.name))
+      .limit(limit);
+
+    return rows.map((row) => ({
+      ...row,
+      threadCount: Number(row.threadCount ?? 0),
+    }));
+  }
+
+  async countAll(): Promise<number> {
+    const rows = await this.db.select({ count: count() }).from(categories);
+    return Number(rows[0]?.count ?? 0);
   }
 
   async findById(id: string): Promise<Category | null> {

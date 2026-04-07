@@ -1,4 +1,7 @@
 export const queryKeys = {
+  home: {
+    forum: () => ['home', 'forum'] as const,
+  },
   threads: {
     byCategory: (slug: string, page: number) => ['threads', slug, page] as const,
     all: (slug: string) => ['threads', slug] as const,

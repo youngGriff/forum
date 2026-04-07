@@ -15,6 +15,7 @@ export interface IPostRepository {
     categoryId?: string;
     pagination: Pagination;
   }): Promise<{ posts: PostSearchRecord[]; total: number }>;
+  countCreatedSince(since: Date): Promise<number>;
   findRecentByAuthor(authorId: string, limit: number): Promise<PublicProfilePost[]>;
   countByAuthor(authorId: string): Promise<number>;
   create(dto: Omit<Post, 'id' | 'createdAt' | 'updatedAt'>): Promise<Post>;

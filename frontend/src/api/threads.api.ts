@@ -1,11 +1,17 @@
 import { api } from './client';
 import {
   Category,
+  ForumHomeResponse,
   PaginatedResponse,
   PostSearchResponse,
   ThreadSearchResponse,
   ThreadSummary,
 } from './types';
+
+export const getForumHome = async () => {
+  const { data } = await api.get<ForumHomeResponse>('home');
+  return data;
+};
 
 export const getCategories = async () => {
   const { data } = await api.get<{ data: Category[] }>('categories');
