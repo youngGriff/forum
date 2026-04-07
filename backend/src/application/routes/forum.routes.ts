@@ -1,4 +1,6 @@
 import { FastifyPluginAsync } from 'fastify';
+import { ApplicationError } from '../../domain/ApplicationError.js';
+import { ValidationError } from '../../domain/errors.js';
 import { CreateThreadUseCase } from '../../domain/use-cases/threads/CreateThreadUseCase';
 import { CreateCategoryUseCase } from '../../domain/use-cases/categories/CreateCategoryUseCase';
 import { GetForumHomeUseCase } from '../../domain/use-cases/home/GetForumHomeUseCase.js';
@@ -19,6 +21,7 @@ import { SearchThreadsUseCase } from '../../domain/use-cases/threads/SearchThrea
 import { SearchPostsUseCase } from '../../domain/use-cases/posts/SearchPostsUseCase';
 import { SavePostUseCase } from '../../domain/use-cases/posts/SavePostUseCase';
 import { UnsavePostUseCase } from '../../domain/use-cases/posts/UnsavePostUseCase';
+import { UploadPostImageUseCase } from '../../domain/use-cases/posts/UploadPostImageUseCase.js';
 import { GetPublicUserProfileUseCase } from '../../domain/use-cases/users/GetPublicUserProfileUseCase';
 import { GetPublicUserActivityUseCase } from '../../domain/use-cases/users/GetPublicUserActivityUseCase.js';
 import { SearchMentionableUsersUseCase } from '../../domain/use-cases/users/SearchMentionableUsersUseCase';
@@ -47,6 +50,7 @@ export type ForumRoutesOptions = {
   unsubscribeFromThreadUseCase: UnsubscribeFromThreadUseCase;
   savePostUseCase: SavePostUseCase;
   unsavePostUseCase: UnsavePostUseCase;
+  uploadPostImageUseCase: UploadPostImageUseCase;
 };
 
 const toPagination = (query: { page?: number; limit?: number }) => {
@@ -54,6 +58,8 @@ const toPagination = (query: { page?: number; limit?: number }) => {
   const limit = Math.min(100, Math.max(1, Number(query.limit ?? 20)));
   return { page, limit };
 };
+
+const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastify, options) => {
   fastify.get('/home', async (_request, reply) => {
@@ -257,6 +263,47 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
           category: result.category,
         },
       });
+    },
+  );
+
+  fastify.post(
+    '/uploads/images',
+    {
+      config: {
+        multipartOptions: {
+          limits: {
+            fileSize: 8 * 1024 * 1024,
+            files: 1,
+          },
+        },
+      },
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+    },
+    async (request, reply) => {
+      const image = await request.file();
+
+      if (!image) {
+        throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'Image file is required');
+      }
+
+      if (!ALLOWED_IMAGE_MIME_TYPES.includes(image.mimetype)) {
+        throw new ValidationError(
+          ApplicationError.VALIDATION_ERROR,
+          `Invalid file type. Allowed types: ${ALLOWED_IMAGE_MIME_TYPES.join(', ')}`,
+        );
+      }
+
+      const buffer = await image.toBuffer();
+      const upload = await options.uploadPostImageUseCase.execute({
+        userId: request.user.id,
+        file: {
+          buffer,
+          mimeType: image.mimetype,
+          originalName: image.filename,
+        },
+      });
+
+      return reply.code(201).send({ data: upload });
     },
   );
 

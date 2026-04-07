@@ -9,6 +9,7 @@ import {
   reportPost,
   savePost,
   unsavePost,
+  uploadComposerImage,
   updatePost,
 } from '../api/posts.api';
 import { deleteThread } from '../api/threads.api';
@@ -38,6 +39,7 @@ import { queryKeys } from '../lib/queryKeys';
 import { authStore } from '../store/authStore';
 import { useCanModerateCategory } from '../store/useCanModerateCategory';
 import { normalizeApiError } from '../lib/apiErrors';
+import { useLocalStorageDraft } from '../hooks/useLocalStorageDraft';
 import { usePostReaction } from '../hooks/usePostReaction';
 import { useThreadSubscription } from '../hooks/useThreadSubscription';
 import { PostReactions } from '../components/post/PostReactions';
@@ -72,12 +74,10 @@ export const ThreadPage = () => {
   const userId = user?.id ?? null;
   const activeBan = authStore((s) => s.activeBan);
   const isAdmin = authStore((s) => s.permissions.isAdmin);
-  const [content, setContent] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
-  const [editContent, setEditContent] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
   const [deleteThreadOpen, setDeleteThreadOpen] = useState(false);
   const [deletePostId, setDeletePostId] = useState<string | null>(null);
@@ -96,6 +96,27 @@ export const ThreadPage = () => {
   const threadLocked = Boolean(data?.data.thread.isLocked);
   const threadPinned = Boolean(data?.data.thread.isPinned);
   const isSubscribed = Boolean(data?.data.thread.isSubscribed);
+  const editingPost = data?.data.posts.find((post) => post.id === editingPostId) ?? null;
+  const {
+    value: content,
+    setValue: setContent,
+    clearDraft: clearReplyDraft,
+    lastSavedAt: replyDraftSavedAt,
+    restoredFromDraft: replyDraftRestored,
+  } = useLocalStorageDraft({
+    storageKey: id ? `thread:${id}:reply-draft` : null,
+    initialValue: '',
+  });
+  const {
+    value: editContent,
+    setValue: setEditContent,
+    clearDraft: clearEditDraft,
+    lastSavedAt: editDraftSavedAt,
+    restoredFromDraft: editDraftRestored,
+  } = useLocalStorageDraft({
+    storageKey: editingPostId && id ? `thread:${id}:edit-draft:${editingPostId}` : null,
+    initialValue: editingPost?.content ?? '',
+  });
   const canWrite = Boolean(userId) && !activeBan && !threadLocked;
   const canDeleteThread =
     Boolean(userId) && !activeBan && (Boolean(isAdmin) || data?.data.thread.authorId === userId);
@@ -109,6 +130,40 @@ export const ThreadPage = () => {
     return `You are banned${until}. Reason: ${activeBan.reason}`;
   }, [activeBan]);
 
+  const handleComposerImageUpload = async (file: File) => {
+    const result = await uploadComposerImage(file);
+    return result.data;
+  };
+
+  const replyDraftMessage = useMemo(() => {
+    if (replyDraftRestored && content.trim()) {
+      return 'Recovered your local draft.';
+    }
+    if (replyDraftSavedAt && content.trim()) {
+      return `Draft saved locally at ${new Date(replyDraftSavedAt).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      })}.`;
+    }
+    return 'Draft autosaves locally in this browser.';
+  }, [content, replyDraftRestored, replyDraftSavedAt]);
+
+  const editDraftMessage = useMemo(() => {
+    if (!editingPostId) {
+      return null;
+    }
+    if (editDraftRestored && editContent.trim()) {
+      return 'Recovered your local edit draft.';
+    }
+    if (editDraftSavedAt && editContent.trim()) {
+      return `Draft saved locally at ${new Date(editDraftSavedAt).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      })}.`;
+    }
+    return 'Draft autosaves locally in this browser.';
+  }, [editContent, editDraftRestored, editDraftSavedAt, editingPostId]);
+
   const createPostMutation = useMutation({
     mutationFn: async () => {
       if (!id) throw new Error('Missing thread id');
@@ -116,6 +171,7 @@ export const ThreadPage = () => {
     },
     onSuccess: async () => {
       setContent('');
+      clearReplyDraft();
       setFormError(null);
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
     },
@@ -254,8 +310,8 @@ export const ThreadPage = () => {
       updatePost(input.postId, input.content),
     onSuccess: async () => {
       setEditError(null);
+      clearEditDraft();
       setEditingPostId(null);
-      setEditContent('');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
     },
     onError: (err) => {
@@ -633,7 +689,6 @@ export const ThreadPage = () => {
                     onClick={() => {
                       setEditError(null);
                       setEditingPostId(post.id);
-                      setEditContent(post.content);
                       requestAnimationFrame(() => {
                         editTextareaRef.current?.focus();
                       });
@@ -663,16 +718,21 @@ export const ThreadPage = () => {
                   disabled={updatePostMutation.isPending}
                   textareaRef={editTextareaRef}
                   minHeightClassName="min-h-28"
+                  onUploadImage={handleComposerImageUpload}
                 />
                 <div className="mt-3 flex items-center justify-between gap-3">
-                  <p className="text-xs text-white/50">{editContent.trim().length}/10000</p>
+                  <div>
+                    <p className="text-xs text-white/50">{editContent.trim().length}/10000</p>
+                    {editDraftMessage ? (
+                      <p className="mt-1 text-xs text-white/45">{editDraftMessage}</p>
+                    ) : null}
+                  </div>
                   <div className="flex items-center gap-2">
                     <Button
                       type="button"
                       variant="secondary"
                       onClick={() => {
                         setEditingPostId(null);
-                        setEditContent('');
                         setEditError(null);
                       }}
                     >
@@ -745,9 +805,13 @@ export const ThreadPage = () => {
               disabled={!canWrite || createPostMutation.isPending}
               textareaRef={replyTextareaRef}
               previewEmptyMessage="Nothing to preview yet. Start writing and your markdown will render here."
+              onUploadImage={handleComposerImageUpload}
             />
             <div className="mt-3 flex items-center justify-between gap-3">
-              <p className="text-xs text-white/50">{content.trim().length}/10000</p>
+              <div>
+                <p className="text-xs text-white/50">{content.trim().length}/10000</p>
+                <p className="mt-1 text-xs text-white/45">{replyDraftMessage}</p>
+              </div>
               <Button type="submit" disabled={!canWrite || createPostMutation.isPending}>
                 Post reply
               </Button>

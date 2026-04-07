@@ -186,6 +186,14 @@ export type AvatarUploadResponse = {
   };
 };
 
+export type ComposerImageUploadResponse = {
+  data: {
+    url: string;
+    markdown: string;
+    altText: string;
+  };
+};
+
 export type RegisterResponse = {
   data: {
     emailSent: boolean;

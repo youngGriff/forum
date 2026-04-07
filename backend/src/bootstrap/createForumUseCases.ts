@@ -19,9 +19,11 @@ import { SearchThreadsUseCase } from '../domain/use-cases/threads/SearchThreadsU
 import { SearchPostsUseCase } from '../domain/use-cases/posts/SearchPostsUseCase';
 import { SavePostUseCase } from '../domain/use-cases/posts/SavePostUseCase';
 import { UnsavePostUseCase } from '../domain/use-cases/posts/UnsavePostUseCase';
+import { UploadPostImageUseCase } from '../domain/use-cases/posts/UploadPostImageUseCase';
 import { GetPublicUserProfileUseCase } from '../domain/use-cases/users/GetPublicUserProfileUseCase';
 import { GetPublicUserActivityUseCase } from '../domain/use-cases/users/GetPublicUserActivityUseCase';
 import { SearchMentionableUsersUseCase } from '../domain/use-cases/users/SearchMentionableUsersUseCase';
+import { env } from '../infrastructure/config/env.js';
 
 export const createForumUseCases = (infra: Infrastructure) => {
   const {
@@ -30,6 +32,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
       threadRepository,
       threadSubscriptionRepository,
       savedPostRepository,
+      fileRepository,
       postRepository,
       reactionRepository,
       userRepository,
@@ -38,7 +41,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
       reportRepository,
       moderationAuditRepository,
     },
-    services: { permissionService, notificationService },
+    services: { fileStorage, logger, permissionService, notificationService },
     uow,
   } = infra;
 
@@ -145,6 +148,13 @@ export const createForumUseCases = (infra: Infrastructure) => {
   );
   const savePostUseCase = new SavePostUseCase(postRepository, savedPostRepository);
   const unsavePostUseCase = new UnsavePostUseCase(postRepository, savedPostRepository);
+  const uploadPostImageUseCase = new UploadPostImageUseCase(
+    banRepository,
+    fileStorage,
+    fileRepository,
+    env.storage.bucket,
+    logger,
+  );
 
   return {
     getCategoriesUseCase,
@@ -170,6 +180,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     unsubscribeFromThreadUseCase,
     savePostUseCase,
     unsavePostUseCase,
+    uploadPostImageUseCase,
   };
 };
 

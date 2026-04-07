@@ -100,6 +100,20 @@ export const MarkdownContent = ({
               />
             );
           },
+          img(props) {
+            const src = typeof props.src === 'string' ? props.src : '';
+            const alt = typeof props.alt === 'string' ? props.alt : 'Embedded image';
+
+            return (
+              <img
+                {...props}
+                src={src}
+                alt={alt}
+                loading="lazy"
+                className="mt-4 max-h-[28rem] w-full rounded-2xl border border-white/10 bg-black/20 object-contain shadow-[0_24px_60px_rgba(0,0,0,0.28)] first:mt-0"
+              />
+            );
+          },
         }}
       >
         {linkifyMentions(content)}

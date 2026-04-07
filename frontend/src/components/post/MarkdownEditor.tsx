@@ -1,4 +1,5 @@
 import React, {
+  DragEvent,
   KeyboardEvent,
   useCallback,
   useEffect,
@@ -12,9 +13,11 @@ import {
   Bold,
   Code,
   Eye,
+  ImagePlus,
   Italic,
   Link2,
   List,
+  LoaderCircle,
   MessageSquareQuote,
   PencilLine,
 } from 'lucide-react';
@@ -23,16 +26,19 @@ import { Textarea } from '../ui/textarea';
 import { MarkdownContent } from './MarkdownContent';
 import { getMentionSuggestions } from '../../api/users.api';
 import { PublicUser } from '../../api/types';
+import { normalizeApiError } from '../../lib/apiErrors';
 
 type MarkdownEditorProps = {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   disabled?: boolean;
-  textareaRef?: React.RefObject<HTMLTextAreaElement>;
+  textareaRef?: React.MutableRefObject<HTMLTextAreaElement | null>;
   previewEmptyMessage?: string;
   className?: string;
   minHeightClassName?: string;
+  onUploadImage?: (file: File) => Promise<{ markdown: string }>;
+  uploadButtonLabel?: string;
 };
 
 type MentionContext = {
@@ -42,6 +48,7 @@ type MentionContext = {
 };
 
 const mentionContextPattern = /(^|[\s(>])@([A-Za-z0-9_]{1,50})$/;
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 const wrapSelection = (input: {
   textarea: HTMLTextAreaElement;
@@ -83,6 +90,24 @@ const prefixSelectionLines = (input: {
   };
 };
 
+const insertAtSelection = (input: {
+  textarea: HTMLTextAreaElement;
+  currentValue: string;
+  insertion: string;
+}) => {
+  const { textarea, currentValue, insertion } = input;
+  const start = textarea.selectionStart ?? currentValue.length;
+  const end = textarea.selectionEnd ?? currentValue.length;
+  const nextValue = `${currentValue.slice(0, start)}${insertion}${currentValue.slice(end)}`;
+  const nextCaret = start + insertion.length;
+
+  return {
+    value: nextValue,
+    selectionStart: nextCaret,
+    selectionEnd: nextCaret,
+  };
+};
+
 const getMentionContext = (value: string, caret: number): MentionContext | null => {
   const beforeCaret = value.slice(0, caret);
   const match = beforeCaret.match(mentionContextPattern);
@@ -101,6 +126,8 @@ const getMentionContext = (value: string, caret: number): MentionContext | null 
   };
 };
 
+const isImageFile = (file: File) => ALLOWED_IMAGE_TYPES.includes(file.type);
+
 export const MarkdownEditor = ({
   value,
   onChange,
@@ -110,17 +137,29 @@ export const MarkdownEditor = ({
   previewEmptyMessage = 'Nothing to preview yet.',
   className = '',
   minHeightClassName = 'min-h-32',
+  onUploadImage,
+  uploadButtonLabel = 'Image',
 }: MarkdownEditorProps) => {
   const [mode, setMode] = useState<'write' | 'preview'>('write');
   const [mentionContext, setMentionContext] = useState<MentionContext | null>(null);
   const [mentionSuggestions, setMentionSuggestions] = useState<PublicUser[]>([]);
   const [isMentionLoading, setIsMentionLoading] = useState(false);
   const [activeMentionIndex, setActiveMentionIndex] = useState(0);
+  const [isDragActive, setIsDragActive] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
+  const dragDepthRef = useRef(0);
+  const valueRef = useRef(value);
   const internalTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const mirrorRef = useRef<HTMLDivElement | null>(null);
   const markerRef = useRef<HTMLSpanElement | null>(null);
   const mentionDropdownRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
 
   const getTextareaElement = () => textareaRef?.current ?? internalTextareaRef.current;
   const syncMentionDropdownPosition = useCallback(() => {
@@ -332,7 +371,7 @@ export const MarkdownEditor = ({
       return;
     }
     const replacement = `@${user.username} `;
-    const nextValue = `${value.slice(0, mentionContext.start)}${replacement}${value.slice(mentionContext.end)}`;
+    const nextValue = `${valueRef.current.slice(0, mentionContext.start)}${replacement}${valueRef.current.slice(mentionContext.end)}`;
     const nextCaret = mentionContext.start + replacement.length;
 
     onChange(nextValue);
@@ -343,6 +382,73 @@ export const MarkdownEditor = ({
       textarea.focus();
       textarea.setSelectionRange(nextCaret, nextCaret);
     });
+  };
+
+  const insertUploadedMarkdown = useCallback(
+    (markdown: string) => {
+      const textarea = getTextareaElement();
+      if (!textarea) {
+        onChange(`${valueRef.current.trimEnd()}\n${markdown}\n`);
+        return;
+      }
+
+      const start = textarea.selectionStart ?? valueRef.current.length;
+      const end = textarea.selectionEnd ?? valueRef.current.length;
+      const prefix =
+        start > 0 && valueRef.current[start - 1] !== '\n' ? '\n' : '';
+      const suffix =
+        end < valueRef.current.length ? (valueRef.current[end] !== '\n' ? '\n' : '') : '\n';
+      const next = insertAtSelection({
+        textarea,
+        currentValue: valueRef.current,
+        insertion: `${prefix}${markdown}${suffix}`,
+      });
+
+      onChange(next.value);
+      setMode('write');
+      requestAnimationFrame(() => {
+        textarea.focus();
+        textarea.setSelectionRange(next.selectionStart, next.selectionEnd);
+      });
+    },
+    [onChange, textareaRef],
+  );
+
+  const handleFiles = useCallback(
+    async (files: FileList | File[]) => {
+      if (!onUploadImage || disabled) {
+        return;
+      }
+
+      const imageFiles = Array.from(files).filter(isImageFile);
+      if (imageFiles.length === 0) {
+        setUploadError('Drop or choose a JPG, PNG, WEBP, or GIF image.');
+        return;
+      }
+
+      setUploadError(null);
+      setIsUploadingImage(true);
+
+      try {
+        for (const file of imageFiles) {
+          const result = await onUploadImage(file);
+          insertUploadedMarkdown(result.markdown);
+        }
+      } catch (error) {
+        setUploadError(normalizeApiError(error).message);
+      } finally {
+        setIsUploadingImage(false);
+      }
+    },
+    [disabled, insertUploadedMarkdown, onUploadImage],
+  );
+
+  const openFilePicker = () => {
+    if (!onUploadImage || disabled || isUploadingImage) {
+      return;
+    }
+
+    fileInputRef.current?.click();
   };
 
   const handleTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -383,8 +489,65 @@ export const MarkdownEditor = ({
     }
   };
 
+  const handleDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    if (!onUploadImage || disabled || !event.dataTransfer.types.includes('Files')) {
+      return;
+    }
+
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    setIsDragActive(true);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!onUploadImage || disabled) {
+      return;
+    }
+
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (!onUploadImage || disabled) {
+      return;
+    }
+
+    event.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDragActive(false);
+    }
+  };
+
+  const handleDrop = async (event: DragEvent<HTMLDivElement>) => {
+    if (!onUploadImage || disabled) {
+      return;
+    }
+
+    event.preventDefault();
+    dragDepthRef.current = 0;
+    setIsDragActive(false);
+    await handleFiles(event.dataTransfer.files);
+  };
+
   return (
     <div className={`rounded-2xl border border-white/10 bg-black/15 p-2 ${className}`}>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={ALLOWED_IMAGE_TYPES.join(',')}
+        className="hidden"
+        onChange={async (event) => {
+          const files = event.target.files;
+          if (!files) {
+            return;
+          }
+          await handleFiles(files);
+          event.target.value = '';
+        }}
+      />
+
       <div className="flex flex-wrap items-center gap-2 border-b border-white/8 pb-2">
         <Button
           type="button"
@@ -425,10 +588,30 @@ export const MarkdownEditor = ({
             </Button>
           );
         })}
+
+        {onUploadImage ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={disabled || isUploadingImage}
+            onClick={openFilePicker}
+            title={uploadButtonLabel}
+          >
+            {isUploadingImage ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+            <span className="hidden sm:inline">{uploadButtonLabel}</span>
+          </Button>
+        ) : null}
       </div>
 
       {mode === 'write' ? (
-        <div className="relative mt-3">
+        <div
+          className="relative mt-3"
+          onDragEnter={handleDragEnter}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
           {mentionContext ? (
             <div
               ref={mirrorRef}
@@ -445,7 +628,7 @@ export const MarkdownEditor = ({
             ref={(node) => {
               internalTextareaRef.current = node;
               if (textareaRef) {
-                (textareaRef as React.MutableRefObject<HTMLTextAreaElement | null>).current = node;
+                textareaRef.current = node;
               }
             }}
             className={`resize-y border-0 bg-transparent px-2 focus-visible:ring-0 ${minHeightClassName}`}
@@ -464,6 +647,12 @@ export const MarkdownEditor = ({
             placeholder={placeholder}
             disabled={disabled}
           />
+
+          {isDragActive && onUploadImage ? (
+            <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-2xl border border-dashed border-cyan-300/45 bg-cyan-400/10 text-sm font-medium text-cyan-100 backdrop-blur-sm">
+              Drop image files to upload and insert them inline.
+            </div>
+          ) : null}
 
           {(isMentionLoading || mentionSuggestions.length > 0) && mode === 'write' ? (
             <div
@@ -519,6 +708,16 @@ export const MarkdownEditor = ({
           {previewEmptyMessage}
         </div>
       )}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-white/45">
+        <p>
+          {onUploadImage
+            ? 'Markdown + mentions supported. Drag images in or use the image button for inline embeds.'
+            : 'Markdown + mentions supported.'}
+        </p>
+        {isUploadingImage ? <p className="text-cyan-100">Uploading image...</p> : null}
+      </div>
+      {uploadError ? <p className="mt-2 px-1 text-sm text-red-400">{uploadError}</p> : null}
     </div>
   );
 };

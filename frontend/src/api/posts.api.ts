@@ -1,5 +1,12 @@
 import { api } from './client';
-import { PostItem, ReactionSummary, ReactionType, Report, ThreadPageResponse } from './types';
+import {
+  ComposerImageUploadResponse,
+  PostItem,
+  ReactionSummary,
+  ReactionType,
+  Report,
+  ThreadPageResponse,
+} from './types';
 
 export const getThread = async (threadId: string, page = 1) => {
   const { data } = await api.get<ThreadPageResponse>(`threads/${threadId}`, {
@@ -27,6 +34,19 @@ export const updatePost = async (postId: string, content: string) => {
 
 export const reportPost = async (postId: string, reason: string) => {
   const { data } = await api.post<{ data: Report }>(`posts/${postId}/report`, { reason });
+  return data;
+};
+
+export const uploadComposerImage = async (file: File) => {
+  const formData = new FormData();
+  formData.append('image', file);
+
+  const { data } = await api.post<ComposerImageUploadResponse>('uploads/images', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+
   return data;
 };
 
