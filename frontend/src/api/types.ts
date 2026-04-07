@@ -90,6 +90,53 @@ export type AccountSavedPostsResponse = {
   data: SavedPost[];
 };
 
+export type PublicProfileThread = {
+  id: string;
+  title: string;
+  isPinned: boolean;
+  isLocked: boolean;
+  viewCount: number;
+  createdAt: string;
+  updatedAt: string;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+};
+
+export type PublicProfilePost = {
+  id: string;
+  threadId: string;
+  createdAt: string;
+  updatedAt: string;
+  excerpt: string;
+  thread: {
+    id: string;
+    title: string;
+  };
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+};
+
+export type PublicUserProfileResponse = {
+  data: {
+    user: PublicUser & {
+      createdAt: string;
+    };
+    badges: {
+      isAdmin: boolean;
+      isModerator: boolean;
+      moderatorCategoryCount: number;
+    };
+    recentThreads: PublicProfileThread[];
+    recentPosts: PublicProfilePost[];
+  };
+};
+
 export type ChangePasswordResponse = {
   data: {
     changed: boolean;

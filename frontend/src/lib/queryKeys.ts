@@ -22,6 +22,9 @@ export const queryKeys = {
     subscriptions: (limit: number) => ['account', 'subscriptions', limit] as const,
     subscriptionsAll: () => ['account', 'subscriptions'] as const,
   },
+  users: {
+    profile: (username: string) => ['users', 'profile', username] as const,
+  },
   moderation: {
     audit: (
       action: string,

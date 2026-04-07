@@ -1,5 +1,6 @@
 import { Thread } from '../entities/Thread';
 import { Pagination } from '../types/Pagination';
+import { PublicProfileThread } from '../types/PublicProfileThread.js';
 
 export interface IThreadRepository {
   findById(id: string): Promise<Thread | null>;
@@ -12,6 +13,7 @@ export interface IThreadRepository {
     categoryId?: string;
     pagination: Pagination;
   }): Promise<{ threads: Thread[]; total: number }>;
+  findRecentByAuthor(authorId: string, limit: number): Promise<PublicProfileThread[]>;
   create(dto: Omit<Thread, 'id' | 'createdAt' | 'updatedAt'>): Promise<Thread>;
   update(thread: Thread): Promise<void>;
   incrementViewCount(threadId: string): Promise<void>;

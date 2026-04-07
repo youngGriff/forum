@@ -18,6 +18,7 @@ import { SearchThreadsUseCase } from '../domain/use-cases/threads/SearchThreadsU
 import { SearchPostsUseCase } from '../domain/use-cases/posts/SearchPostsUseCase';
 import { SavePostUseCase } from '../domain/use-cases/posts/SavePostUseCase';
 import { UnsavePostUseCase } from '../domain/use-cases/posts/UnsavePostUseCase';
+import { GetPublicUserProfileUseCase } from '../domain/use-cases/users/GetPublicUserProfileUseCase';
 
 export const createForumUseCases = (infra: Infrastructure) => {
   const {
@@ -53,6 +54,12 @@ export const createForumUseCases = (infra: Infrastructure) => {
     categoryRepository,
     postRepository,
     userRepository,
+  );
+  const getPublicUserProfileUseCase = new GetPublicUserProfileUseCase(
+    userRepository,
+    userRoleRepository,
+    threadRepository,
+    postRepository,
   );
   const createThreadUseCase = new CreateThreadUseCase(uow, userRepository, banRepository);
   const getThreadUseCase = new GetThreadUseCase(
@@ -123,6 +130,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     getCategoryThreadsUseCase,
     searchThreadsUseCase,
     searchPostsUseCase,
+    getPublicUserProfileUseCase,
     createThreadUseCase,
     getThreadUseCase,
     createCategoryUseCase,

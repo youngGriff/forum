@@ -4,6 +4,7 @@ import { categories, posts, threads } from '../db/schema';
 import { Post } from '../../domain/entities/Post';
 import { IPostRepository } from '../../domain/repositories/IPostRepository';
 import { Pagination } from '../../domain/types/Pagination';
+import { PublicProfilePost } from '../../domain/types/PublicProfilePost.js';
 import { PostSearchRecord } from '../../domain/types/PostSearchRecord';
 
 export class DrizzlePostRepository implements IPostRepository {
@@ -121,6 +122,32 @@ export class DrizzlePostRepository implements IPostRepository {
       posts: postRows,
       total: Number(totalRows[0]?.count ?? 0),
     };
+  }
+
+  async findRecentByAuthor(authorId: string, limit: number): Promise<PublicProfilePost[]> {
+    return this.db
+      .select({
+        id: posts.id,
+        threadId: posts.threadId,
+        createdAt: posts.createdAt,
+        updatedAt: posts.updatedAt,
+        excerpt: sql<string>`left(${posts.content}, 240)`,
+        thread: {
+          id: threads.id,
+          title: threads.title,
+        },
+        category: {
+          id: categories.id,
+          name: categories.name,
+          slug: categories.slug,
+        },
+      })
+      .from(posts)
+      .innerJoin(threads, eq(posts.threadId, threads.id))
+      .innerJoin(categories, eq(threads.categoryId, categories.id))
+      .where(and(eq(posts.authorId, authorId), isNull(posts.deletedAt), isNull(threads.deletedAt)))
+      .orderBy(desc(posts.createdAt))
+      .limit(limit);
   }
 
   async create(dto: Omit<Post, 'id' | 'createdAt' | 'updatedAt'>): Promise<Post> {

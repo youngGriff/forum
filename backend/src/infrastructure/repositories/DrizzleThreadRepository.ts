@@ -1,9 +1,10 @@
 import { and, count, desc, eq, ilike, isNull, sql } from 'drizzle-orm';
 import { Db } from '../db';
-import { threads } from '../db/schema';
+import { categories, threads } from '../db/schema';
 import { Thread } from '../../domain/entities/Thread';
 import { IThreadRepository } from '../../domain/repositories/IThreadRepository';
 import { Pagination } from '../../domain/types/Pagination';
+import { PublicProfileThread } from '../../domain/types/PublicProfileThread.js';
 
 export class DrizzleThreadRepository implements IThreadRepository {
   constructor(private readonly db: Db) {}
@@ -72,6 +73,29 @@ export class DrizzleThreadRepository implements IThreadRepository {
       threads: threadRows,
       total: Number(totalRows[0]?.count ?? 0),
     };
+  }
+
+  async findRecentByAuthor(authorId: string, limit: number): Promise<PublicProfileThread[]> {
+    return this.db
+      .select({
+        id: threads.id,
+        title: threads.title,
+        isPinned: threads.isPinned,
+        isLocked: threads.isLocked,
+        viewCount: threads.viewCount,
+        createdAt: threads.createdAt,
+        updatedAt: threads.updatedAt,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          slug: categories.slug,
+        },
+      })
+      .from(threads)
+      .innerJoin(categories, eq(threads.categoryId, categories.id))
+      .where(and(eq(threads.authorId, authorId), isNull(threads.deletedAt)))
+      .orderBy(desc(threads.updatedAt))
+      .limit(limit);
   }
 
   async create(dto: Omit<Thread, 'id' | 'createdAt' | 'updatedAt'>): Promise<Thread> {

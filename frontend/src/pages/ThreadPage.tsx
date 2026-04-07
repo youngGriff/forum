@@ -480,7 +480,12 @@ export const ThreadPage = () => {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm text-cyan-200">{post.author.username}</p>
+                <Link
+                  className="text-sm text-cyan-200 transition hover:text-cyan-100"
+                  to={`/u/${post.author.username}`}
+                >
+                  {post.author.username}
+                </Link>
                 {post.updatedAt !== post.createdAt ? (
                   <p className="mt-1 text-xs text-white/35">
                     edited {new Date(post.updatedAt).toLocaleString()}

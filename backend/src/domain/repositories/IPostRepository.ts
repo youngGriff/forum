@@ -1,5 +1,6 @@
 import { Post } from '../entities/Post';
 import { Pagination } from '../types/Pagination';
+import { PublicProfilePost } from '../types/PublicProfilePost.js';
 import { PostSearchRecord } from '../types/PostSearchRecord';
 
 export interface IPostRepository {
@@ -14,6 +15,7 @@ export interface IPostRepository {
     categoryId?: string;
     pagination: Pagination;
   }): Promise<{ posts: PostSearchRecord[]; total: number }>;
+  findRecentByAuthor(authorId: string, limit: number): Promise<PublicProfilePost[]>;
   create(dto: Omit<Post, 'id' | 'createdAt' | 'updatedAt'>): Promise<Post>;
   update(post: Post): Promise<void>;
   softDelete(postId: string, deletedBy: string, reason?: string | null): Promise<void>;

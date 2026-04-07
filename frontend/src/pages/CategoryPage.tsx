@@ -99,10 +99,9 @@ export const CategoryPage = () => {
           </div>
         ) : null}
         {data?.data.map((thread) => (
-          <Link
+          <div
             key={thread.id}
-            to={`/t/${thread.id}`}
-            className="block rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-cyan-300/40 hover:bg-white/[0.05]"
+            className="rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-cyan-300/40 hover:bg-white/[0.05]"
           >
             <div className="flex items-center gap-2">
               {thread.isPinned ? (
@@ -114,13 +113,19 @@ export const CategoryPage = () => {
                 <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs text-amber-200">
                   Locked
                 </span>
-              ) : null}
+                ) : null}
             </div>
-            <h2 className="mt-3 text-lg font-medium text-white">{thread.title}</h2>
+            <Link to={`/t/${thread.id}`}>
+              <h2 className="mt-3 text-lg font-medium text-white">{thread.title}</h2>
+            </Link>
             <p className="mt-2 text-sm text-white/60">
-              By {thread.author.username} · {thread.viewCount} views
+              By{' '}
+              <Link className="text-cyan-200 hover:text-cyan-100" to={`/u/${thread.author.username}`}>
+                {thread.author.username}
+              </Link>{' '}
+              · {thread.viewCount} views
             </p>
-          </Link>
+          </div>
         ))}
       </div>
     </div>

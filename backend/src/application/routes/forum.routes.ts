@@ -18,12 +18,14 @@ import { SearchThreadsUseCase } from '../../domain/use-cases/threads/SearchThrea
 import { SearchPostsUseCase } from '../../domain/use-cases/posts/SearchPostsUseCase';
 import { SavePostUseCase } from '../../domain/use-cases/posts/SavePostUseCase';
 import { UnsavePostUseCase } from '../../domain/use-cases/posts/UnsavePostUseCase';
+import { GetPublicUserProfileUseCase } from '../../domain/use-cases/users/GetPublicUserProfileUseCase';
 
 export type ForumRoutesOptions = {
   getCategoriesUseCase: GetCategoriesUseCase;
   getCategoryThreadsUseCase: GetCategoryThreadsUseCase;
   searchThreadsUseCase: SearchThreadsUseCase;
   searchPostsUseCase: SearchPostsUseCase;
+  getPublicUserProfileUseCase: GetPublicUserProfileUseCase;
   createThreadUseCase: CreateThreadUseCase;
   getThreadUseCase: GetThreadUseCase;
   createCategoryUseCase: CreateCategoryUseCase;
@@ -52,6 +54,28 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     const categories = await options.getCategoriesUseCase.execute();
     return reply.send({ data: categories });
   });
+
+  fastify.get(
+    '/users/:username',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['username'],
+          properties: {
+            username: { type: 'string', minLength: 3, maxLength: 50 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { username } = request.params as { username: string };
+      const profile = await options.getPublicUserProfileUseCase.execute(username);
+
+      return reply.send({ data: profile });
+    },
+  );
 
   fastify.get(
     '/search/threads',

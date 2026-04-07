@@ -1,0 +1,47 @@
+import { NotFoundError } from '../../errors.js';
+import { IUserRepository } from '../../repositories/IUserRepository.js';
+import { IUserRoleRepository } from '../../repositories/IUserRoleRepository.js';
+import { IThreadRepository } from '../../repositories/IThreadRepository.js';
+import { IPostRepository } from '../../repositories/IPostRepository.js';
+import { PublicUserProfile } from '../../types/PublicUserProfile.js';
+
+export class GetPublicUserProfileUseCase {
+  constructor(
+    private readonly userRepository: IUserRepository,
+    private readonly userRoleRepository: IUserRoleRepository,
+    private readonly threadRepository: IThreadRepository,
+    private readonly postRepository: IPostRepository,
+  ) {}
+
+  async execute(username: string): Promise<PublicUserProfile> {
+    const user = await this.userRepository.findByUsername(username);
+
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    const [roles, recentThreads, recentPosts] = await Promise.all([
+      this.userRoleRepository.findByUserId(user.id),
+      this.threadRepository.findRecentByAuthor(user.id, 5),
+      this.postRepository.findRecentByAuthor(user.id, 8),
+    ]);
+
+    const moderatorCategoryCount = roles.filter((role) => role.role === 'moderator').length;
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        avatarUrl: user.avatarUrl,
+        createdAt: user.createdAt,
+      },
+      badges: {
+        isAdmin: roles.some((role) => role.role === 'admin'),
+        isModerator: moderatorCategoryCount > 0,
+        moderatorCategoryCount,
+      },
+      recentThreads,
+      recentPosts,
+    };
+  }
+}
