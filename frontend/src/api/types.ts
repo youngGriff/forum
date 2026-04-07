@@ -134,6 +134,13 @@ export type PublicUserProfileResponse = {
     };
     recentThreads: PublicProfileThread[];
     recentPosts: PublicProfilePost[];
+    stats: {
+      threadCount: number;
+      postCount: number;
+      reactionsReceived: number;
+      karma: number;
+      reactionBreakdown: Record<ReactionType, number>;
+    };
   };
 };
 

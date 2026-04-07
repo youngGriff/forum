@@ -16,6 +16,7 @@ export interface IPostRepository {
     pagination: Pagination;
   }): Promise<{ posts: PostSearchRecord[]; total: number }>;
   findRecentByAuthor(authorId: string, limit: number): Promise<PublicProfilePost[]>;
+  countByAuthor(authorId: string): Promise<number>;
   create(dto: Omit<Post, 'id' | 'createdAt' | 'updatedAt'>): Promise<Post>;
   update(post: Post): Promise<void>;
   softDelete(postId: string, deletedBy: string, reason?: string | null): Promise<void>;

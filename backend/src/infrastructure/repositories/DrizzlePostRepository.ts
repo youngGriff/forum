@@ -150,6 +150,16 @@ export class DrizzlePostRepository implements IPostRepository {
       .limit(limit);
   }
 
+  async countByAuthor(authorId: string): Promise<number> {
+    const rows = await this.db
+      .select({ count: count() })
+      .from(posts)
+      .innerJoin(threads, eq(posts.threadId, threads.id))
+      .where(and(eq(posts.authorId, authorId), isNull(posts.deletedAt), isNull(threads.deletedAt)));
+
+    return Number(rows[0]?.count ?? 0);
+  }
+
   async create(dto: Omit<Post, 'id' | 'createdAt' | 'updatedAt'>): Promise<Post> {
     const rows = await this.db
       .insert(posts)

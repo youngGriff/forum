@@ -6,6 +6,11 @@ import { normalizeApiError } from '../lib/apiErrors';
 import { queryKeys } from '../lib/queryKeys';
 
 const formatDate = (value: string) => new Date(value).toLocaleString();
+const formatShortDate = (value: string) =>
+  new Date(value).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'long',
+  });
 
 export const PublicUserProfilePage = () => {
   const { username } = useParams();
@@ -77,6 +82,71 @@ export const PublicUserProfilePage = () => {
                   </span>
                 ) : null}
               </div>
+            </div>
+          </section>
+
+          <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <p className="text-xs uppercase tracking-[0.18em] text-white/45">Member since</p>
+              <p className="mt-3 text-lg font-semibold text-white">
+                {formatShortDate(profile.user.createdAt)}
+              </p>
+              <p className="mt-2 text-xs text-white/50">Still showing up for the conversation.</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <p className="text-xs uppercase tracking-[0.18em] text-white/45">Threads</p>
+              <p className="mt-3 text-3xl font-semibold text-white">{profile.stats.threadCount}</p>
+              <p className="mt-2 text-xs text-white/50">Topics started by this member.</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <p className="text-xs uppercase tracking-[0.18em] text-white/45">Posts</p>
+              <p className="mt-3 text-3xl font-semibold text-white">{profile.stats.postCount}</p>
+              <p className="mt-2 text-xs text-white/50">Replies and discussion touches.</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <p className="text-xs uppercase tracking-[0.18em] text-white/45">Reactions received</p>
+              <p className="mt-3 text-3xl font-semibold text-white">
+                {profile.stats.reactionsReceived}
+              </p>
+              <p className="mt-2 text-xs text-white/50">Signals picked up from other members.</p>
+            </div>
+            <div className="rounded-2xl border border-cyan-300/15 bg-cyan-400/5 p-5">
+              <p className="text-xs uppercase tracking-[0.18em] text-cyan-200/75">Karma</p>
+              <p className="mt-3 text-3xl font-semibold text-cyan-100">{profile.stats.karma}</p>
+              <p className="mt-2 text-xs text-cyan-100/60">
+                Weighted from likes, hearts, fire, laughs, and thinking reactions.
+              </p>
+            </div>
+          </section>
+
+          <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.18em] text-cyan-300/75">
+                  Reaction mix
+                </p>
+                <h2 className="mt-2 text-2xl font-semibold text-white">How the community reacts</h2>
+              </div>
+            </div>
+
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              {([
+                ['like', 'Like'],
+                ['heart', 'Heart'],
+                ['fire', 'Fire'],
+                ['thinking', 'Thinking'],
+                ['laugh', 'Laugh'],
+              ] as const).map(([type, label]) => (
+                <div
+                  key={type}
+                  className="rounded-2xl border border-white/10 bg-black/10 p-4"
+                >
+                  <p className="text-xs uppercase tracking-[0.18em] text-white/45">{label}</p>
+                  <p className="mt-3 text-2xl font-semibold text-white">
+                    {profile.stats.reactionBreakdown[type]}
+                  </p>
+                </div>
+              ))}
             </div>
           </section>
 

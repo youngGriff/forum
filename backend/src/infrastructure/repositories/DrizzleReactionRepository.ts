@@ -1,6 +1,6 @@
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 import { Db } from '../db';
-import { postReactions } from '../db/schema';
+import { postReactions, posts, threads } from '../db/schema';
 import { IReactionRepository } from '../../domain/repositories/IReactionRepository';
 import { Reaction, ReactionType } from '../../domain/entities/Reaction';
 import { ReactionSummary } from '../../domain/types/ReactionSummary';
@@ -23,6 +23,14 @@ const createEmptySummary = (): ReactionSummary => ({
   ),
   userReaction: null,
 });
+
+const reactionWeights: Record<ReactionType, number> = {
+  [ReactionType.LIKE]: 1,
+  [ReactionType.HEART]: 2,
+  [ReactionType.FIRE]: 2,
+  [ReactionType.THINKING]: 1,
+  [ReactionType.LAUGH]: 1,
+};
 
 export class DrizzleReactionRepository implements IReactionRepository {
   constructor(private readonly db: Db) {}
@@ -98,5 +106,43 @@ export class DrizzleReactionRepository implements IReactionRepository {
     }
 
     return summaryMap;
+  }
+
+  async getReceivedStats(authorId: string): Promise<{
+    reactionsReceived: number;
+    karma: number;
+    reactionBreakdown: Record<ReactionType, number>;
+  }> {
+    const rows = await this.db
+      .select({
+        type: postReactions.type,
+        count: count(),
+      })
+      .from(postReactions)
+      .innerJoin(posts, eq(postReactions.postId, posts.id))
+      .innerJoin(threads, eq(posts.threadId, threads.id))
+      .where(and(eq(posts.authorId, authorId), isNull(posts.deletedAt), isNull(threads.deletedAt)))
+      .groupBy(postReactions.type);
+
+    const reactionBreakdown = reactionTypes.reduce<Record<ReactionType, number>>((acc, type) => {
+      acc[type] = 0;
+      return acc;
+    }, {} as Record<ReactionType, number>);
+
+    for (const row of rows) {
+      reactionBreakdown[row.type] = Number(row.count ?? 0);
+    }
+
+    const reactionsReceived = Object.values(reactionBreakdown).reduce((sum, value) => sum + value, 0);
+    const karma = reactionTypes.reduce(
+      (sum, type) => sum + reactionBreakdown[type] * reactionWeights[type],
+      0,
+    );
+
+    return {
+      reactionsReceived,
+      karma,
+      reactionBreakdown,
+    };
   }
 }

@@ -98,6 +98,15 @@ export class DrizzleThreadRepository implements IThreadRepository {
       .limit(limit);
   }
 
+  async countByAuthor(authorId: string): Promise<number> {
+    const rows = await this.db
+      .select({ count: count() })
+      .from(threads)
+      .where(and(eq(threads.authorId, authorId), isNull(threads.deletedAt)));
+
+    return Number(rows[0]?.count ?? 0);
+  }
+
   async create(dto: Omit<Thread, 'id' | 'createdAt' | 'updatedAt'>): Promise<Thread> {
     const rows = await this.db
       .insert(threads)

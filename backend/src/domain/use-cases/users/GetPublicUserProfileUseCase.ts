@@ -3,6 +3,7 @@ import { IUserRepository } from '../../repositories/IUserRepository.js';
 import { IUserRoleRepository } from '../../repositories/IUserRoleRepository.js';
 import { IThreadRepository } from '../../repositories/IThreadRepository.js';
 import { IPostRepository } from '../../repositories/IPostRepository.js';
+import { IReactionRepository } from '../../repositories/IReactionRepository.js';
 import { PublicUserProfile } from '../../types/PublicUserProfile.js';
 
 export class GetPublicUserProfileUseCase {
@@ -11,6 +12,7 @@ export class GetPublicUserProfileUseCase {
     private readonly userRoleRepository: IUserRoleRepository,
     private readonly threadRepository: IThreadRepository,
     private readonly postRepository: IPostRepository,
+    private readonly reactionRepository: IReactionRepository,
   ) {}
 
   async execute(username: string): Promise<PublicUserProfile> {
@@ -20,10 +22,14 @@ export class GetPublicUserProfileUseCase {
       throw new NotFoundError('User not found');
     }
 
-    const [roles, recentThreads, recentPosts] = await Promise.all([
+    const [roles, recentThreads, recentPosts, threadCount, postCount, reactionStats] =
+      await Promise.all([
       this.userRoleRepository.findByUserId(user.id),
       this.threadRepository.findRecentByAuthor(user.id, 5),
       this.postRepository.findRecentByAuthor(user.id, 8),
+      this.threadRepository.countByAuthor(user.id),
+      this.postRepository.countByAuthor(user.id),
+      this.reactionRepository.getReceivedStats(user.id),
     ]);
 
     const moderatorCategoryCount = roles.filter((role) => role.role === 'moderator').length;
@@ -42,6 +48,13 @@ export class GetPublicUserProfileUseCase {
       },
       recentThreads,
       recentPosts,
+      stats: {
+        threadCount,
+        postCount,
+        reactionsReceived: reactionStats.reactionsReceived,
+        karma: reactionStats.karma,
+        reactionBreakdown: reactionStats.reactionBreakdown,
+      },
     };
   }
 }

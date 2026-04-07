@@ -1,6 +1,7 @@
 import { PublicUser } from '../entities/User.js';
 import { PublicProfilePost } from './PublicProfilePost.js';
 import { PublicProfileThread } from './PublicProfileThread.js';
+import { UserReputationStats } from './UserReputationStats.js';
 
 export type PublicUserProfile = {
   user: PublicUser & {
@@ -13,4 +14,5 @@ export type PublicUserProfile = {
   };
   recentThreads: PublicProfileThread[];
   recentPosts: PublicProfilePost[];
+  stats: UserReputationStats;
 };

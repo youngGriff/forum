@@ -14,6 +14,7 @@ export interface IThreadRepository {
     pagination: Pagination;
   }): Promise<{ threads: Thread[]; total: number }>;
   findRecentByAuthor(authorId: string, limit: number): Promise<PublicProfileThread[]>;
+  countByAuthor(authorId: string): Promise<number>;
   create(dto: Omit<Thread, 'id' | 'createdAt' | 'updatedAt'>): Promise<Thread>;
   update(thread: Thread): Promise<void>;
   incrementViewCount(threadId: string): Promise<void>;

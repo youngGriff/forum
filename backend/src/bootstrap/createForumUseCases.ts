@@ -60,6 +60,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     userRoleRepository,
     threadRepository,
     postRepository,
+    reactionRepository,
   );
   const createThreadUseCase = new CreateThreadUseCase(uow, userRepository, banRepository);
   const getThreadUseCase = new GetThreadUseCase(
