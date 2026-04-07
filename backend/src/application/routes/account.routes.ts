@@ -34,7 +34,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
         querystring: {
           type: 'object',
           properties: {
-            limit: { type: 'integer', minimum: 1, maximum: 50 },
+            limit: { type: 'integer', minimum: 1, maximum: 100 },
           },
         },
       },
@@ -45,7 +45,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
       return reply.send({
         data: await options.getAccountSavedPostsUseCase.execute(
           request.user.id,
-          Math.min(50, Math.max(1, Number(limit ?? 20))),
+          Math.min(100, Math.max(1, Number(limit ?? 20))),
         ),
       });
     },
