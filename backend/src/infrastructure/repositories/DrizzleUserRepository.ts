@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, isNull, sql } from 'drizzle-orm';
 import { Db } from '../db';
 import { files, users } from '../db/schema';
 import { CreateUserDTO, IUserRepository } from '../../domain/repositories/IUserRepository';
@@ -87,6 +87,20 @@ export class DrizzleUserRepository implements IUserRepository {
       .from(users)
       .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
       .where(inArray(users.id, ids));
+  }
+
+  async searchPublicByUsernamePrefix(query: string, limit: number): Promise<PublicUser[]> {
+    return this.db
+      .select({
+        id: users.id,
+        username: users.username,
+        avatarUrl: files.publicUrl,
+      })
+      .from(users)
+      .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
+      .where(and(isNull(users.deletedAt), ilike(users.username, `${query}%`)))
+      .orderBy(sql`char_length(${users.username})`, asc(users.username))
+      .limit(limit);
   }
 
   async findPublicByUsernames(usernames: string[]): Promise<PublicUser[]> {

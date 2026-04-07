@@ -144,6 +144,10 @@ export type PublicUserProfileResponse = {
   };
 };
 
+export type MentionSuggestionResponse = {
+  data: PublicUser[];
+};
+
 export type ChangePasswordResponse = {
   data: {
     changed: boolean;

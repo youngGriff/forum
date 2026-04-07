@@ -19,6 +19,7 @@ import { SearchPostsUseCase } from '../../domain/use-cases/posts/SearchPostsUseC
 import { SavePostUseCase } from '../../domain/use-cases/posts/SavePostUseCase';
 import { UnsavePostUseCase } from '../../domain/use-cases/posts/UnsavePostUseCase';
 import { GetPublicUserProfileUseCase } from '../../domain/use-cases/users/GetPublicUserProfileUseCase';
+import { SearchMentionableUsersUseCase } from '../../domain/use-cases/users/SearchMentionableUsersUseCase';
 
 export type ForumRoutesOptions = {
   getCategoriesUseCase: GetCategoriesUseCase;
@@ -26,6 +27,7 @@ export type ForumRoutesOptions = {
   searchThreadsUseCase: SearchThreadsUseCase;
   searchPostsUseCase: SearchPostsUseCase;
   getPublicUserProfileUseCase: GetPublicUserProfileUseCase;
+  searchMentionableUsersUseCase: SearchMentionableUsersUseCase;
   createThreadUseCase: CreateThreadUseCase;
   getThreadUseCase: GetThreadUseCase;
   createCategoryUseCase: CreateCategoryUseCase;
@@ -54,6 +56,32 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     const categories = await options.getCategoriesUseCase.execute();
     return reply.send({ data: categories });
   });
+
+  fastify.get(
+    '/users/suggest',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          required: ['query'],
+          properties: {
+            query: { type: 'string', minLength: 2, maxLength: 50 },
+            limit: { type: 'integer', minimum: 1, maximum: 10 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { query, limit } = request.query as { query: string; limit?: number };
+      const users = await options.searchMentionableUsersUseCase.execute(
+        query,
+        Math.min(10, Math.max(1, Number(limit ?? 5))),
+      );
+
+      return reply.send({ data: users });
+    },
+  );
 
   fastify.get(
     '/users/:username',
