@@ -1,13 +1,16 @@
-import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, ne } from 'drizzle-orm';
 import { Db } from '../db';
-import { categories, posts, reports, threads } from '../db/schema';
+import { categories, posts, reportNotes, reports, threads } from '../db/schema';
 import { Report, ReportStatus } from '../../domain/entities/Report';
 import {
   CreateReportDTO,
+  DuplicateReportHint,
   IReportRepository,
+  ReportWithContext,
   ReportListItem,
 } from '../../domain/repositories/IReportRepository';
 import { Pagination } from '../../domain/types/Pagination';
+import { ReportNote } from '../../domain/entities/ReportNote.js';
 
 export class DrizzleReportRepository implements IReportRepository {
   constructor(private readonly db: Db) {}
@@ -43,18 +46,25 @@ export class DrizzleReportRepository implements IReportRepository {
     return { report: row.report, categoryId: row.categoryId };
   }
 
-  async findByIdWithContext(id: string): Promise<{
-    report: Report;
-    category: { id: string; name: string; slug: string };
-    thread: { id: string; title: string };
-    post: { id: string; authorId: string; content: string };
-  } | null> {
-    const rows = await this.db
+  async findByIdWithContext(id: string): Promise<ReportWithContext | null> {
+    const baseRows = await this.db
       .select({
         report: reports,
         category: { id: categories.id, name: categories.name, slug: categories.slug },
-        thread: { id: threads.id, title: threads.title },
-        post: { id: posts.id, authorId: posts.authorId, content: posts.content },
+        thread: {
+          id: threads.id,
+          title: threads.title,
+          deletedAt: threads.deletedAt,
+          deletedBy: threads.deletedBy,
+        },
+        post: {
+          id: posts.id,
+          authorId: posts.authorId,
+          content: posts.content,
+          deletedAt: posts.deletedAt,
+          deletedBy: posts.deletedBy,
+          deleteReason: posts.deleteReason,
+        },
       })
       .from(reports)
       .innerJoin(posts, eq(posts.id, reports.postId))
@@ -63,9 +73,37 @@ export class DrizzleReportRepository implements IReportRepository {
       .where(eq(reports.id, id))
       .limit(1);
 
-    const row = rows[0];
+    const row = baseRows[0];
     if (!row) return null;
-    return { report: row.report, category: row.category, thread: row.thread, post: row.post };
+
+    const [noteRows, duplicateRows] = await Promise.all([
+      this.db
+        .select()
+        .from(reportNotes)
+        .where(eq(reportNotes.reportId, id))
+        .orderBy(desc(reportNotes.createdAt)),
+      this.db
+        .select({
+          id: reports.id,
+          reporterId: reports.reporterId,
+          status: reports.status,
+          reason: reports.reason,
+          createdAt: reports.createdAt,
+        })
+        .from(reports)
+        .where(and(eq(reports.postId, row.report.postId), ne(reports.id, id)))
+        .orderBy(desc(reports.createdAt))
+        .limit(10),
+    ]);
+
+    return {
+      report: row.report,
+      category: row.category,
+      thread: row.thread,
+      post: row.post,
+      notes: noteRows,
+      duplicates: duplicateRows,
+    };
   }
 
   async findByStatus(
@@ -199,6 +237,19 @@ export class DrizzleReportRepository implements IReportRepository {
       reports: rows.map((r) => ({ ...r.report, category: r.category, thread: r.thread })),
       total: Number(totalRows[0]?.count ?? 0),
     };
+  }
+
+  async addNote(reportId: string, authorUserId: string, note: string): Promise<ReportNote> {
+    const rows = await this.db
+      .insert(reportNotes)
+      .values({
+        reportId,
+        authorUserId,
+        note,
+      })
+      .returning();
+
+    return rows[0];
   }
 
   async resolve(reportId: string, resolvedBy: string, note: string): Promise<void> {

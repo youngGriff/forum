@@ -74,6 +74,13 @@ export const dismissReport = async (reportId: string, note: string) => {
   return data;
 };
 
+export const addReportNote = async (reportId: string, note: string) => {
+  const { data } = await api.post<{ data: { id: string } }>(`moderation/reports/${reportId}/notes`, {
+    note,
+  });
+  return data;
+};
+
 export const banUser = async (
   userId: string,
   input: { reason: string; expiresAt: string | null },
@@ -101,6 +108,13 @@ export const lockThread = async (threadId: string) => {
   return data;
 };
 
+export const restorePost = async (postId: string) => {
+  const { data } = await api.patch<{ data: { restored: boolean } }>(
+    `moderation/posts/${postId}/restore`,
+  );
+  return data;
+};
+
 export const unlockThread = async (threadId: string) => {
   const { data } = await api.patch<{ data: { locked: boolean } }>(
     `moderation/threads/${threadId}/unlock`,
@@ -118,6 +132,13 @@ export const pinThread = async (threadId: string) => {
 export const unpinThread = async (threadId: string) => {
   const { data } = await api.patch<{ data: { pinned: boolean } }>(
     `moderation/threads/${threadId}/unpin`,
+  );
+  return data;
+};
+
+export const restoreThread = async (threadId: string) => {
+  const { data } = await api.patch<{ data: { restored: boolean } }>(
+    `moderation/threads/${threadId}/restore`,
   );
   return data;
 };

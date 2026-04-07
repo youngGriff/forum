@@ -31,6 +31,11 @@ const getNote = (log: ModerationAuditLogItem) => {
   return typeof note === 'string' && note.trim().length > 0 ? note : null;
 };
 
+const getNotePreview = (log: ModerationAuditLogItem) => {
+  const notePreview = log.metadata.notePreview;
+  return typeof notePreview === 'string' && notePreview.trim().length > 0 ? notePreview : null;
+};
+
 const getExpiresAt = (log: ModerationAuditLogItem) => {
   const expiresAt = log.metadata.expiresAt;
   return typeof expiresAt === 'string' ? expiresAt : null;
@@ -62,10 +67,16 @@ const getTitle = (log: ModerationAuditLogItem) => {
       return `${actor} resolved a report`;
     case 'report_dismissed':
       return `${actor} dismissed a report`;
+    case 'report_note_added':
+      return `${actor} added a report note`;
     case 'post_deleted':
       return `${actor} deleted a post`;
+    case 'post_restored':
+      return `${actor} restored a post`;
     case 'thread_deleted':
       return `${actor} deleted a thread`;
+    case 'thread_restored':
+      return `${actor} restored a thread`;
     default:
       return `${actor} took moderation action`;
   }
@@ -123,6 +134,7 @@ const AuditContextLinks = ({ log }: { log: ModerationAuditLogItem }) => {
 const AuditMetadata = ({ log }: { log: ModerationAuditLogItem }) => {
   const reason = getReason(log);
   const note = getNote(log);
+  const notePreview = getNotePreview(log);
   const role = getRoleLabel(log);
   const expiresAt = getExpiresAt(log);
 
@@ -141,6 +153,11 @@ const AuditMetadata = ({ log }: { log: ModerationAuditLogItem }) => {
       {note ? (
         <p className="mt-2 text-sm leading-6 text-white/68">
           Note: <span className="text-white/82">{note}</span>
+        </p>
+      ) : null}
+      {!note && notePreview ? (
+        <p className="mt-2 text-sm leading-6 text-white/68">
+          Note: <span className="text-white/82">{notePreview}</span>
         </p>
       ) : null}
       {expiresAt ? (

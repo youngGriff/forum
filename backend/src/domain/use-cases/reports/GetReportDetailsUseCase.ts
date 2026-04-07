@@ -5,6 +5,7 @@ import { IPermissionService } from '../../services/IPermissionService';
 import { IUserRepository } from '../../repositories/IUserRepository';
 import { PublicUser } from '../../entities/User';
 import { Report } from '../../entities/Report';
+import { ReportNote } from '../../entities/ReportNote.js';
 
 export type GetReportDetailsInput = {
   requesterId: string;
@@ -14,8 +15,24 @@ export type GetReportDetailsInput = {
 export type ReportDetails = {
   report: Report;
   category: { id: string; name: string; slug: string };
-  thread: { id: string; title: string };
-  post: { id: string; authorId: string; content: string };
+  thread: { id: string; title: string; deletedAt: Date | null; deletedBy: string | null };
+  post: {
+    id: string;
+    authorId: string;
+    content: string;
+    deletedAt: Date | null;
+    deletedBy: string | null;
+    deleteReason: string | null;
+  };
+  notes: (ReportNote & { author: PublicUser | null })[];
+  duplicates: {
+    id: string;
+    reporterId: string;
+    status: Report['status'];
+    reason: string;
+    createdAt: Date;
+    reporter: PublicUser | null;
+  }[];
   users: {
     reporter: PublicUser | null;
     postAuthor: PublicUser | null;
@@ -44,9 +61,13 @@ export class GetReportDetailsUseCase {
 
     const userIds = Array.from(
       new Set(
-        [details.report.reporterId, details.post.authorId, details.report.resolvedBy].filter(
-          Boolean,
-        ) as string[],
+        [
+          details.report.reporterId,
+          details.post.authorId,
+          details.report.resolvedBy,
+          ...details.notes.map((note) => note.authorUserId),
+          ...details.duplicates.map((duplicate) => duplicate.reporterId),
+        ].filter(Boolean) as string[],
       ),
     );
     const publicUsers = await this.userRepository.findPublicByIds(userIds);
@@ -57,6 +78,14 @@ export class GetReportDetailsUseCase {
       category: details.category,
       thread: details.thread,
       post: details.post,
+      notes: details.notes.map((note) => ({
+        ...note,
+        author: byId.get(note.authorUserId) ?? null,
+      })),
+      duplicates: details.duplicates.map((duplicate) => ({
+        ...duplicate,
+        reporter: byId.get(duplicate.reporterId) ?? null,
+      })),
       users: {
         reporter: byId.get(details.report.reporterId) ?? null,
         postAuthor: byId.get(details.post.authorId) ?? null,

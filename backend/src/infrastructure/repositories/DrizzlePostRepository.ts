@@ -21,6 +21,11 @@ export class DrizzlePostRepository implements IPostRepository {
     return rows[0] ?? null;
   }
 
+  async findByIdIncludingDeleted(id: string): Promise<Post | null> {
+    const rows = await this.db.select().from(posts).where(eq(posts.id, id)).limit(1);
+    return rows[0] ?? null;
+  }
+
   async findByThread(
     threadId: string,
     pagination: Pagination,
@@ -277,6 +282,18 @@ export class DrizzlePostRepository implements IPostRepository {
         deletedAt: new Date(),
         deletedBy,
         deleteReason: reason ?? null,
+        updatedAt: new Date(),
+      })
+      .where(eq(posts.id, postId));
+  }
+
+  async restore(postId: string): Promise<void> {
+    await this.db
+      .update(posts)
+      .set({
+        deletedAt: null,
+        deletedBy: null,
+        deleteReason: null,
         updatedAt: new Date(),
       })
       .where(eq(posts.id, postId));

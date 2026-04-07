@@ -28,8 +28,11 @@ const ACTION_OPTIONS: Array<{ value: ModerationAuditAction; label: string }> = [
   { value: 'role_revoked', label: 'Role revoked' },
   { value: 'report_resolved', label: 'Report resolved' },
   { value: 'report_dismissed', label: 'Report dismissed' },
+  { value: 'report_note_added', label: 'Report note added' },
   { value: 'post_deleted', label: 'Post deleted' },
+  { value: 'post_restored', label: 'Post restored' },
   { value: 'thread_deleted', label: 'Thread deleted' },
+  { value: 'thread_restored', label: 'Thread restored' },
 ];
 
 export const ModerationAuditPage = () => {

@@ -9,8 +9,11 @@ export type ModerationAuditAction =
   | 'role_revoked'
   | 'report_resolved'
   | 'report_dismissed'
+  | 'report_note_added'
   | 'post_deleted'
-  | 'thread_deleted';
+  | 'post_restored'
+  | 'thread_deleted'
+  | 'thread_restored';
 
 export type ModerationAuditMetadata = Record<string, unknown>;
 

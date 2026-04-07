@@ -355,13 +355,38 @@ export type Ban = {
 export type ReportDetails = {
   report: Report;
   category: { id: string; name: string; slug: string };
-  thread: { id: string; title: string };
-  post: { id: string; authorId: string; content: string };
+  thread: { id: string; title: string; deletedAt: string | null; deletedBy: string | null };
+  post: {
+    id: string;
+    authorId: string;
+    content: string;
+    deletedAt: string | null;
+    deletedBy: string | null;
+    deleteReason: string | null;
+  };
+  notes: (ReportNote & { author: PublicUser | null })[];
+  duplicates: (DuplicateReportHint & { reporter: PublicUser | null })[];
   users: {
     reporter: PublicUser | null;
     postAuthor: PublicUser | null;
     resolvedBy: PublicUser | null;
   };
+};
+
+export type ReportNote = {
+  id: string;
+  reportId: string;
+  authorUserId: string;
+  note: string;
+  createdAt: string;
+};
+
+export type DuplicateReportHint = {
+  id: string;
+  reporterId: string;
+  status: ReportStatus;
+  reason: string;
+  createdAt: string;
 };
 
 export type ModerationAuditAction =
@@ -375,8 +400,11 @@ export type ModerationAuditAction =
   | 'role_revoked'
   | 'report_resolved'
   | 'report_dismissed'
+  | 'report_note_added'
   | 'post_deleted'
-  | 'thread_deleted';
+  | 'post_restored'
+  | 'thread_deleted'
+  | 'thread_restored';
 
 export type ModerationAuditLogItem = {
   id: string;

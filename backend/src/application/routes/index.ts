@@ -46,9 +46,12 @@ import { UnlockThreadUseCase } from '../../domain/use-cases/threads/UnlockThread
 import { PinThreadUseCase } from '../../domain/use-cases/threads/PinThreadUseCase';
 import { UnpinThreadUseCase } from '../../domain/use-cases/threads/UnpinThreadUseCase';
 import { GetReportDetailsUseCase } from '../../domain/use-cases/reports/GetReportDetailsUseCase';
+import { AddReportNoteUseCase } from '../../domain/use-cases/reports/AddReportNoteUseCase.js';
 import { AssignRoleUseCase } from '../../domain/use-cases/roles/AssignRoleUseCase';
 import { RevokeRoleUseCase } from '../../domain/use-cases/roles/RevokeRoleUseCase';
 import { GetModerationAuditLogsUseCase } from '../../domain/use-cases/moderation/GetModerationAuditLogsUseCase';
+import { RestoreThreadUseCase } from '../../domain/use-cases/threads/RestoreThreadUseCase.js';
+import { RestorePostUseCase } from '../../domain/use-cases/posts/RestorePostUseCase.js';
 import { GetNotificationsUseCase } from '../../domain/use-cases/notifications/GetNotificationsUseCase';
 import { GetUnreadNotificationCountUseCase } from '../../domain/use-cases/notifications/GetUnreadNotificationCountUseCase';
 import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/notifications/MarkAllNotificationsReadUseCase';
@@ -103,6 +106,7 @@ export type ApiRoutesOptions = {
   getReportDetailsUseCase: GetReportDetailsUseCase;
   resolveReportUseCase: ResolveReportUseCase;
   dismissReportUseCase: DismissReportUseCase;
+  addReportNoteUseCase: AddReportNoteUseCase;
   banUserUseCase: BanUserUseCase;
   unbanUserUseCase: UnbanUserUseCase;
   getUserBansUseCase: GetUserBansUseCase;
@@ -110,6 +114,8 @@ export type ApiRoutesOptions = {
   unlockThreadUseCase: UnlockThreadUseCase;
   pinThreadUseCase: PinThreadUseCase;
   unpinThreadUseCase: UnpinThreadUseCase;
+  restoreThreadUseCase: RestoreThreadUseCase;
+  restorePostUseCase: RestorePostUseCase;
   assignRoleUseCase: AssignRoleUseCase;
   revokeRoleUseCase: RevokeRoleUseCase;
   getModerationAuditLogsUseCase: GetModerationAuditLogsUseCase;
@@ -163,6 +169,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     getReportDetailsUseCase,
     resolveReportUseCase,
     dismissReportUseCase,
+    addReportNoteUseCase,
     banUserUseCase,
     unbanUserUseCase,
     getUserBansUseCase,
@@ -170,6 +177,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     unlockThreadUseCase,
     pinThreadUseCase,
     unpinThreadUseCase,
+    restoreThreadUseCase,
+    restorePostUseCase,
     assignRoleUseCase,
     revokeRoleUseCase,
     getModerationAuditLogsUseCase,
@@ -240,6 +249,7 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     getReportDetailsUseCase,
     resolveReportUseCase,
     dismissReportUseCase,
+    addReportNoteUseCase,
     banUserUseCase,
     unbanUserUseCase,
     getUserBansUseCase,
@@ -247,6 +257,8 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     unlockThreadUseCase,
     pinThreadUseCase,
     unpinThreadUseCase,
+    restoreThreadUseCase,
+    restorePostUseCase,
     assignRoleUseCase,
     revokeRoleUseCase,
     getModerationAuditLogsUseCase,

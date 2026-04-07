@@ -6,6 +6,7 @@ import { PostSearchRecord } from '../types/PostSearchRecord';
 
 export interface IPostRepository {
   findById(id: string): Promise<Post | null>;
+  findByIdIncludingDeleted(id: string): Promise<Post | null>;
   findByThread(
     threadId: string,
     pagination: Pagination,
@@ -28,4 +29,5 @@ export interface IPostRepository {
   create(dto: Omit<Post, 'id' | 'createdAt' | 'updatedAt'>): Promise<Post>;
   update(post: Post): Promise<void>;
   softDelete(postId: string, deletedBy: string, reason?: string | null): Promise<void>;
+  restore(postId: string): Promise<void>;
 }

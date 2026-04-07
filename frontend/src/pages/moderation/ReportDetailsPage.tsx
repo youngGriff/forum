@@ -1,14 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import {
+  addReportNote,
   dismissReport,
   getModerationAudit,
   getReportDetails,
+  restorePost,
+  restoreThread,
   resolveReport,
 } from '../../api/moderation.api';
 import { ModerationAuditFeed } from '../../components/moderation/ModerationAuditFeed';
 import { ReportActionPanel } from '../../components/moderation/ReportActionPanel';
+import { ReportNotesPanel } from '../../components/moderation/ReportNotesPanel';
 import { ReportStatusBadge } from '../../components/moderation/ReportStatusBadge';
+import { Button } from '../../components/ui/button';
 import { normalizeApiError } from '../../lib/apiErrors';
 import { queryKeys } from '../../lib/queryKeys';
 
@@ -46,6 +51,33 @@ export const ReportDetailsPage = () => {
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'reports'] });
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'report', id] });
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
+    },
+  });
+
+  const addNoteMutation = useMutation({
+    mutationFn: async (input: { reportId: string; note: string }) => addReportNote(input.reportId, input.note),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'report', id] });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
+    },
+  });
+
+  const restorePostMutation = useMutation({
+    mutationFn: async (postId: string) => restorePost(postId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'report', id] });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
+      await queryClient.invalidateQueries({ queryKey: ['posts'] });
+    },
+  });
+
+  const restoreThreadMutation = useMutation({
+    mutationFn: async (threadId: string) => restoreThread(threadId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'report', id] });
+      await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
+      await queryClient.invalidateQueries({ queryKey: ['threads'] });
+      await queryClient.invalidateQueries({ queryKey: ['posts'] });
     },
   });
 
@@ -106,6 +138,29 @@ export const ReportDetailsPage = () => {
                   {report.reason}
                 </p>
               </div>
+
+              {details.duplicates.length > 0 ? (
+                <div className="mt-5 rounded-xl border border-amber-300/20 bg-amber-500/10 p-4">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-amber-100/80">
+                    Possible duplicates
+                  </p>
+                  <div className="mt-3 space-y-3">
+                    {details.duplicates.map((duplicate) => (
+                      <div key={duplicate.id} className="rounded-lg border border-amber-200/10 bg-black/10 p-3">
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-amber-100/70">
+                          <ReportStatusBadge status={duplicate.status} />
+                          <span>@{duplicate.reporter?.username ?? duplicate.reporterId}</span>
+                          <span>{formatDateTime(duplicate.createdAt)}</span>
+                          <Link className="text-cyan-200 hover:text-cyan-100" to={`/moderation/reports/${duplicate.id}`}>
+                            Open
+                          </Link>
+                        </div>
+                        <p className="mt-2 text-sm leading-6 text-white/82">{duplicate.reason}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               {canAct ? (
                 <div className="mt-5">
@@ -169,14 +224,61 @@ export const ReportDetailsPage = () => {
               </div>
 
               <div className="mt-4 rounded-xl border border-white/8 bg-[#07131b]/55 p-4">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-white/40">
-                  Reported post
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-white/40">
+                    Reported post
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {details.thread.deletedAt ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={restoreThreadMutation.isPending}
+                        onClick={() => restoreThreadMutation.mutate(details.thread.id)}
+                      >
+                        Restore thread
+                      </Button>
+                    ) : null}
+                    {details.post.deletedAt ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={restorePostMutation.isPending || Boolean(details.thread.deletedAt)}
+                        onClick={() => restorePostMutation.mutate(details.post.id)}
+                      >
+                        Restore post
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+                {details.thread.deletedAt || details.post.deletedAt ? (
+                  <div className="mt-3 rounded-lg border border-amber-300/20 bg-amber-500/10 p-3 text-sm text-amber-100/85">
+                    {details.thread.deletedAt ? (
+                      <p>Thread was soft-deleted on {formatDateTime(details.thread.deletedAt)}.</p>
+                    ) : null}
+                    {details.post.deletedAt ? (
+                      <p>
+                        Post was soft-deleted on {formatDateTime(details.post.deletedAt)}
+                        {details.post.deleteReason ? ` — ${details.post.deleteReason}` : '.'}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-white/88">
                   {details.post.content.length > 1200
                     ? `${details.post.content.slice(0, 1200)}…`
                     : details.post.content}
                 </p>
+              </div>
+
+              <div className="mt-5">
+                <ReportNotesPanel
+                  notes={details.notes}
+                  isPending={addNoteMutation.isPending}
+                  onAddNote={(note) => addNoteMutation.mutate({ reportId: report.id, note })}
+                />
               </div>
             </section>
           </div>

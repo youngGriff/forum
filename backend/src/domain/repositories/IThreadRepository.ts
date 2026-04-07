@@ -6,6 +6,7 @@ import { PublicProfileThread } from '../types/PublicProfileThread.js';
 
 export interface IThreadRepository {
   findById(id: string): Promise<Thread | null>;
+  findByIdIncludingDeleted(id: string): Promise<Thread | null>;
   findByCategory(
     categoryId: string,
     pagination: Pagination,
@@ -31,4 +32,5 @@ export interface IThreadRepository {
   update(thread: Thread): Promise<void>;
   incrementViewCount(threadId: string): Promise<void>;
   softDelete(threadId: string, deletedBy: string): Promise<void>;
+  restore(threadId: string): Promise<void>;
 }

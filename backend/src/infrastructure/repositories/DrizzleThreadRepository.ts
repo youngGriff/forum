@@ -20,6 +20,11 @@ export class DrizzleThreadRepository implements IThreadRepository {
     return rows[0] ?? null;
   }
 
+  async findByIdIncludingDeleted(id: string): Promise<Thread | null> {
+    const rows = await this.db.select().from(threads).where(eq(threads.id, id)).limit(1);
+    return rows[0] ?? null;
+  }
+
   async findByCategory(
     categoryId: string,
     pagination: Pagination,
@@ -297,6 +302,13 @@ export class DrizzleThreadRepository implements IThreadRepository {
     await this.db
       .update(threads)
       .set({ deletedAt: new Date(), deletedBy, updatedAt: new Date() })
+      .where(eq(threads.id, threadId));
+  }
+
+  async restore(threadId: string): Promise<void> {
+    await this.db
+      .update(threads)
+      .set({ deletedAt: null, deletedBy: null, updatedAt: new Date() })
       .where(eq(threads.id, threadId));
   }
 }

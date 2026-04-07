@@ -10,15 +10,19 @@ import { UnlockThreadUseCase } from '../../domain/use-cases/threads/UnlockThread
 import { PinThreadUseCase } from '../../domain/use-cases/threads/PinThreadUseCase';
 import { UnpinThreadUseCase } from '../../domain/use-cases/threads/UnpinThreadUseCase';
 import { GetReportDetailsUseCase } from '../../domain/use-cases/reports/GetReportDetailsUseCase';
+import { AddReportNoteUseCase } from '../../domain/use-cases/reports/AddReportNoteUseCase.js';
 import { AssignRoleUseCase } from '../../domain/use-cases/roles/AssignRoleUseCase';
 import { RevokeRoleUseCase } from '../../domain/use-cases/roles/RevokeRoleUseCase';
 import { GetModerationAuditLogsUseCase } from '../../domain/use-cases/moderation/GetModerationAuditLogsUseCase';
+import { RestoreThreadUseCase } from '../../domain/use-cases/threads/RestoreThreadUseCase.js';
+import { RestorePostUseCase } from '../../domain/use-cases/posts/RestorePostUseCase.js';
 
 export type ModerationRoutesOptions = {
   getReportsUseCase: GetReportsUseCase;
   getReportDetailsUseCase: GetReportDetailsUseCase;
   resolveReportUseCase: ResolveReportUseCase;
   dismissReportUseCase: DismissReportUseCase;
+  addReportNoteUseCase: AddReportNoteUseCase;
   banUserUseCase: BanUserUseCase;
   unbanUserUseCase: UnbanUserUseCase;
   getUserBansUseCase: GetUserBansUseCase;
@@ -26,6 +30,8 @@ export type ModerationRoutesOptions = {
   unlockThreadUseCase: UnlockThreadUseCase;
   pinThreadUseCase: PinThreadUseCase;
   unpinThreadUseCase: UnpinThreadUseCase;
+  restoreThreadUseCase: RestoreThreadUseCase;
+  restorePostUseCase: RestorePostUseCase;
   assignRoleUseCase: AssignRoleUseCase;
   revokeRoleUseCase: RevokeRoleUseCase;
   getModerationAuditLogsUseCase: GetModerationAuditLogsUseCase;
@@ -62,8 +68,11 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
                 'role_revoked',
                 'report_resolved',
                 'report_dismissed',
+                'report_note_added',
                 'post_deleted',
+                'post_restored',
                 'thread_deleted',
+                'thread_restored',
               ],
             },
             categoryId: { type: 'string', format: 'uuid' },
@@ -90,8 +99,11 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
           | 'role_revoked'
           | 'report_resolved'
           | 'report_dismissed'
+          | 'report_note_added'
           | 'post_deleted'
-          | 'thread_deleted';
+          | 'post_restored'
+          | 'thread_deleted'
+          | 'thread_restored';
         categoryId?: string;
         reportId?: string;
         threadId?: string;
@@ -251,6 +263,42 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
   );
 
   fastify.post(
+    '/reports/:id/notes',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        body: {
+          type: 'object',
+          required: ['note'],
+          properties: {
+            note: { type: 'string', minLength: 1, maxLength: 2000 },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { note } = request.body as { note: string };
+
+      const created = await options.addReportNoteUseCase.execute({
+        requesterId: request.user.id,
+        reportId: id,
+        note,
+      });
+
+      return reply.code(201).send({ data: created });
+    },
+  );
+
+  fastify.post(
     '/users/:id/ban',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
@@ -339,6 +387,31 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
   );
 
   fastify.patch(
+    '/posts/:id/restore',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      await options.restorePostUseCase.execute({
+        requesterId: request.user.id,
+        postId: id,
+      });
+
+      return reply.send({ data: { restored: true } });
+    },
+  );
+
+  fastify.patch(
     '/threads/:id/lock',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
@@ -383,6 +456,31 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
         threadId: id,
       });
       return reply.send({ data: { locked: false } });
+    },
+  );
+
+  fastify.patch(
+    '/threads/:id/restore',
+    {
+      onRequest: [fastify.authenticate, fastify.csrfProtection],
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      await options.restoreThreadUseCase.execute({
+        requesterId: request.user.id,
+        threadId: id,
+      });
+
+      return reply.send({ data: { restored: true } });
     },
   );
 

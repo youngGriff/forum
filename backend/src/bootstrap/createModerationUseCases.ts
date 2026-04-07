@@ -3,6 +3,7 @@ import { GetReportsUseCase } from '../domain/use-cases/reports/GetReportsUseCase
 import { GetReportDetailsUseCase } from '../domain/use-cases/reports/GetReportDetailsUseCase';
 import { ResolveReportUseCase } from '../domain/use-cases/reports/ResolveReportUseCase';
 import { DismissReportUseCase } from '../domain/use-cases/reports/DismissReportUseCase';
+import { AddReportNoteUseCase } from '../domain/use-cases/reports/AddReportNoteUseCase';
 import { BanUserUseCase } from '../domain/use-cases/moderation/BanUserUseCase';
 import { UnbanUserUseCase } from '../domain/use-cases/moderation/UnbanUserUseCase';
 import { GetUserBansUseCase } from '../domain/use-cases/moderation/GetUserBansUseCase';
@@ -10,6 +11,8 @@ import { LockThreadUseCase } from '../domain/use-cases/threads/LockThreadUseCase
 import { UnlockThreadUseCase } from '../domain/use-cases/threads/UnlockThreadUseCase';
 import { PinThreadUseCase } from '../domain/use-cases/threads/PinThreadUseCase';
 import { UnpinThreadUseCase } from '../domain/use-cases/threads/UnpinThreadUseCase';
+import { RestoreThreadUseCase } from '../domain/use-cases/threads/RestoreThreadUseCase';
+import { RestorePostUseCase } from '../domain/use-cases/posts/RestorePostUseCase';
 import { AssignRoleUseCase } from '../domain/use-cases/roles/AssignRoleUseCase';
 import { RevokeRoleUseCase } from '../domain/use-cases/roles/RevokeRoleUseCase';
 import { GetModerationAuditLogsUseCase } from '../domain/use-cases/moderation/GetModerationAuditLogsUseCase';
@@ -23,6 +26,7 @@ export const createModerationUseCases = (infra: Infrastructure) => {
       banRepository,
       refreshTokenRepository,
       threadRepository,
+      postRepository,
       moderationAuditRepository,
     },
     services: { permissionService, notificationService },
@@ -52,6 +56,12 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     permissionService,
     moderationAuditRepository,
     notificationService,
+  );
+  const addReportNoteUseCase = new AddReportNoteUseCase(
+    reportRepository,
+    userRoleRepository,
+    permissionService,
+    moderationAuditRepository,
   );
 
   const banUserUseCase = new BanUserUseCase(
@@ -105,6 +115,19 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     banRepository,
     moderationAuditRepository,
   );
+  const restoreThreadUseCase = new RestoreThreadUseCase(
+    threadRepository,
+    userRoleRepository,
+    permissionService,
+    moderationAuditRepository,
+  );
+  const restorePostUseCase = new RestorePostUseCase(
+    postRepository,
+    threadRepository,
+    userRoleRepository,
+    permissionService,
+    moderationAuditRepository,
+  );
 
   const assignRoleUseCase = new AssignRoleUseCase(
     userRepository,
@@ -129,6 +152,7 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     getReportDetailsUseCase,
     resolveReportUseCase,
     dismissReportUseCase,
+    addReportNoteUseCase,
     banUserUseCase,
     unbanUserUseCase,
     getUserBansUseCase,
@@ -136,6 +160,8 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     unlockThreadUseCase,
     pinThreadUseCase,
     unpinThreadUseCase,
+    restoreThreadUseCase,
+    restorePostUseCase,
     assignRoleUseCase,
     revokeRoleUseCase,
     getModerationAuditLogsUseCase,

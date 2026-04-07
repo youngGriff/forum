@@ -35,8 +35,11 @@ export const moderationAuditActionEnum = pgEnum('moderation_audit_action', [
   'role_revoked',
   'report_resolved',
   'report_dismissed',
+  'report_note_added',
   'post_deleted',
+  'post_restored',
   'thread_deleted',
+  'thread_restored',
 ]);
 
 export const users = pgTable('users', {
@@ -267,6 +270,25 @@ export const reports = pgTable(
     statusIdx: index('reports_status_idx').on(table.status),
     postIdx: index('reports_post_id_idx').on(table.postId),
     reporterIdx: index('reports_reporter_id_idx').on(table.reporterId),
+  }),
+);
+
+export const reportNotes = pgTable(
+  'report_notes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    reportId: uuid('report_id')
+      .notNull()
+      .references(() => reports.id),
+    authorUserId: uuid('author_user_id')
+      .notNull()
+      .references(() => users.id),
+    note: text('note').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    reportIdx: index('report_notes_report_id_idx').on(table.reportId),
+    authorIdx: index('report_notes_author_user_id_idx').on(table.authorUserId),
   }),
 );
 
