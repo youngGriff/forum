@@ -1,5 +1,6 @@
 import {
   INotificationService,
+  MentionNotificationDTO,
   ModerationNotificationDTO,
   QuoteNotificationDTO,
   ReactionNotificationDTO,
@@ -152,6 +153,41 @@ export class WebSocketNotificationService implements INotificationService {
         reactorId: dto.reactorId,
         reactionType: dto.type,
       },
+    );
+  }
+
+  async notifyMentions(dtos: MentionNotificationDTO[]): Promise<void> {
+    const uniqueDtos = Array.from(
+      new Map(
+        dtos.map((dto) => [`${dto.recipientId}:${dto.postId}`, dto] as const),
+      ).values(),
+    );
+
+    if (uniqueDtos.length === 0) {
+      return;
+    }
+
+    await this.notificationRepository.createMany(
+      uniqueDtos.map((dto) => ({
+        userId: dto.recipientId,
+        type: 'mention',
+        payload: {
+          postId: dto.postId,
+          threadId: dto.threadId,
+          mentionedById: dto.mentionedById,
+          mentionedByUsername: dto.mentionedByUsername,
+          threadTitle: dto.threadTitle,
+        },
+      })),
+    );
+
+    uniqueDtos.forEach((dto) =>
+      this.connectionManager.send(dto.recipientId, {
+        type: 'mention',
+        postId: dto.postId,
+        threadId: dto.threadId,
+        mentionedById: dto.mentionedById,
+      }),
     );
   }
 

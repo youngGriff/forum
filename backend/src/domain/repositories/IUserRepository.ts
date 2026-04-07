@@ -11,6 +11,7 @@ export interface IUserRepository {
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   findByUsername(username: string): Promise<User | null>;
+  findPublicByUsernames(usernames: string[]): Promise<PublicUser[]>;
   findPublicByIds(ids: string[]): Promise<PublicUser[]>;
   create(dto: CreateUserDTO): Promise<User>;
   markEmailVerified(userId: string): Promise<void>;

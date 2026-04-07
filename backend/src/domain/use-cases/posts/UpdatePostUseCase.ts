@@ -2,7 +2,10 @@ import { ForbiddenError, NotFoundError } from '../../errors';
 import { IBanRepository } from '../../repositories/IBanRepository';
 import { IPostRepository } from '../../repositories/IPostRepository';
 import { IUserRepository } from '../../repositories/IUserRepository';
+import { IThreadRepository } from '../../repositories/IThreadRepository.js';
+import { INotificationService } from '../../services/INotificationService.js';
 import { PostWithAuthor } from '../../types/PostWithAuthor';
+import { extractMentionUsernames } from '../../utils/extractMentionUsernames.js';
 
 export type UpdatePostInput = {
   requesterId: string;
@@ -13,8 +16,10 @@ export type UpdatePostInput = {
 export class UpdatePostUseCase {
   constructor(
     private readonly postRepository: IPostRepository,
+    private readonly threadRepository: IThreadRepository,
     private readonly userRepository: IUserRepository,
     private readonly banRepository: IBanRepository,
+    private readonly notificationService: INotificationService,
   ) {}
 
   async execute(input: UpdatePostInput): Promise<PostWithAuthor> {
@@ -36,10 +41,34 @@ export class UpdatePostUseCase {
 
     await this.postRepository.update(updated);
 
+    const thread = await this.threadRepository.findById(post.threadId);
+    if (!thread) {
+      throw new NotFoundError('Thread not found');
+    }
+
     const [author] = await this.userRepository.findPublicByIds([post.authorId]);
     if (!author) {
       throw new NotFoundError('Author not found');
     }
+
+    const previousMentions = new Set(extractMentionUsernames(post.content));
+    const nextMentions = extractMentionUsernames(input.content).filter(
+      (username) => !previousMentions.has(username),
+    );
+    const mentionedUsers = await this.userRepository.findPublicByUsernames(nextMentions);
+
+    await this.notificationService.notifyMentions(
+      mentionedUsers
+        .filter((user) => user.id !== input.requesterId)
+        .map((user) => ({
+          recipientId: user.id,
+          mentionedById: input.requesterId,
+          mentionedByUsername: author.username,
+          postId: post.id,
+          threadId: post.threadId,
+          threadTitle: thread.title,
+        })),
+    );
 
     return {
       ...updated,

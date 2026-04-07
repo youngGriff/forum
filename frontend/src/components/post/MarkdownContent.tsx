@@ -1,5 +1,23 @@
 import ReactMarkdown from 'react-markdown';
 
+const mentionPattern = /(^|[\s(>])@([A-Za-z0-9_]{3,50})\b/g;
+
+const linkifyMentions = (content: string) => {
+  const segments = content.split(/(```[\s\S]*?```)/g);
+
+  return segments
+    .map((segment) => {
+      if (segment.startsWith('```') && segment.endsWith('```')) {
+        return segment;
+      }
+
+      return segment.replace(mentionPattern, (_match, prefix: string, username: string) => {
+        return `${prefix}[@${username}](/u/${username})`;
+      });
+    })
+    .join('');
+};
+
 export const MarkdownContent = ({
   content,
   className = '',
@@ -70,18 +88,21 @@ export const MarkdownContent = ({
             );
           },
           a(props) {
+            const href = typeof props.href === 'string' ? props.href : '';
+            const isInternal = href.startsWith('/');
+
             return (
               <a
                 {...props}
-                target="_blank"
-                rel="noreferrer"
+                target={isInternal ? undefined : '_blank'}
+                rel={isInternal ? undefined : 'noreferrer'}
                 className="text-cyan-200 underline decoration-cyan-300/35 underline-offset-4 transition hover:text-cyan-100"
               />
             );
           },
         }}
       >
-        {content}
+        {linkifyMentions(content)}
       </ReactMarkdown>
     </div>
   );

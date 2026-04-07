@@ -89,6 +89,22 @@ export class DrizzleUserRepository implements IUserRepository {
       .where(inArray(users.id, ids));
   }
 
+  async findPublicByUsernames(usernames: string[]): Promise<PublicUser[]> {
+    if (usernames.length === 0) {
+      return [];
+    }
+
+    return this.db
+      .select({
+        id: users.id,
+        username: users.username,
+        avatarUrl: files.publicUrl,
+      })
+      .from(users)
+      .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
+      .where(and(inArray(users.username, usernames), isNull(users.deletedAt)));
+  }
+
   async create(dto: CreateUserDTO): Promise<User> {
     const rows = await this.db
       .insert(users)

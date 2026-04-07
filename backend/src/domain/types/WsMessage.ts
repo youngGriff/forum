@@ -19,6 +19,12 @@ export type WsMessage =
       reactorId: string;
       reactionType: ReactionType;
     }
+  | {
+      type: 'mention';
+      postId: string;
+      threadId: string;
+      mentionedById: string;
+    }
   | { type: 'report_received'; reportId: string }
   | { type: 'report_resolved'; reportId: string; outcome: 'resolved' | 'dismissed' }
   | { type: 'notification_count'; count: number };

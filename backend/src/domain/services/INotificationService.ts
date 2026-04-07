@@ -43,6 +43,15 @@ export type ReportReceivedNotificationDTO = {
   threadTitle: string;
 };
 
+export type MentionNotificationDTO = {
+  recipientId: string;
+  mentionedById: string;
+  mentionedByUsername: string;
+  postId: string;
+  threadId: string;
+  threadTitle: string;
+};
+
 export type ReportResolvedNotificationDTO = {
   reporterId: string;
   reportId: string;
@@ -62,4 +71,5 @@ export interface INotificationService {
   notifyReportReceived(moderatorIds: string[], dto: ReportReceivedNotificationDTO): Promise<void>;
   notifyReportResolved(dto: ReportResolvedNotificationDTO): Promise<void>;
   notifyReaction(dto: ReactionNotificationDTO): Promise<void>;
+  notifyMentions(dtos: MentionNotificationDTO[]): Promise<void>;
 }

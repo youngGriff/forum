@@ -8,6 +8,7 @@ import { INotificationService } from '../../services/INotificationService';
 import { ReactionSummary } from '../../types/ReactionSummary';
 import { ReactionType } from '../../entities/Reaction';
 import { PostWithMeta } from '../../types/PostWithMeta';
+import { extractMentionUsernames } from '../../utils/extractMentionUsernames.js';
 
 const emptyReactionSummary = (): ReactionSummary => ({
   counts: {
@@ -89,6 +90,22 @@ export class CreatePostUseCase {
         post: postWithMeta,
       },
     );
+
+    const mentionedUsers = await this.userRepository.findPublicByUsernames(
+      extractMentionUsernames(input.content),
+    );
+    const mentionDtos = mentionedUsers
+      .filter((user) => user.id !== input.authorId)
+      .map((user) => ({
+        recipientId: user.id,
+        mentionedById: input.authorId,
+        mentionedByUsername: author.username,
+        postId: post.id,
+        threadId: input.threadId,
+        threadTitle,
+      }));
+
+    await this.notificationService.notifyMentions(mentionDtos);
 
     return postWithAuthor;
   }

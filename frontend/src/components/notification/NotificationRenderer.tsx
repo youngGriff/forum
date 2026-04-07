@@ -1,4 +1,5 @@
 import { Notification } from '../../api/types';
+import { MentionNotification } from './MentionNotification';
 import { ModerationNotification } from './ModerationNotification';
 import { NewPostNotification } from './NewPostNotification';
 import { QuoteNotification } from './QuoteNotification';
@@ -20,6 +21,8 @@ export const NotificationRenderer = ({ notification }: NotificationRendererProps
       return <ThreadLockedNotification notification={notification} />;
     case 'quote':
       return <QuoteNotification notification={notification} />;
+    case 'mention':
+      return <MentionNotification notification={notification} />;
     case 'moderation':
       return <ModerationNotification notification={notification} />;
     case 'report_received':

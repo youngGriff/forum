@@ -1,5 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Bold, Code, Eye, Italic, Link2, List, MessageSquareQuote, PencilLine } from 'lucide-react';
+import {
+  AtSign,
+  Bold,
+  Code,
+  Eye,
+  Italic,
+  Link2,
+  List,
+  MessageSquareQuote,
+  PencilLine,
+} from 'lucide-react';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 import { MarkdownContent } from './MarkdownContent';
@@ -109,6 +119,12 @@ export const MarkdownEditor = ({
         icon: List,
         apply: (textarea: HTMLTextAreaElement) =>
           prefixSelectionLines({ textarea, prefix: '- ', fallback: 'list item' }),
+      },
+      {
+        label: 'Mention',
+        icon: AtSign,
+        apply: (textarea: HTMLTextAreaElement) =>
+          wrapSelection({ textarea, before: '@', after: '', fallback: 'username' }),
       },
     ],
     [],

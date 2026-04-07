@@ -48,6 +48,7 @@ export const wsStore = create<WsState>((set, get) => ({
         }
         if (
           message.type === 'quote' ||
+          message.type === 'mention' ||
           message.type === 'moderation' ||
           message.type === 'report_received' ||
           message.type === 'reaction' ||
