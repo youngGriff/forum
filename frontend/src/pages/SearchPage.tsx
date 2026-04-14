@@ -19,22 +19,48 @@ const ALL_CATEGORIES = '__all__';
 const THREADS_TAB = 'threads';
 const POSTS_TAB = 'posts';
 
-const renderHighlightedExcerpt = (excerpt: string) => {
-  const parts = excerpt.split(/(<<.*?>>)/g).filter(Boolean);
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const renderExactHighlights = (text: string, query: string, emphasized = false) => {
+  if (!query.trim()) {
+    return text;
+  }
+
+  const parts = text.split(new RegExp(`(${escapeRegExp(query)})`, 'gi')).filter(Boolean);
 
   return parts.map((part, index) => {
-    if (part.startsWith('<<') && part.endsWith('>>')) {
+    if (part.toLowerCase() === query.toLowerCase()) {
       return (
         <mark
           key={`${part}-${index}`}
-          className="rounded bg-cyan-300/20 px-1 text-cyan-100"
+          className={
+            emphasized
+              ? 'rounded bg-cyan-300/45 px-1 text-white'
+              : 'rounded bg-cyan-300/25 px-1 text-cyan-50'
+          }
         >
-          {part.slice(2, -2)}
+          {part}
         </mark>
       );
     }
 
     return <span key={`${part}-${index}`}>{part}</span>;
+  });
+};
+
+const renderHighlightedExcerpt = (excerpt: string, query: string) => {
+  const parts = excerpt.split(/(<<.*?>>)/g).filter(Boolean);
+
+  return parts.map((part, index) => {
+    if (part.startsWith('<<') && part.endsWith('>>')) {
+      return (
+        <span key={`${part}-${index}`}>
+          {renderExactHighlights(part.slice(2, -2), query, true)}
+        </span>
+      );
+    }
+
+    return <span key={`${part}-${index}`}>{renderExactHighlights(part, query)}</span>;
   });
 };
 
@@ -62,21 +88,41 @@ const SearchTabButton = ({
 export const SearchPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const q = searchParams.get('q')?.trim() ?? '';
+  const authorUsername = searchParams.get('authorUsername')?.trim() ?? '';
   const categoryId = searchParams.get('categoryId')?.trim() ?? '';
+  const dateFrom = searchParams.get('dateFrom')?.trim() ?? '';
+  const dateTo = searchParams.get('dateTo')?.trim() ?? '';
   const page = Math.max(1, Number(searchParams.get('page') ?? '1'));
   const type = searchParams.get('type') === POSTS_TAB ? POSTS_TAB : THREADS_TAB;
 
   const [draftQuery, setDraftQuery] = useState(q);
+  const [draftAuthorUsername, setDraftAuthorUsername] = useState(authorUsername);
   const [draftCategoryId, setDraftCategoryId] = useState(categoryId);
+  const [draftDateFrom, setDraftDateFrom] = useState(dateFrom);
+  const [draftDateTo, setDraftDateTo] = useState(dateTo);
+
   const normalizedDraftQuery = draftQuery.trim();
+  const normalizedDraftAuthorUsername = draftAuthorUsername.trim();
   const isDraftQueryValid =
     normalizedDraftQuery.length === 0 ||
     (normalizedDraftQuery.length >= 3 && normalizedDraftQuery.length <= 25);
+  const isDraftAuthorValid =
+    normalizedDraftAuthorUsername.length === 0 ||
+    (normalizedDraftAuthorUsername.length >= 3 && normalizedDraftAuthorUsername.length <= 50);
+  const hasDraftCriteria =
+    normalizedDraftQuery.length > 0 ||
+    normalizedDraftAuthorUsername.length > 0 ||
+    Boolean(draftDateFrom) ||
+    Boolean(draftDateTo) ||
+    Boolean(draftCategoryId);
 
   useEffect(() => {
     setDraftQuery(q);
+    setDraftAuthorUsername(authorUsername);
     setDraftCategoryId(categoryId);
-  }, [q, categoryId]);
+    setDraftDateFrom(dateFrom);
+    setDraftDateTo(dateTo);
+  }, [q, authorUsername, categoryId, dateFrom, dateTo]);
 
   const { data: categoriesData } = useQuery({
     queryKey: ['categories'],
@@ -84,26 +130,51 @@ export const SearchPage = () => {
   });
 
   const categories = categoriesData?.data ?? [];
-  const hasSearch = q.length > 0;
+  const hasSearch =
+    q.length > 0 ||
+    authorUsername.length > 0 ||
+    dateFrom.length > 0 ||
+    dateTo.length > 0 ||
+    categoryId.length > 0;
   const normalizedCategoryId = categoryId || '';
 
   const threadQuery = useQuery({
-    queryKey: queryKeys.threads.search(q, normalizedCategoryId, page),
+    queryKey: queryKeys.threads.search(
+      q,
+      normalizedCategoryId,
+      authorUsername,
+      dateFrom,
+      dateTo,
+      page,
+    ),
     queryFn: () =>
       searchThreads({
-        query: q,
+        query: q || undefined,
         categoryId: normalizedCategoryId || undefined,
+        authorUsername: authorUsername || undefined,
+        dateFrom: dateFrom || undefined,
+        dateTo: dateTo || undefined,
         page,
       }),
     enabled: hasSearch && type === THREADS_TAB,
   });
 
   const postQuery = useQuery({
-    queryKey: queryKeys.posts.search(q, normalizedCategoryId, page),
+    queryKey: queryKeys.posts.search(
+      q,
+      normalizedCategoryId,
+      authorUsername,
+      dateFrom,
+      dateTo,
+      page,
+    ),
     queryFn: () =>
       searchPosts({
-        query: q,
+        query: q || undefined,
         categoryId: normalizedCategoryId || undefined,
+        authorUsername: authorUsername || undefined,
+        dateFrom: dateFrom || undefined,
+        dateTo: dateTo || undefined,
         page,
       }),
     enabled: hasSearch && type === POSTS_TAB,
@@ -125,10 +196,16 @@ export const SearchPage = () => {
     q: string;
     type?: SearchTab;
     categoryId?: string;
+    authorUsername?: string;
+    dateFrom?: string;
+    dateTo?: string;
     page?: number;
   }) => {
     const params = new URLSearchParams();
     const nextType = next.type ?? type;
+    const nextAuthorUsername = next.authorUsername ?? authorUsername;
+    const nextDateFrom = next.dateFrom ?? dateFrom;
+    const nextDateTo = next.dateTo ?? dateTo;
 
     if (nextType === POSTS_TAB) {
       params.set('type', POSTS_TAB);
@@ -140,6 +217,18 @@ export const SearchPage = () => {
 
     if (next.categoryId?.trim()) {
       params.set('categoryId', next.categoryId.trim());
+    }
+
+    if (nextAuthorUsername.trim()) {
+      params.set('authorUsername', nextAuthorUsername.trim());
+    }
+
+    if (nextDateFrom.trim()) {
+      params.set('dateFrom', nextDateFrom.trim());
+    }
+
+    if (nextDateTo.trim()) {
+      params.set('dateTo', nextDateTo.trim());
     }
 
     if ((next.page ?? 1) > 1) {
@@ -157,7 +246,8 @@ export const SearchPage = () => {
           Find the right discussion
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">
-          Search thread titles when you know the topic. Switch to posts when you need the exact line someone wrote.
+          Search by topic, author, and date. Switch to posts when you need the exact line
+          someone wrote.
         </p>
 
         <div className="mt-6 flex flex-wrap gap-2">
@@ -168,6 +258,9 @@ export const SearchPage = () => {
                 q: draftQuery,
                 type: THREADS_TAB,
                 categoryId: draftCategoryId || undefined,
+                authorUsername: draftAuthorUsername || undefined,
+                dateFrom: draftDateFrom || undefined,
+                dateTo: draftDateTo || undefined,
                 page: 1,
               })
             }
@@ -182,6 +275,9 @@ export const SearchPage = () => {
                 q: draftQuery,
                 type: POSTS_TAB,
                 categoryId: draftCategoryId || undefined,
+                authorUsername: draftAuthorUsername || undefined,
+                dateFrom: draftDateFrom || undefined,
+                dateTo: draftDateTo || undefined,
                 page: 1,
               })
             }
@@ -192,13 +288,16 @@ export const SearchPage = () => {
         </div>
 
         <form
-          className="mt-6 grid gap-3 rounded-2xl border border-white/10 bg-black/20 p-4 md:grid-cols-[minmax(0,1fr)_220px_auto]"
+          className="mt-6 grid gap-3 rounded-2xl border border-white/10 bg-black/20 p-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_220px_180px_170px_170px_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             updateSearchParams({
               q: draftQuery,
               type,
               categoryId: draftCategoryId || undefined,
+              authorUsername: draftAuthorUsername || undefined,
+              dateFrom: draftDateFrom || undefined,
+              dateTo: draftDateTo || undefined,
               page: 1,
             });
           }}
@@ -215,6 +314,13 @@ export const SearchPage = () => {
               maxLength={25}
             />
           </div>
+
+          <Input
+            value={draftAuthorUsername}
+            onChange={(event) => setDraftAuthorUsername(event.target.value)}
+            placeholder="Filter by author username"
+            maxLength={50}
+          />
 
           <Select
             value={draftCategoryId || ALL_CATEGORIES}
@@ -233,14 +339,31 @@ export const SearchPage = () => {
             </SelectContent>
           </Select>
 
-          <Button type="submit" disabled={!normalizedDraftQuery || !isDraftQueryValid}>
+          <Input
+            type="date"
+            value={draftDateFrom}
+            onChange={(event) => setDraftDateFrom(event.target.value)}
+            aria-label="Date from"
+          />
+
+          <Input
+            type="date"
+            value={draftDateTo}
+            onChange={(event) => setDraftDateTo(event.target.value)}
+            aria-label="Date to"
+          />
+
+          <Button
+            type="submit"
+            disabled={!hasDraftCriteria || !isDraftQueryValid || !isDraftAuthorValid}
+          >
             Search
           </Button>
         </form>
 
-        {!isDraftQueryValid ? (
+        {!isDraftQueryValid || !isDraftAuthorValid ? (
           <p className="mt-3 text-sm text-amber-200/85">
-            Search query must be between 3 and 25 characters.
+            Query must be 3-25 chars. Author username must be 3-50 chars.
           </p>
         ) : null}
       </div>
@@ -248,8 +371,8 @@ export const SearchPage = () => {
       {!hasSearch ? (
         <div className="mt-6 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-8 text-center text-white/55">
           {type === THREADS_TAB
-            ? 'Start with a thread title. We will show the best matching discussions here.'
-            : 'Drop in a phrase or concept. Full-text search will bring back matching posts with context.'}
+            ? 'Start with a topic, username, or date range. Matching threads will appear here.'
+            : 'Drop in a phrase, an author, or a date range. Matching posts will appear here with context.'}
         </div>
       ) : null}
 
@@ -262,9 +385,27 @@ export const SearchPage = () => {
                 : `${activeData?.meta.total ?? 0} result${activeData?.meta.total === 1 ? '' : 's'}`}
             </p>
             <p className="mt-1 text-sm text-white/65">
-              Query: <span className="text-white">“{q}”</span>
+              {q ? (
+                <>
+                  Query: <span className="text-white">"{q}"</span>
+                </>
+              ) : (
+                <>Browsing filtered results</>
+              )}
               {activeData?.meta.category ? (
                 <span className="text-white/55"> in {activeData.meta.category.name}</span>
+              ) : null}
+              {authorUsername ? (
+                <span className="text-white/55">
+                  {' '}
+                  by @{activeData?.meta.author?.username ?? authorUsername}
+                </span>
+              ) : null}
+              {dateFrom || dateTo ? (
+                <span className="text-white/55">
+                  {' '}
+                  · {dateFrom || '...'} to {dateTo || '...'}
+                </span>
               ) : null}
               {isFetching && !isLoading ? (
                 <span className="text-cyan-300/75"> · refreshing</span>
@@ -275,7 +416,7 @@ export const SearchPage = () => {
           {type === POSTS_TAB ? (
             <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-white/55 md:flex">
               <Sparkles className="h-3.5 w-3.5 text-cyan-300/80" />
-              Ranked by Postgres full-text relevance
+              Exact phrases get stronger highlight treatment
             </div>
           ) : null}
         </div>
@@ -306,9 +447,12 @@ export const SearchPage = () => {
                   ) : null}
                 </div>
 
-                <h2 className="mt-3 text-xl font-medium text-white">{thread.title}</h2>
+                <h2 className="mt-3 text-xl font-medium text-white">
+                  {renderExactHighlights(thread.title, q, true)}
+                </h2>
                 <p className="mt-2 text-sm text-white/60">
-                  By {thread.author.username} · {thread.viewCount} views
+                  By {thread.author.username} · {thread.viewCount} views ·{' '}
+                  {new Date(thread.createdAt).toLocaleDateString()}
                 </p>
               </Link>
             ))
@@ -316,7 +460,7 @@ export const SearchPage = () => {
             <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-8 text-center">
               <p className="text-lg text-white">No threads found</p>
               <p className="mt-2 text-sm text-white/55">
-                Try a broader title or remove the category filter.
+                Try a broader title, another author, or a wider date range.
               </p>
             </div>
           )}
@@ -339,15 +483,17 @@ export const SearchPage = () => {
                     </span>
                     <span className="text-xs text-white/45">in {post.thread.title}</span>
                   </div>
-                  <span className="text-xs text-white/35">rank {post.rank.toFixed(3)}</span>
+                  {q ? (
+                    <span className="text-xs text-white/35">rank {post.rank.toFixed(3)}</span>
+                  ) : null}
                 </div>
 
                 <p className="mt-3 text-sm leading-7 text-white/80">
-                  {renderHighlightedExcerpt(post.excerpt)}
+                  {renderHighlightedExcerpt(post.excerpt, q)}
                 </p>
 
                 <p className="mt-3 text-sm text-white/55">
-                  By {post.author.username}
+                  By {post.author.username} · {new Date(post.createdAt).toLocaleDateString()}
                 </p>
               </Link>
             ))
@@ -355,7 +501,7 @@ export const SearchPage = () => {
             <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-8 text-center">
               <p className="text-lg text-white">No posts found</p>
               <p className="mt-2 text-sm text-white/55">
-                Try another phrase, or switch back to thread search for broader matches.
+                Try another phrase, another author, or switch back to thread search.
               </p>
             </div>
           )}
@@ -377,6 +523,9 @@ export const SearchPage = () => {
                   q,
                   type,
                   categoryId: normalizedCategoryId || undefined,
+                  authorUsername: authorUsername || undefined,
+                  dateFrom: dateFrom || undefined,
+                  dateTo: dateTo || undefined,
                   page: page - 1,
                 })
               }
@@ -392,6 +541,9 @@ export const SearchPage = () => {
                   q,
                   type,
                   categoryId: normalizedCategoryId || undefined,
+                  authorUsername: authorUsername || undefined,
+                  dateFrom: dateFrom || undefined,
+                  dateTo: dateTo || undefined,
                   page: page + 1,
                 })
               }

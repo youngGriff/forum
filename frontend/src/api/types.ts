@@ -496,6 +496,10 @@ export type ThreadSearchResponse = PaginatedResponse<
     limit: number;
     query: string;
     category: { id: string; name: string; slug: string } | null;
+    author: { id: string; username: string } | null;
+    authorUsername: string | null;
+    dateFrom: string | null;
+    dateTo: string | null;
   }
 >;
 
@@ -507,5 +511,9 @@ export type PostSearchResponse = PaginatedResponse<
     limit: number;
     query: string;
     category: { id: string; name: string; slug: string } | null;
+    author: { id: string; username: string } | null;
+    authorUsername: string | null;
+    dateFrom: string | null;
+    dateTo: string | null;
   }
 >;

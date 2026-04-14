@@ -12,8 +12,11 @@ export interface IThreadRepository {
     pagination: Pagination,
   ): Promise<{ threads: Thread[]; total: number }>;
   searchByTitle(input: {
-    query: string;
+    query?: string;
     categoryId?: string;
+    authorId?: string;
+    dateFrom?: Date;
+    dateTo?: Date;
     pagination: Pagination;
   }): Promise<{ threads: Thread[]; total: number }>;
   findPaginatedByAuthor(input: {

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, ilike, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ilike, isNull, lte, sql } from 'drizzle-orm';
 import { Db } from '../db';
 import { categories, files, threads, users } from '../db/schema';
 import { Thread } from '../../domain/entities/Thread';
@@ -52,15 +52,21 @@ export class DrizzleThreadRepository implements IThreadRepository {
   }
 
   async searchByTitle(input: {
-    query: string;
+    query?: string;
     categoryId?: string;
+    authorId?: string;
+    dateFrom?: Date;
+    dateTo?: Date;
     pagination: Pagination;
   }): Promise<{ threads: Thread[]; total: number }> {
     const offset = (input.pagination.page - 1) * input.pagination.limit;
     const filters = [
       isNull(threads.deletedAt),
-      ilike(threads.title, `%${input.query}%`),
+      ...(input.query ? [ilike(threads.title, `%${input.query}%`)] : []),
       ...(input.categoryId ? [eq(threads.categoryId, input.categoryId)] : []),
+      ...(input.authorId ? [eq(threads.authorId, input.authorId)] : []),
+      ...(input.dateFrom ? [gte(threads.createdAt, input.dateFrom)] : []),
+      ...(input.dateTo ? [lte(threads.createdAt, input.dateTo)] : []),
     ];
 
     const whereClause = and(...filters);

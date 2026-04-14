@@ -184,28 +184,43 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       schema: {
         querystring: {
           type: 'object',
-          required: ['query'],
           properties: {
             query: { type: 'string', minLength: 3, maxLength: 25 },
+            authorUsername: { type: 'string', minLength: 3, maxLength: 50 },
             categoryId: { type: 'string', format: 'uuid' },
+            dateFrom: { type: 'string', format: 'date' },
+            dateTo: { type: 'string', format: 'date' },
             page: { type: 'integer', minimum: 1 },
             limit: { type: 'integer', minimum: 1, maximum: 100 },
           },
+          anyOf: [
+            { required: ['query'] },
+            { required: ['authorUsername'] },
+            { required: ['dateFrom'] },
+            { required: ['dateTo'] },
+            { required: ['categoryId'] },
+          ],
           additionalProperties: false,
         },
       },
     },
     async (request, reply) => {
-      const { query, categoryId } = request.query as {
-        query: string;
+      const { query, authorUsername, categoryId, dateFrom, dateTo } = request.query as {
+        query?: string;
+        authorUsername?: string;
         categoryId?: string;
+        dateFrom?: string;
+        dateTo?: string;
         page?: number;
         limit?: number;
       };
       const pagination = toPagination(request.query as { page?: number; limit?: number });
       const result = await options.searchThreadsUseCase.execute({
         query,
+        authorUsername,
         categoryId,
+        dateFrom,
+        dateTo,
         pagination,
       });
 
@@ -215,8 +230,12 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
           total: result.total,
           page: pagination.page,
           limit: pagination.limit,
-          query: query.trim(),
+          query: query?.trim() ?? '',
           category: result.category,
+          author: result.author,
+          authorUsername: authorUsername?.trim() ?? null,
+          dateFrom: dateFrom ?? null,
+          dateTo: dateTo ?? null,
         },
       });
     },
@@ -228,28 +247,43 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       schema: {
         querystring: {
           type: 'object',
-          required: ['query'],
           properties: {
             query: { type: 'string', minLength: 3, maxLength: 25 },
+            authorUsername: { type: 'string', minLength: 3, maxLength: 50 },
             categoryId: { type: 'string', format: 'uuid' },
+            dateFrom: { type: 'string', format: 'date' },
+            dateTo: { type: 'string', format: 'date' },
             page: { type: 'integer', minimum: 1 },
             limit: { type: 'integer', minimum: 1, maximum: 100 },
           },
+          anyOf: [
+            { required: ['query'] },
+            { required: ['authorUsername'] },
+            { required: ['dateFrom'] },
+            { required: ['dateTo'] },
+            { required: ['categoryId'] },
+          ],
           additionalProperties: false,
         },
       },
     },
     async (request, reply) => {
-      const { query, categoryId } = request.query as {
-        query: string;
+      const { query, authorUsername, categoryId, dateFrom, dateTo } = request.query as {
+        query?: string;
+        authorUsername?: string;
         categoryId?: string;
+        dateFrom?: string;
+        dateTo?: string;
         page?: number;
         limit?: number;
       };
       const pagination = toPagination(request.query as { page?: number; limit?: number });
       const result = await options.searchPostsUseCase.execute({
         query,
+        authorUsername,
         categoryId,
+        dateFrom,
+        dateTo,
         pagination,
       });
 
@@ -259,8 +293,12 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
           total: result.total,
           page: pagination.page,
           limit: pagination.limit,
-          query: query.trim(),
+          query: query?.trim() ?? '',
           category: result.category,
+          author: result.author,
+          authorUsername: authorUsername?.trim() ?? null,
+          dateFrom: dateFrom ?? null,
+          dateTo: dateTo ?? null,
         },
       });
     },

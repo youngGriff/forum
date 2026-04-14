@@ -50,11 +50,21 @@ export const getThreadsByCategory = async (slug: string, page = 1) => {
   return data;
 };
 
-export const searchThreads = async (input: { query: string; categoryId?: string; page?: number }) => {
+export const searchThreads = async (input: {
+  query?: string;
+  categoryId?: string;
+  authorUsername?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: number;
+}) => {
   const { data } = await api.get<ThreadSearchResponse>('search/threads', {
     params: {
-      query: input.query,
+      ...(input.query ? { query: input.query } : {}),
       ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+      ...(input.authorUsername ? { authorUsername: input.authorUsername } : {}),
+      ...(input.dateFrom ? { dateFrom: input.dateFrom } : {}),
+      ...(input.dateTo ? { dateTo: input.dateTo } : {}),
       page: input.page ?? 1,
       limit: 20,
     },
@@ -62,11 +72,21 @@ export const searchThreads = async (input: { query: string; categoryId?: string;
   return data;
 };
 
-export const searchPosts = async (input: { query: string; categoryId?: string; page?: number }) => {
+export const searchPosts = async (input: {
+  query?: string;
+  categoryId?: string;
+  authorUsername?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: number;
+}) => {
   const { data } = await api.get<PostSearchResponse>('search/posts', {
     params: {
-      query: input.query,
+      ...(input.query ? { query: input.query } : {}),
       ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+      ...(input.authorUsername ? { authorUsername: input.authorUsername } : {}),
+      ...(input.dateFrom ? { dateFrom: input.dateFrom } : {}),
+      ...(input.dateTo ? { dateTo: input.dateTo } : {}),
       page: input.page ?? 1,
       limit: 20,
     },

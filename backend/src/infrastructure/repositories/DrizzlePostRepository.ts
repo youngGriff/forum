@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, isNull, lte, or, sql } from 'drizzle-orm';
 import { Db } from '../db';
 import { categories, posts, threads } from '../db/schema';
 import { Post } from '../../domain/entities/Post';
@@ -54,38 +54,52 @@ export class DrizzlePostRepository implements IPostRepository {
   }
 
   async searchByContent(input: {
-    query: string;
+    query?: string;
     categoryId?: string;
+    authorId?: string;
+    dateFrom?: Date;
+    dateTo?: Date;
     pagination: Pagination;
   }): Promise<{ posts: PostSearchRecord[]; total: number }> {
-    const normalizedQuery = input.query.trim();
-
-    if (!normalizedQuery) {
-      return { posts: [], total: 0 };
-    }
+    const normalizedQuery = input.query?.trim() ?? '';
 
     const offset = (input.pagination.page - 1) * input.pagination.limit;
     const tsQuery = sql`websearch_to_tsquery('simple', ${normalizedQuery})`;
     const searchVector = sql`to_tsvector('simple', ${posts.content})`;
     const ftsMatch = sql`${searchVector} @@ ${tsQuery}`;
     const trigramMatch = ilike(posts.content, `%${normalizedQuery}%`);
-    const rank = sql<number>`ts_rank(${searchVector}, ${tsQuery})`;
-    const trigramScore = sql<number>`word_similarity(${normalizedQuery}, ${posts.content})`;
-    const excerpt = sql<string>`case
-      when ${ftsMatch} then ts_headline(
-        'simple',
-        ${posts.content},
-        ${tsQuery},
-        'StartSel=<<, StopSel=>>, MaxWords=24, MinWords=12, ShortWord=2, MaxFragments=2, FragmentDelimiter=" … "'
-      )
-      else left(${posts.content}, 240)
-    end`;
+    const rank = normalizedQuery
+      ? sql<number>`ts_rank(${searchVector}, ${tsQuery})`
+      : sql<number>`0`;
+    const trigramScore = normalizedQuery
+      ? sql<number>`word_similarity(${normalizedQuery}, ${posts.content})`
+      : sql<number>`0`;
+    const excerpt = normalizedQuery
+      ? sql<string>`case
+          when ${trigramMatch} then regexp_replace(
+            left(${posts.content}, 320),
+            ${`(${normalizedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`},
+            '<<\\1>>',
+            'ig'
+          )
+          when ${ftsMatch} then ts_headline(
+            'simple',
+            ${posts.content},
+            ${tsQuery},
+            'StartSel=<<, StopSel=>>, MaxWords=24, MinWords=12, ShortWord=2, MaxFragments=2, FragmentDelimiter=" … "'
+          )
+          else left(${posts.content}, 240)
+        end`
+      : sql<string>`left(${posts.content}, 240)`;
 
     const filters = [
       isNull(posts.deletedAt),
       isNull(threads.deletedAt),
-      or(ftsMatch, trigramMatch),
+      ...(normalizedQuery ? [or(ftsMatch, trigramMatch)] : []),
       ...(input.categoryId ? [eq(threads.categoryId, input.categoryId)] : []),
+      ...(input.authorId ? [eq(posts.authorId, input.authorId)] : []),
+      ...(input.dateFrom ? [gte(posts.createdAt, input.dateFrom)] : []),
+      ...(input.dateTo ? [lte(posts.createdAt, input.dateTo)] : []),
     ];
 
     const whereClause = and(...filters);
@@ -114,7 +128,11 @@ export class DrizzlePostRepository implements IPostRepository {
         .innerJoin(threads, eq(posts.threadId, threads.id))
         .innerJoin(categories, eq(threads.categoryId, categories.id))
         .where(whereClause)
-        .orderBy(desc(rank), desc(trigramScore), desc(posts.createdAt))
+        .orderBy(
+          ...(normalizedQuery
+            ? [desc(rank), desc(trigramScore), desc(posts.createdAt)]
+            : [desc(posts.createdAt)]),
+        )
         .limit(input.pagination.limit)
         .offset(offset),
       this.db

@@ -13,8 +13,11 @@ export interface IPostRepository {
     includeDeleted?: boolean,
   ): Promise<{ posts: Post[]; total: number }>;
   searchByContent(input: {
-    query: string;
+    query?: string;
     categoryId?: string;
+    authorId?: string;
+    dateFrom?: Date;
+    dateTo?: Date;
     pagination: Pagination;
   }): Promise<{ posts: PostSearchRecord[]; total: number }>;
   findPaginatedByAuthor(input: {
