@@ -1,5 +1,6 @@
 import { NotFoundError } from '../../errors';
 import { ICategoryRepository } from '../../repositories/ICategoryRepository';
+import { INotificationPreferencesRepository } from '../../repositories/INotificationPreferencesRepository';
 import { IThreadRepository } from '../../repositories/IThreadRepository';
 import { IUserRepository } from '../../repositories/IUserRepository';
 import { Pagination } from '../../types/Pagination';
@@ -10,13 +11,22 @@ export class GetCategoryThreadsUseCase {
     private readonly categoryRepository: ICategoryRepository,
     private readonly threadRepository: IThreadRepository,
     private readonly userRepository: IUserRepository,
+    private readonly notificationPreferencesRepository: INotificationPreferencesRepository,
   ) {}
 
   async execute(
     slug: string,
     pagination: Pagination,
+    requesterId?: string | null,
   ): Promise<{
-    category: { id: string; name: string; slug: string; description: string; displayOrder: number };
+    category: {
+      id: string;
+      name: string;
+      slug: string;
+      description: string;
+      displayOrder: number;
+      isMuted: boolean;
+    };
     threads: ThreadWithAuthor[];
     total: number;
   }> {
@@ -31,8 +41,15 @@ export class GetCategoryThreadsUseCase {
     );
     const authorMap = new Map(authors.map((author) => [author.id, author]));
 
+    const isMuted = requesterId
+      ? await this.notificationPreferencesRepository.isCategoryMuted(requesterId, category.id)
+      : false;
+
     return {
-      category,
+      category: {
+        ...category,
+        isMuted,
+      },
       threads: threads
         .map((thread) => {
           const author = authorMap.get(thread.authorId);

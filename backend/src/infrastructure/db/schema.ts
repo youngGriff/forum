@@ -228,6 +228,64 @@ export const notifications = pgTable(
   }),
 );
 
+export const notificationPreferences = pgTable('notification_preferences', {
+  userId: uuid('user_id')
+    .notNull()
+    .primaryKey()
+    .references(() => users.id),
+  newPost: boolean('new_post').notNull().default(true),
+  threadLocked: boolean('thread_locked').notNull().default(true),
+  quote: boolean('quote').notNull().default(true),
+  mention: boolean('mention').notNull().default(true),
+  moderation: boolean('moderation').notNull().default(true),
+  reportReceived: boolean('report_received').notNull().default(true),
+  reportResolved: boolean('report_resolved').notNull().default(true),
+  reaction: boolean('reaction').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const mutedThreads = pgTable(
+  'muted_threads',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    threadId: uuid('thread_id')
+      .notNull()
+      .references(() => threads.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userThreadUnique: uniqueIndex('muted_threads_user_thread_unique').on(table.userId, table.threadId),
+    userIdx: index('muted_threads_user_id_idx').on(table.userId),
+    threadIdx: index('muted_threads_thread_id_idx').on(table.threadId),
+  }),
+);
+
+export const mutedCategories = pgTable(
+  'muted_categories',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => categories.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userCategoryUnique: uniqueIndex('muted_categories_user_category_unique').on(
+      table.userId,
+      table.categoryId,
+    ),
+    userIdx: index('muted_categories_user_id_idx').on(table.userId),
+    categoryIdx: index('muted_categories_category_id_idx').on(table.categoryId),
+  }),
+);
+
 export const bans = pgTable(
   'bans',
   {

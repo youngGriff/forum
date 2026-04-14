@@ -47,6 +47,7 @@ export class LockThreadUseCase {
     });
     await this.notificationService.notifyThreadSubscribers('thread_locked', {
       threadId: updated.id,
+      categoryId: updated.categoryId,
       threadTitle: updated.title,
     });
     return updated;

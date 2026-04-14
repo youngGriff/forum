@@ -12,6 +12,15 @@ export type ActiveBan = {
 };
 
 export type ReactionType = 'like' | 'heart' | 'fire' | 'thinking' | 'laugh';
+export type NotificationType =
+  | 'new_post'
+  | 'thread_locked'
+  | 'quote'
+  | 'mention'
+  | 'moderation'
+  | 'report_received'
+  | 'report_resolved'
+  | 'reaction';
 
 export type ReactionSummary = {
   counts: Record<ReactionType, number>;
@@ -226,6 +235,7 @@ export type Category = {
   description: string;
   displayOrder: number;
   createdAt: string;
+  isMuted?: boolean;
 };
 
 export type HomeCategory = {
@@ -313,6 +323,7 @@ export type PostSearchResult = {
 
 export type ThreadDetails = ThreadSummary & {
   isSubscribed: boolean;
+  isMuted: boolean;
 };
 
 export type PostItem = {
@@ -435,10 +446,21 @@ export type ModerationAuditLogItem = {
 export type Notification = {
   id: string;
   userId: string;
-  type: string;
+  type: NotificationType;
   payload: Record<string, unknown>;
   isRead: boolean;
   createdAt: string;
+};
+
+export type NotificationPreferences = {
+  newPost: boolean;
+  threadLocked: boolean;
+  quote: boolean;
+  mention: boolean;
+  moderation: boolean;
+  reportReceived: boolean;
+  reportResolved: boolean;
+  reaction: boolean;
 };
 
 export type PaginatedResponse<T, TMeta = { total: number; page: number; limit: number }> = {
@@ -450,6 +472,10 @@ export type NotificationListResponse = PaginatedResponse<
   Notification[],
   { total: number; page: number; limit: number; unreadCount: number }
 >;
+
+export type NotificationPreferencesResponse = {
+  data: NotificationPreferences;
+};
 
 export type ModerationAuditListResponse = PaginatedResponse<
   ModerationAuditLogItem[],

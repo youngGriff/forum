@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { createThread, getThreadsByCategory } from '../api/threads.api';
+import { muteCategoryNotifications, unmuteCategoryNotifications } from '../api/notifications.api';
 import { authStore } from '../store/authStore';
 import { queryKeys } from '../lib/queryKeys';
 import { Button } from '../components/ui/button';
@@ -12,6 +13,7 @@ export const CategoryPage = () => {
   const { slug } = useParams();
   const [title, setTitle] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const user = authStore((state) => state.user);
   const queryClient = useQueryClient();
   const { data, isLoading, isError, error } = useQuery({
@@ -32,7 +34,31 @@ export const CategoryPage = () => {
       setFormError(normalizeApiError(err).message);
     },
   });
+  const toggleCategoryMuteMutation = useMutation({
+    mutationFn: async (nextMuted: boolean) => {
+      const categoryId = data?.meta.category.id;
+      if (!categoryId) {
+        throw new Error('Category not loaded');
+      }
+
+      return nextMuted
+        ? muteCategoryNotifications(categoryId)
+        : unmuteCategoryNotifications(categoryId);
+    },
+    onSuccess: async () => {
+      setActionError(null);
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.threads.byCategory(slug ?? '', 1),
+      });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.notifications.preferences() });
+      await queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    },
+    onError: (err) => {
+      setActionError(normalizeApiError(err).message);
+    },
+  });
   const categoryErrorMessage = isError ? normalizeApiError(error).message : null;
+  const isMuted = Boolean(data?.meta.category.isMuted);
 
   return (
     <div>
@@ -42,6 +68,31 @@ export const CategoryPage = () => {
       <p className="mt-2 text-white/70">
         {data?.meta.category.description ?? 'Threads will appear here.'}
       </p>
+      {user && data?.meta.category ? (
+        <div className="mt-4 flex items-center gap-3">
+          <Button
+            type="button"
+            variant={isMuted ? 'default' : 'secondary'}
+            disabled={toggleCategoryMuteMutation.isPending}
+            onClick={() => {
+              setActionError(null);
+              toggleCategoryMuteMutation.mutate(!isMuted);
+            }}
+          >
+            {toggleCategoryMuteMutation.isPending
+              ? 'Updating...'
+              : isMuted
+                ? 'Muted category'
+                : 'Mute category'}
+          </Button>
+          <p className="text-sm text-white/55">
+            {isMuted
+              ? 'Thread-linked notifications from this category are muted.'
+              : 'Mute notifications tied to threads in this category.'}
+          </p>
+        </div>
+      ) : null}
+      {actionError ? <p className="mt-3 text-sm text-red-400">{actionError}</p> : null}
 
       {user && data?.meta.category ? (
         <form

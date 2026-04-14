@@ -1,5 +1,6 @@
 import { NotFoundError } from '../../errors';
 import { ICategoryRepository } from '../../repositories/ICategoryRepository';
+import { INotificationPreferencesRepository } from '../../repositories/INotificationPreferencesRepository';
 import { IPostRepository } from '../../repositories/IPostRepository';
 import { IThreadRepository } from '../../repositories/IThreadRepository';
 import { IUserRepository } from '../../repositories/IUserRepository';
@@ -32,6 +33,7 @@ export class GetThreadUseCase {
     private readonly reactionRepository: IReactionRepository,
     private readonly threadSubscriptionRepository: IThreadSubscriptionRepository,
     private readonly savedPostRepository: ISavedPostRepository,
+    private readonly notificationPreferencesRepository: INotificationPreferencesRepository,
   ) {}
 
   async execute(
@@ -68,6 +70,9 @@ export class GetThreadUseCase {
     const isSubscribed = requesterId
       ? await this.threadSubscriptionRepository.isSubscribed(requesterId, thread.id)
       : false;
+    const isMuted = requesterId
+      ? await this.notificationPreferencesRepository.isThreadMuted(requesterId, thread.id)
+      : false;
 
     const threadAuthor = authorMap.get(thread.authorId);
     if (!threadAuthor) {
@@ -98,6 +103,7 @@ export class GetThreadUseCase {
           viewCount: thread.viewCount + 1,
           author: threadAuthor,
           isSubscribed,
+          isMuted,
         },
         category,
         posts: postItems,

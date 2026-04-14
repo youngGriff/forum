@@ -9,14 +9,23 @@ import {
   ThreadSubscribersNotificationDTO,
 } from '../../domain/services/INotificationService';
 import { INotificationRepository } from '../../domain/repositories/INotificationRepository';
+import { INotificationPreferencesRepository } from '../../domain/repositories/INotificationPreferencesRepository';
 import { ConnectionManager } from '../websocket/ConnectionManager';
 import { WsMessage } from '../../domain/types/WsMessage';
-import { PostWithMeta } from '../../domain/types/PostWithMeta';
+import { NotificationType } from '../../domain/types/NotificationPreferences';
+
+type NotificationFilter = {
+  threadId?: string;
+  categoryId?: string;
+  respectThreadMute?: boolean;
+  respectCategoryMute?: boolean;
+};
 
 export class WebSocketNotificationService implements INotificationService {
   constructor(
     private readonly connectionManager: ConnectionManager,
     private readonly notificationRepository: INotificationRepository,
+    private readonly notificationPreferencesRepository: INotificationPreferencesRepository,
   ) {}
 
   async notifyThreadSubscribers(
@@ -24,7 +33,16 @@ export class WebSocketNotificationService implements INotificationService {
     dto: ThreadSubscribersNotificationDTO,
   ): Promise<void> {
     const subscribers = await this.notificationRepository.findThreadSubscribers(dto.threadId);
-    const uniqueSubscribers = Array.from(new Set(subscribers));
+    const eligibleSubscribers =
+      await this.notificationPreferencesRepository.filterEligibleRecipients({
+        userIds: subscribers,
+        type: event,
+        threadId: dto.threadId,
+        categoryId: dto.categoryId,
+        respectThreadMute: true,
+        respectCategoryMute: true,
+      });
+    const uniqueSubscribers = Array.from(new Set(eligibleSubscribers));
     if (uniqueSubscribers.length === 0) return;
 
     await this.notificationRepository.createMany(
@@ -61,6 +79,7 @@ export class WebSocketNotificationService implements INotificationService {
       {
         postId: dto.postId,
         threadId: dto.threadId,
+        categoryId: dto.categoryId,
         quotedById: dto.quotedById,
         quotedByUsername: dto.quotedByUsername,
         threadTitle: dto.threadTitle,
@@ -70,6 +89,12 @@ export class WebSocketNotificationService implements INotificationService {
         postId: dto.postId,
         threadId: dto.threadId,
         quotedById: dto.quotedById,
+      },
+      {
+        threadId: dto.threadId,
+        categoryId: dto.categoryId,
+        respectThreadMute: true,
+        respectCategoryMute: true,
       },
     );
   }
@@ -109,8 +134,12 @@ export class WebSocketNotificationService implements INotificationService {
         threadTitle: dto.threadTitle,
       },
       {
-        type: 'report_received',
-        reportId: dto.reportId,
+      type: 'report_received',
+      reportId: dto.reportId,
+      },
+      {
+        respectThreadMute: false,
+        respectCategoryMute: false,
       },
     );
   }
@@ -131,6 +160,10 @@ export class WebSocketNotificationService implements INotificationService {
         reportId: dto.reportId,
         outcome: dto.outcome,
       },
+      {
+        respectThreadMute: false,
+        respectCategoryMute: false,
+      },
     );
   }
 
@@ -141,6 +174,7 @@ export class WebSocketNotificationService implements INotificationService {
       {
         postId: dto.postId,
         threadId: dto.threadId,
+        categoryId: dto.categoryId,
         reactorId: dto.reactorId,
         reactorUsername: dto.reactorUsername,
         threadTitle: dto.threadTitle,
@@ -152,6 +186,12 @@ export class WebSocketNotificationService implements INotificationService {
         threadId: dto.threadId,
         reactorId: dto.reactorId,
         reactionType: dto.type,
+      },
+      {
+        threadId: dto.threadId,
+        categoryId: dto.categoryId,
+        respectThreadMute: true,
+        respectCategoryMute: true,
       },
     );
   }
@@ -167,13 +207,54 @@ export class WebSocketNotificationService implements INotificationService {
       return;
     }
 
+    const mentionGroups = new Map<string, MentionNotificationDTO[]>();
+    uniqueDtos.forEach((dto) => {
+      const key = `${dto.threadId}:${dto.categoryId}`;
+      const group = mentionGroups.get(key);
+      if (group) {
+        group.push(dto);
+        return;
+      }
+
+      mentionGroups.set(key, [dto]);
+    });
+
+    const filteredDtos: MentionNotificationDTO[] = [];
+
+    for (const group of mentionGroups.values()) {
+      const [sample] = group;
+      if (!sample) {
+        continue;
+      }
+
+      const eligibleRecipientIds = new Set(
+        await this.notificationPreferencesRepository.filterEligibleRecipients({
+          userIds: group.map((dto) => dto.recipientId),
+          type: 'mention',
+          threadId: sample.threadId,
+          categoryId: sample.categoryId,
+          respectThreadMute: true,
+          respectCategoryMute: true,
+        }),
+      );
+
+      filteredDtos.push(
+        ...group.filter((dto) => eligibleRecipientIds.has(dto.recipientId)),
+      );
+    }
+
+    if (filteredDtos.length === 0) {
+      return;
+    }
+
     await this.notificationRepository.createMany(
-      uniqueDtos.map((dto) => ({
+      filteredDtos.map((dto) => ({
         userId: dto.recipientId,
         type: 'mention',
         payload: {
           postId: dto.postId,
           threadId: dto.threadId,
+          categoryId: dto.categoryId,
           mentionedById: dto.mentionedById,
           mentionedByUsername: dto.mentionedByUsername,
           threadTitle: dto.threadTitle,
@@ -181,7 +262,7 @@ export class WebSocketNotificationService implements INotificationService {
       })),
     );
 
-    uniqueDtos.forEach((dto) =>
+    filteredDtos.forEach((dto) =>
       this.connectionManager.send(dto.recipientId, {
         type: 'mention',
         postId: dto.postId,
@@ -193,11 +274,20 @@ export class WebSocketNotificationService implements INotificationService {
 
   private async notifyUsers(
     userIds: string[],
-    type: string,
+    type: NotificationType,
     payload: Record<string, unknown>,
     message: WsMessage,
+    filter?: NotificationFilter,
   ) {
-    const uniqueUsers = Array.from(new Set(userIds));
+    const eligibleUsers = await this.notificationPreferencesRepository.filterEligibleRecipients({
+      userIds,
+      type,
+      threadId: filter?.threadId,
+      categoryId: filter?.categoryId,
+      respectThreadMute: filter?.respectThreadMute,
+      respectCategoryMute: filter?.respectCategoryMute,
+    });
+    const uniqueUsers = Array.from(new Set(eligibleUsers));
     if (uniqueUsers.length === 0) return;
 
     await this.notificationRepository.createMany(
@@ -213,10 +303,24 @@ export class WebSocketNotificationService implements INotificationService {
 
   private async notifyUser(
     userId: string,
-    type: string,
+    type: NotificationType,
     payload: Record<string, unknown>,
     message: WsMessage,
+    filter?: NotificationFilter,
   ) {
+    const eligible = await this.notificationPreferencesRepository.filterEligibleRecipients({
+      userIds: [userId],
+      type,
+      threadId: filter?.threadId,
+      categoryId: filter?.categoryId,
+      respectThreadMute: filter?.respectThreadMute,
+      respectCategoryMute: filter?.respectCategoryMute,
+    });
+
+    if (eligible.length === 0) {
+      return;
+    }
+
     await this.notificationRepository.create({
       userId,
       type,

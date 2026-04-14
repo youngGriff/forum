@@ -57,6 +57,13 @@ import { GetNotificationsUseCase } from '../../domain/use-cases/notifications/Ge
 import { GetUnreadNotificationCountUseCase } from '../../domain/use-cases/notifications/GetUnreadNotificationCountUseCase';
 import { MarkAllNotificationsReadUseCase } from '../../domain/use-cases/notifications/MarkAllNotificationsReadUseCase';
 import { MarkNotificationReadUseCase } from '../../domain/use-cases/notifications/MarkNotificationReadUseCase';
+import { GetNotificationPreferencesUseCase } from '../../domain/use-cases/notifications/GetNotificationPreferencesUseCase';
+import { UpdateNotificationPreferencesUseCase } from '../../domain/use-cases/notifications/UpdateNotificationPreferencesUseCase';
+import { MarkNotificationTypeReadUseCase } from '../../domain/use-cases/notifications/MarkNotificationTypeReadUseCase';
+import { MuteThreadNotificationsUseCase } from '../../domain/use-cases/notifications/MuteThreadNotificationsUseCase';
+import { UnmuteThreadNotificationsUseCase } from '../../domain/use-cases/notifications/UnmuteThreadNotificationsUseCase';
+import { MuteCategoryNotificationsUseCase } from '../../domain/use-cases/notifications/MuteCategoryNotificationsUseCase';
+import { UnmuteCategoryNotificationsUseCase } from '../../domain/use-cases/notifications/UnmuteCategoryNotificationsUseCase';
 import { GetCurrentUserUseCase } from '../../domain/use-cases/auth/GetCurrentUserUseCase';
 import { GetAccountProfileUseCase } from '../../domain/use-cases/account/GetAccountProfileUseCase.js';
 import { GetAccountSavedPostsUseCase } from '../../domain/use-cases/account/GetAccountSavedPostsUseCase.js';
@@ -125,6 +132,13 @@ export type ApiRoutesOptions = {
   getUnreadNotificationCountUseCase: GetUnreadNotificationCountUseCase;
   markAllNotificationsReadUseCase: MarkAllNotificationsReadUseCase;
   markNotificationReadUseCase: MarkNotificationReadUseCase;
+  getNotificationPreferencesUseCase: GetNotificationPreferencesUseCase;
+  updateNotificationPreferencesUseCase: UpdateNotificationPreferencesUseCase;
+  markNotificationTypeReadUseCase: MarkNotificationTypeReadUseCase;
+  muteThreadNotificationsUseCase: MuteThreadNotificationsUseCase;
+  unmuteThreadNotificationsUseCase: UnmuteThreadNotificationsUseCase;
+  muteCategoryNotificationsUseCase: MuteCategoryNotificationsUseCase;
+  unmuteCategoryNotificationsUseCase: UnmuteCategoryNotificationsUseCase;
   uploadAvatarUseCase: UploadAvatarUseCase;
 };
 
@@ -189,6 +203,13 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     getUnreadNotificationCountUseCase,
     markAllNotificationsReadUseCase,
     markNotificationReadUseCase,
+    getNotificationPreferencesUseCase,
+    updateNotificationPreferencesUseCase,
+    markNotificationTypeReadUseCase,
+    muteThreadNotificationsUseCase,
+    unmuteThreadNotificationsUseCase,
+    muteCategoryNotificationsUseCase,
+    unmuteCategoryNotificationsUseCase,
     uploadAvatarUseCase,
   } = options;
 
@@ -245,6 +266,13 @@ export const apiRoutes: FastifyPluginAsync<ApiRoutesOptions> = async (fastify, o
     getUnreadNotificationCountUseCase,
     markAllNotificationsReadUseCase,
     markNotificationReadUseCase,
+    getNotificationPreferencesUseCase,
+    updateNotificationPreferencesUseCase,
+    markNotificationTypeReadUseCase,
+    muteThreadNotificationsUseCase,
+    unmuteThreadNotificationsUseCase,
+    muteCategoryNotificationsUseCase,
+    unmuteCategoryNotificationsUseCase,
   });
 
   await fastify.register<ModerationRoutesOptions>(moderationRoutes, {

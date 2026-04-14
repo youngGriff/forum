@@ -16,6 +16,7 @@ import { DrizzleSavedPostRepository } from '../infrastructure/repositories/Drizz
 import { DrizzleReportRepository } from '../infrastructure/repositories/DrizzleReportRepository';
 import { DrizzleModerationAuditRepository } from '../infrastructure/repositories/DrizzleModerationAuditRepository';
 import { DrizzleNotificationRepository } from '../infrastructure/repositories/DrizzleNotificationRepository';
+import { DrizzleNotificationPreferencesRepository } from '../infrastructure/repositories/DrizzleNotificationPreferencesRepository';
 import { DrizzleReactionRepository } from '../infrastructure/repositories/DrizzleReactionRepository';
 import { DrizzleUnitOfWork } from '../infrastructure/db/DrizzleUnitOfWork';
 import { BcryptPasswordHasher } from '../infrastructure/services/BcryptPasswordHasher';
@@ -50,6 +51,7 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
   const reportRepository = new DrizzleReportRepository(db);
   const moderationAuditRepository = new DrizzleModerationAuditRepository(db);
   const notificationRepository = new DrizzleNotificationRepository(db);
+  const notificationPreferencesRepository = new DrizzleNotificationPreferencesRepository(db);
 
   const passwordHasher = new BcryptPasswordHasher();
   const refreshTokenService = new CryptoRefreshTokenService();
@@ -62,6 +64,7 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
   const notificationService = new WebSocketNotificationService(
     connectionManager,
     notificationRepository,
+    notificationPreferencesRepository,
   );
 
   const uow = new DrizzleUnitOfWork(db, (dbOrTx: Db) => ({
@@ -90,6 +93,7 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
       reportRepository,
       moderationAuditRepository,
       notificationRepository,
+      notificationPreferencesRepository,
     },
     services: {
       passwordHasher,

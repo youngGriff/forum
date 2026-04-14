@@ -3,6 +3,7 @@ import { PostWithMeta } from '../types/PostWithMeta';
 
 export type ThreadSubscribersNotificationDTO = {
   threadId: string;
+  categoryId: string;
   threadTitle: string;
   post?: PostWithMeta;
 };
@@ -13,6 +14,7 @@ export type QuoteNotificationDTO = {
   quotedByUsername?: string;
   postId: string;
   threadId: string;
+  categoryId: string;
   threadTitle?: string;
 };
 
@@ -32,6 +34,7 @@ export type ReactionNotificationDTO = {
   reactorUsername: string;
   postId: string;
   threadId: string;
+  categoryId: string;
   threadTitle: string;
   type: ReactionType;
 };
@@ -49,6 +52,7 @@ export type MentionNotificationDTO = {
   mentionedByUsername: string;
   postId: string;
   threadId: string;
+  categoryId: string;
   threadTitle: string;
 };
 

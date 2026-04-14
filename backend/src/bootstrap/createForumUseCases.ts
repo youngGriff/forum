@@ -35,6 +35,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
       fileRepository,
       postRepository,
       reactionRepository,
+      notificationPreferencesRepository,
       userRepository,
       userRoleRepository,
       banRepository,
@@ -55,6 +56,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     categoryRepository,
     threadRepository,
     userRepository,
+    notificationPreferencesRepository,
   );
   const searchThreadsUseCase = new SearchThreadsUseCase(
     categoryRepository,
@@ -88,6 +90,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     reactionRepository,
     threadSubscriptionRepository,
     savedPostRepository,
+    notificationPreferencesRepository,
   );
   const createCategoryUseCase = new CreateCategoryUseCase(categoryRepository, userRoleRepository);
   const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepository, userRoleRepository);

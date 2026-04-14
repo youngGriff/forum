@@ -422,7 +422,16 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     async (request, reply) => {
       const { slug } = request.params as { slug: string };
       const pagination = toPagination(request.query as { page?: number; limit?: number });
-      const result = await options.getCategoryThreadsUseCase.execute(slug, pagination);
+      let requesterId: string | null = null;
+      if (request.cookies.accessToken) {
+        try {
+          await request.jwtVerify();
+          requesterId = request.user?.id ?? null;
+        } catch {
+          requesterId = null;
+        }
+      }
+      const result = await options.getCategoryThreadsUseCase.execute(slug, pagination, requesterId);
 
       return reply.send({
         data: result.threads,

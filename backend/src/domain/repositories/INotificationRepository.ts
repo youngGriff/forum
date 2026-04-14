@@ -1,5 +1,6 @@
 import { Notification } from '../entities/Notification';
 import { Pagination } from '../types/Pagination';
+import { NotificationType } from '../types/NotificationPreferences';
 
 export type CreateNotificationDTO = {
   userId: string;
@@ -15,6 +16,7 @@ export interface INotificationRepository {
     pagination: Pagination,
   ): Promise<{ notifications: Notification[]; total: number; unreadCount: number }>;
   markAllRead(userId: string): Promise<void>;
+  markAllReadByType(userId: string, type: NotificationType): Promise<void>;
   markRead(id: string, userId: string): Promise<void>;
   findThreadSubscribers(threadId: string): Promise<string[]>;
   countUnread(userId: string): Promise<number>;

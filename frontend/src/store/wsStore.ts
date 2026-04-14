@@ -43,7 +43,7 @@ export const wsStore = create<WsState>((set, get) => ({
         if (message.type === 'thread_locked' && message.threadId) {
           notificationStore.getState().incrementUnreadCount();
           queryClient.invalidateQueries({ queryKey: queryKeys.notifications.list(1) });
-          queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(message.threadId) });
+          queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(message.threadId) });
           return;
         }
         if (

@@ -7,6 +7,7 @@ import {
 } from '../../domain/repositories/INotificationRepository';
 import { Notification } from '../../domain/entities/Notification';
 import { Pagination } from '../../domain/types/Pagination';
+import { NotificationType } from '../../domain/types/NotificationPreferences';
 
 export class DrizzleNotificationRepository implements INotificationRepository {
   constructor(private readonly db: Db) {}
@@ -66,6 +67,13 @@ export class DrizzleNotificationRepository implements INotificationRepository {
       .update(notifications)
       .set({ isRead: true })
       .where(eq(notifications.userId, userId));
+  }
+
+  async markAllReadByType(userId: string, type: NotificationType): Promise<void> {
+    await this.db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(and(eq(notifications.userId, userId), eq(notifications.type, type)));
   }
 
   async markRead(id: string, userId: string): Promise<void> {

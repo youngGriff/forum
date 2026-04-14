@@ -17,6 +17,7 @@ export const queryKeys = {
   notifications: {
     list: (page: number) => ['notifications', page] as const,
     unreadCount: () => ['notifications', 'unread-count'] as const,
+    preferences: () => ['notifications', 'preferences'] as const,
   },
   account: {
     profile: () => ['account', 'profile'] as const,

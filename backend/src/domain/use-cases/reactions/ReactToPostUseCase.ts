@@ -59,6 +59,7 @@ export class ReactToPostUseCase {
         reactorUsername: reactor.username,
         postId: post.id,
         threadId: post.threadId,
+        categoryId: thread.categoryId,
         threadTitle: thread.title,
         type: input.type,
       });

@@ -14,6 +14,7 @@ import {
 } from '../api/posts.api';
 import { deleteThread } from '../api/threads.api';
 import { lockThread, pinThread, unlockThread, unpinThread } from '../api/moderation.api';
+import { muteThreadNotifications, unmuteThreadNotifications } from '../api/notifications.api';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -96,6 +97,7 @@ export const ThreadPage = () => {
   const threadLocked = Boolean(data?.data.thread.isLocked);
   const threadPinned = Boolean(data?.data.thread.isPinned);
   const isSubscribed = Boolean(data?.data.thread.isSubscribed);
+  const isMuted = Boolean(data?.data.thread.isMuted);
   const editingPost = data?.data.posts.find((post) => post.id === editingPostId) ?? null;
   const {
     value: content,
@@ -340,6 +342,23 @@ export const ThreadPage = () => {
     },
   });
 
+  const toggleThreadMuteMutation = useMutation({
+    mutationFn: async (nextMuted: boolean) =>
+      nextMuted
+        ? muteThreadNotifications(id ?? '')
+        : unmuteThreadNotifications(id ?? ''),
+    onSuccess: async (_data, nextMuted) => {
+      setActionError(null);
+      setActionNotice(nextMuted ? 'Thread notifications muted.' : 'Thread notifications restored.');
+      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.notifications.preferences() });
+      await queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    },
+    onError: (err) => {
+      setActionError(normalizeApiError(err).message);
+    },
+  });
+
   const toggleReactionMutation = usePostReaction(id, (message) => setActionError(message));
   const toggleSubscriptionMutation = useThreadSubscription(id, (message) =>
     setActionError(message),
@@ -493,7 +512,23 @@ export const ThreadPage = () => {
                   ? 'Updating...'
                   : isSubscribed
                     ? 'Following'
-                    : 'Follow thread'}
+                  : 'Follow thread'}
+              </Button>
+              <Button
+                type="button"
+                variant={isMuted ? 'default' : 'secondary'}
+                disabled={toggleThreadMuteMutation.isPending}
+                onClick={() => {
+                  setActionError(null);
+                  setActionNotice(null);
+                  toggleThreadMuteMutation.mutate(!isMuted);
+                }}
+              >
+                {toggleThreadMuteMutation.isPending
+                  ? 'Updating...'
+                  : isMuted
+                    ? 'Muted'
+                    : 'Mute thread'}
               </Button>
               <Link to="/account" className="text-sm text-white/60 transition hover:text-cyan-200">
                 View all followed threads

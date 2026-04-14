@@ -66,6 +66,7 @@ export class UpdatePostUseCase {
           mentionedByUsername: author.username,
           postId: post.id,
           threadId: post.threadId,
+          categoryId: thread.categoryId,
           threadTitle: thread.title,
         })),
     );
