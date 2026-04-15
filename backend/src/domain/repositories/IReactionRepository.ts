@@ -1,6 +1,6 @@
 import { Reaction, ReactionType } from '../entities/Reaction';
 import { ReactionSummary } from '../types/ReactionSummary';
-import { UserReputationStats } from '../types/UserReputationStats.js';
+import { UserReputationStats } from '../types/UserReputationStats';
 
 export interface IReactionRepository {
   findByPostAndUser(postId: string, userId: string): Promise<Reaction | null>;

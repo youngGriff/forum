@@ -1,12 +1,12 @@
 import { FastifyPluginAsync } from 'fastify';
-import { ValidationError } from '../../domain/errors.js';
-import { ApplicationError } from '../../domain/ApplicationError.js';
-import { GetAccountProfileUseCase } from '../../domain/use-cases/account/GetAccountProfileUseCase.js';
-import { GetAccountSavedPostsUseCase } from '../../domain/use-cases/account/GetAccountSavedPostsUseCase.js';
-import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/account/GetAccountSubscriptionsUseCase.js';
-import { UpdateAccountProfileUseCase } from '../../domain/use-cases/account/UpdateAccountProfileUseCase.js';
-import { ChangePasswordUseCase } from '../../domain/use-cases/account/ChangePasswordUseCase.js';
-import { UploadAvatarUseCase } from '../../domain/use-cases/account/UploadAvatarUseCase.js';
+import { ValidationError } from '../../domain/errors';
+import { ApplicationError } from '../../domain/ApplicationError';
+import { GetAccountProfileUseCase } from '../../domain/use-cases/account';
+import { GetAccountSavedPostsUseCase } from '../../domain/use-cases/account';
+import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/account';
+import { UpdateAccountProfileUseCase } from '../../domain/use-cases/account';
+import { ChangePasswordUseCase } from '../../domain/use-cases/account';
+import { UploadAvatarUseCase } from '../../domain/use-cases/account';
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SearchPostsUseCase } from '../posts/SearchPostsUseCase';
+import { SearchPostsUseCase } from '../posts/query/SearchPostsUseCase';
 
 describe('SearchPostsUseCase', () => {
   it('resolves author username and forwards author/date filters to the repository', async () => {

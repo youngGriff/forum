@@ -1,8 +1,8 @@
-import { ActivityCategoryFilter } from '../types/ActivityCategoryFilter.js';
+import { ActivityCategoryFilter } from '../types/ActivityCategoryFilter';
 import { Thread } from '../entities/Thread';
 import { Pagination } from '../types/Pagination';
-import { ForumHomeThread } from '../types/ForumHomeThread.js';
-import { PublicProfileThread } from '../types/PublicProfileThread.js';
+import { ForumHomeThread } from '../types/ForumHomeThread';
+import { PublicProfileThread } from '../types/PublicProfileThread';
 
 export interface IThreadRepository {
   findById(id: string): Promise<Thread | null>;

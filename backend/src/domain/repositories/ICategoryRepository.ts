@@ -1,5 +1,5 @@
 import { Category } from '../entities/Category';
-import { ForumHomeCategory } from '../types/ForumHomeCategory.js';
+import { ForumHomeCategory } from '../types/ForumHomeCategory';
 
 export interface ICategoryRepository {
   findAll(): Promise<Category[]>;

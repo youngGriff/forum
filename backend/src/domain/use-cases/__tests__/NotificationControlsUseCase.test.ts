@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NotFoundError } from '../../errors';
-import { GetNotificationPreferencesUseCase } from '../notifications/GetNotificationPreferencesUseCase';
-import { MarkNotificationTypeReadUseCase } from '../notifications/MarkNotificationTypeReadUseCase';
-import { MuteCategoryNotificationsUseCase } from '../notifications/MuteCategoryNotificationsUseCase';
-import { MuteThreadNotificationsUseCase } from '../notifications/MuteThreadNotificationsUseCase';
-import { UnmuteCategoryNotificationsUseCase } from '../notifications/UnmuteCategoryNotificationsUseCase';
-import { UnmuteThreadNotificationsUseCase } from '../notifications/UnmuteThreadNotificationsUseCase';
-import { UpdateNotificationPreferencesUseCase } from '../notifications/UpdateNotificationPreferencesUseCase';
+import { GetNotificationPreferencesUseCase } from '../notifications/query/GetNotificationPreferencesUseCase';
+import { MarkNotificationTypeReadUseCase } from '../notifications/command/MarkNotificationTypeReadUseCase';
+import { MuteCategoryNotificationsUseCase } from '../notifications/command/MuteCategoryNotificationsUseCase';
+import { MuteThreadNotificationsUseCase } from '../notifications/command/MuteThreadNotificationsUseCase';
+import { UnmuteCategoryNotificationsUseCase } from '../notifications/command/UnmuteCategoryNotificationsUseCase';
+import { UnmuteThreadNotificationsUseCase } from '../notifications/command/UnmuteThreadNotificationsUseCase';
+import { UpdateNotificationPreferencesUseCase } from '../notifications/command/UpdateNotificationPreferencesUseCase';
 
 describe('NotificationControlsUseCase', () => {
   it('returns preferences for the current user', async () => {

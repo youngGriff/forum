@@ -3,9 +3,9 @@ import { Db } from '../db';
 import { categories, posts, threads } from '../db/schema';
 import { Post } from '../../domain/entities/Post';
 import { IPostRepository } from '../../domain/repositories/IPostRepository';
-import { ActivityCategoryFilter } from '../../domain/types/ActivityCategoryFilter.js';
+import { ActivityCategoryFilter } from '../../domain/types/ActivityCategoryFilter';
 import { Pagination } from '../../domain/types/Pagination';
-import { PublicProfilePost } from '../../domain/types/PublicProfilePost.js';
+import { PublicProfilePost } from '../../domain/types/PublicProfilePost';
 import { PostSearchRecord } from '../../domain/types/PostSearchRecord';
 
 export class DrizzlePostRepository implements IPostRepository {

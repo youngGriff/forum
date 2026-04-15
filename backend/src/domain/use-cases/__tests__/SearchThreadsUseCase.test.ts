@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SearchThreadsUseCase } from '../threads/SearchThreadsUseCase';
+import { SearchThreadsUseCase } from '../threads/query/SearchThreadsUseCase';
 
 describe('SearchThreadsUseCase', () => {
   it('resolves author username and forwards author/date filters to the repository', async () => {

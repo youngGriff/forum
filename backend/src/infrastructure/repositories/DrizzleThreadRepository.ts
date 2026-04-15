@@ -3,10 +3,10 @@ import { Db } from '../db';
 import { categories, files, threads, users } from '../db/schema';
 import { Thread } from '../../domain/entities/Thread';
 import { IThreadRepository } from '../../domain/repositories/IThreadRepository';
-import { ActivityCategoryFilter } from '../../domain/types/ActivityCategoryFilter.js';
+import { ActivityCategoryFilter } from '../../domain/types/ActivityCategoryFilter';
 import { Pagination } from '../../domain/types/Pagination';
-import { ForumHomeThread } from '../../domain/types/ForumHomeThread.js';
-import { PublicProfileThread } from '../../domain/types/PublicProfileThread.js';
+import { ForumHomeThread } from '../../domain/types/ForumHomeThread';
+import { PublicProfileThread } from '../../domain/types/PublicProfileThread';
 
 export class DrizzleThreadRepository implements IThreadRepository {
   constructor(private readonly db: Db) {}

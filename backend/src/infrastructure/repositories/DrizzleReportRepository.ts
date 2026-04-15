@@ -10,7 +10,7 @@ import {
   ReportListItem,
 } from '../../domain/repositories/IReportRepository';
 import { Pagination } from '../../domain/types/Pagination';
-import { ReportNote } from '../../domain/entities/ReportNote.js';
+import { ReportNote } from '../../domain/entities/ReportNote';
 
 export class DrizzleReportRepository implements IReportRepository {
   constructor(private readonly db: Db) {}

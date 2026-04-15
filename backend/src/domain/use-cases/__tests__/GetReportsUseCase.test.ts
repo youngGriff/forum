@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GetReportsUseCase } from '../GetReportsUseCase';
+import { GetReportsUseCase } from '../reports/query/GetReportsUseCase';
 import { ForbiddenError } from '../../errors';
 
 describe('GetReportsUseCase', () => {
@@ -29,7 +29,7 @@ describe('GetReportsUseCase', () => {
       pagination: { page: 1, limit: 20 },
     });
     expect(res.total).toBe(0);
-    expect(findListByStatus).toHaveBeenCalledWith('open', { page: 1, limit: 20 });
+    expect(findListByStatus).toHaveBeenCalledWith('open', { page: 1, limit: 20 }, undefined);
   });
 
   it('returns reports when requester is moderator of some categories', async () => {

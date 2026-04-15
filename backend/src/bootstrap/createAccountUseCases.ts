@@ -1,11 +1,11 @@
-import { Infrastructure } from './createInfrastructure.js';
-import { GetAccountProfileUseCase } from '../domain/use-cases/account/GetAccountProfileUseCase.js';
-import { GetAccountSubscriptionsUseCase } from '../domain/use-cases/account/GetAccountSubscriptionsUseCase.js';
-import { GetAccountSavedPostsUseCase } from '../domain/use-cases/account/GetAccountSavedPostsUseCase.js';
-import { UpdateAccountProfileUseCase } from '../domain/use-cases/account/UpdateAccountProfileUseCase.js';
-import { ChangePasswordUseCase } from '../domain/use-cases/account/ChangePasswordUseCase.js';
-import { UploadAvatarUseCase } from '../domain/use-cases/account/UploadAvatarUseCase.js';
-import { env } from '../infrastructure/config/env.js';
+import { Infrastructure } from './createInfrastructure';
+import { GetAccountProfileUseCase } from '../domain/use-cases/account';
+import { GetAccountSubscriptionsUseCase } from '../domain/use-cases/account';
+import { GetAccountSavedPostsUseCase } from '../domain/use-cases/account';
+import { UpdateAccountProfileUseCase } from '../domain/use-cases/account';
+import { ChangePasswordUseCase } from '../domain/use-cases/account';
+import { UploadAvatarUseCase } from '../domain/use-cases/account';
+import { env } from '../infrastructure/config/env';
 
 export const createAccountUseCases = (infra: Infrastructure) => {
   const {

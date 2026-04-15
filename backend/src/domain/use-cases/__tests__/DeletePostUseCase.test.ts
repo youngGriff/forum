@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DeletePostUseCase } from '../DeletePostUseCase';
+import { DeletePostUseCase } from '../posts/command/DeletePostUseCase';
 import { ForbiddenError, NotFoundError } from '../../errors';
 import { Post } from '../../entities/Post';
 import { Thread } from '../../entities/Thread';
@@ -41,6 +41,8 @@ describe('DeletePostUseCase', () => {
       { findByUserId: vi.fn() } as any,
       { canDeletePost: vi.fn() } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
+      { create: vi.fn().mockResolvedValue(undefined) } as any,
+      { notifyModeration: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'user-1', postId: 'missing' })).rejects.toBeInstanceOf(
@@ -56,6 +58,8 @@ describe('DeletePostUseCase', () => {
       { findByUserId: vi.fn() } as any,
       { canDeletePost: vi.fn() } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
+      { create: vi.fn().mockResolvedValue(undefined) } as any,
+      { notifyModeration: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'user-1', postId: post.id })).rejects.toBeInstanceOf(
@@ -75,6 +79,8 @@ describe('DeletePostUseCase', () => {
       { findByUserId } as any,
       { canDeletePost: vi.fn() } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
+      { create: vi.fn().mockResolvedValue(undefined) } as any,
+      { notifyModeration: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await uc.execute({ requesterId: 'user-1', postId: post.id, reason: 'spam' });
@@ -94,6 +100,8 @@ describe('DeletePostUseCase', () => {
       { findByUserId: vi.fn().mockResolvedValue([]) } as any,
       { canDeletePost } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
+      { create: vi.fn().mockResolvedValue(undefined) } as any,
+      { notifyModeration: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'user-2', postId: post.id })).rejects.toBeInstanceOf(
@@ -112,6 +120,8 @@ describe('DeletePostUseCase', () => {
       { findByUserId: vi.fn().mockResolvedValue([{ role: 'admin', categoryId: null }]) } as any,
       { canDeletePost: vi.fn().mockReturnValue(true) } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
+      { create: vi.fn().mockResolvedValue(undefined) } as any,
+      { notifyModeration: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await uc.execute({ requesterId: 'user-2', postId: post.id });

@@ -1,7 +1,7 @@
-import { ActivityCategoryFilter } from '../types/ActivityCategoryFilter.js';
+import { ActivityCategoryFilter } from '../types/ActivityCategoryFilter';
 import { Post } from '../entities/Post';
 import { Pagination } from '../types/Pagination';
-import { PublicProfilePost } from '../types/PublicProfilePost.js';
+import { PublicProfilePost } from '../types/PublicProfilePost';
 import { PostSearchRecord } from '../types/PostSearchRecord';
 
 export interface IPostRepository {

@@ -1,15 +1,15 @@
 import { Infrastructure } from './createInfrastructure';
-import { GetNotificationsUseCase } from '../domain/use-cases/notifications/GetNotificationsUseCase';
-import { GetUnreadNotificationCountUseCase } from '../domain/use-cases/notifications/GetUnreadNotificationCountUseCase';
-import { MarkAllNotificationsReadUseCase } from '../domain/use-cases/notifications/MarkAllNotificationsReadUseCase';
-import { MarkNotificationReadUseCase } from '../domain/use-cases/notifications/MarkNotificationReadUseCase';
-import { GetNotificationPreferencesUseCase } from '../domain/use-cases/notifications/GetNotificationPreferencesUseCase';
-import { UpdateNotificationPreferencesUseCase } from '../domain/use-cases/notifications/UpdateNotificationPreferencesUseCase';
-import { MarkNotificationTypeReadUseCase } from '../domain/use-cases/notifications/MarkNotificationTypeReadUseCase';
-import { MuteThreadNotificationsUseCase } from '../domain/use-cases/notifications/MuteThreadNotificationsUseCase';
-import { UnmuteThreadNotificationsUseCase } from '../domain/use-cases/notifications/UnmuteThreadNotificationsUseCase';
-import { MuteCategoryNotificationsUseCase } from '../domain/use-cases/notifications/MuteCategoryNotificationsUseCase';
-import { UnmuteCategoryNotificationsUseCase } from '../domain/use-cases/notifications/UnmuteCategoryNotificationsUseCase';
+import { GetNotificationsUseCase } from '../domain/use-cases/notifications';
+import { GetUnreadNotificationCountUseCase } from '../domain/use-cases/notifications';
+import { MarkAllNotificationsReadUseCase } from '../domain/use-cases/notifications';
+import { MarkNotificationReadUseCase } from '../domain/use-cases/notifications';
+import { GetNotificationPreferencesUseCase } from '../domain/use-cases/notifications';
+import { UpdateNotificationPreferencesUseCase } from '../domain/use-cases/notifications';
+import { MarkNotificationTypeReadUseCase } from '../domain/use-cases/notifications';
+import { MuteThreadNotificationsUseCase } from '../domain/use-cases/notifications';
+import { UnmuteThreadNotificationsUseCase } from '../domain/use-cases/notifications';
+import { MuteCategoryNotificationsUseCase } from '../domain/use-cases/notifications';
+import { UnmuteCategoryNotificationsUseCase } from '../domain/use-cases/notifications';
 
 export const createNotificationUseCases = (infra: Infrastructure) => {
   const {

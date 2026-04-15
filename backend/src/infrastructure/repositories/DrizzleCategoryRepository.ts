@@ -3,7 +3,7 @@ import { Db } from '../db';
 import { categories, threads } from '../db/schema';
 import { Category } from '../../domain/entities/Category';
 import { ICategoryRepository } from '../../domain/repositories/ICategoryRepository';
-import { ForumHomeCategory } from '../../domain/types/ForumHomeCategory.js';
+import { ForumHomeCategory } from '../../domain/types/ForumHomeCategory';
 
 export class DrizzleCategoryRepository implements ICategoryRepository {
   constructor(private readonly db: Db) {}

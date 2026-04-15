@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DeleteThreadUseCase } from '../DeleteThreadUseCase';
+import { DeleteThreadUseCase } from '../threads/command/DeleteThreadUseCase';
 import { ForbiddenError, NotFoundError } from '../../errors';
 import { Thread } from '../../entities/Thread';
 
@@ -25,6 +25,7 @@ describe('DeleteThreadUseCase', () => {
       { findByUserId: vi.fn() } as any,
       { isModeratorOf: vi.fn() } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
+      { create: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'user-1', threadId: 'missing' })).rejects.toBeInstanceOf(
@@ -42,6 +43,7 @@ describe('DeleteThreadUseCase', () => {
       { findByUserId } as any,
       { isModeratorOf: vi.fn() } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
+      { create: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await uc.execute({ requesterId: 'user-1', threadId: thread.id });
@@ -59,6 +61,7 @@ describe('DeleteThreadUseCase', () => {
       { findByUserId: vi.fn().mockResolvedValue([]) } as any,
       { isModeratorOf } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
+      { create: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'user-2', threadId: thread.id })).rejects.toBeInstanceOf(
@@ -78,6 +81,7 @@ describe('DeleteThreadUseCase', () => {
       } as any,
       { isModeratorOf } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
+      { create: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await uc.execute({ requesterId: 'user-2', threadId: thread.id });

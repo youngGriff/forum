@@ -1,4 +1,4 @@
-import { PublicUser } from '../entities/User.js';
+import { PublicUser } from '../entities/User';
 
 export type ForumHomeThread = {
   id: string;

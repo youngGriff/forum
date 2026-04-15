@@ -1,7 +1,7 @@
-import { PublicUser } from '../entities/User.js';
-import { PublicProfilePost } from './PublicProfilePost.js';
-import { PublicProfileThread } from './PublicProfileThread.js';
-import { UserReputationStats } from './UserReputationStats.js';
+import { PublicUser } from '../entities/User';
+import { PublicProfilePost } from './PublicProfilePost';
+import { PublicProfileThread } from './PublicProfileThread';
+import { UserReputationStats } from './UserReputationStats';
 
 export type PublicUserProfile = {
   user: PublicUser & {

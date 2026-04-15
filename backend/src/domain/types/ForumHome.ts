@@ -1,6 +1,6 @@
-import { ForumHomeCategory } from './ForumHomeCategory.js';
-import { ForumHomeStats } from './ForumHomeStats.js';
-import { ForumHomeThread } from './ForumHomeThread.js';
+import { ForumHomeCategory } from './ForumHomeCategory';
+import { ForumHomeStats } from './ForumHomeStats';
+import { ForumHomeThread } from './ForumHomeThread';
 
 export type ForumHome = {
   pinnedCategories: ForumHomeCategory[];

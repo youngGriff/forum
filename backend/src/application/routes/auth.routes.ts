@@ -1,15 +1,15 @@
 import { FastifyPluginAsync, FastifyReply } from 'fastify';
-import { LoginUserUseCase } from '../../domain/use-cases/auth/LoginUserUseCase';
-import { RegisterUserUseCase } from '../../domain/use-cases/auth/RegisterUserUseCase';
-import { RefreshSessionUseCase } from '../../domain/use-cases/auth/RefreshSessionUseCase';
-import { LogoutUserUseCase } from '../../domain/use-cases/auth/LogoutUserUseCase';
+import { LoginUserUseCase } from '../../domain/use-cases/auth';
+import { RegisterUserUseCase } from '../../domain/use-cases/auth';
+import { RefreshSessionUseCase } from '../../domain/use-cases/auth';
+import { LogoutUserUseCase } from '../../domain/use-cases/auth';
 import { UnauthorizedError, ValidationError } from '../../domain/errors';
-import { VerifyEmailUseCase } from '../../domain/use-cases/auth/VerifyEmailUseCase';
-import { ResendVerificationEmailUseCase } from '../../domain/use-cases/auth/ResendVerificationEmailUseCase';
-import { RequestPasswordResetUseCase } from '../../domain/use-cases/auth/RequestPasswordResetUseCase';
-import { ResetPasswordUseCase } from '../../domain/use-cases/auth/ResetPasswordUseCase';
+import { VerifyEmailUseCase } from '../../domain/use-cases/auth';
+import { ResendVerificationEmailUseCase } from '../../domain/use-cases/auth';
+import { RequestPasswordResetUseCase } from '../../domain/use-cases/auth';
+import { ResetPasswordUseCase } from '../../domain/use-cases/auth';
 import { ApplicationError } from '../../domain/ApplicationError.ts';
-import { GetCurrentUserUseCase } from '../../domain/use-cases/auth/GetCurrentUserUseCase';
+import { GetCurrentUserUseCase } from '../../domain/use-cases/auth';
 
 import { env } from '../../infrastructure/config/env';
 

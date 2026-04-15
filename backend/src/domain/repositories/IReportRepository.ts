@@ -1,5 +1,5 @@
 import { Report, ReportStatus } from '../entities/Report';
-import { ReportNote } from '../entities/ReportNote.js';
+import { ReportNote } from '../entities/ReportNote';
 import { Pagination } from '../types/Pagination';
 
 export type CreateReportDTO = {

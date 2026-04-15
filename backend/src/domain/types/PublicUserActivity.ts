@@ -1,8 +1,8 @@
-import { PublicUser } from '../entities/User.js';
-import { Pagination } from './Pagination.js';
-import { ActivityCategoryFilter } from './ActivityCategoryFilter.js';
-import { PublicProfilePost } from './PublicProfilePost.js';
-import { PublicProfileThread } from './PublicProfileThread.js';
+import { PublicUser } from '../entities/User';
+import { Pagination } from './Pagination';
+import { ActivityCategoryFilter } from './ActivityCategoryFilter';
+import { PublicProfilePost } from './PublicProfilePost';
+import { PublicProfileThread } from './PublicProfileThread';
 
 export type PublicUserActivityType = 'threads' | 'posts';
 

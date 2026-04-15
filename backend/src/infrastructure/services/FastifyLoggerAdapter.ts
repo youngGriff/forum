@@ -1,5 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
-import type { ILogger } from '../../domain/services/ILogger.js';
+import type { ILogger } from '../../domain/services/ILogger';
 
 export class FastifyLoggerAdapter implements ILogger {
   constructor(private readonly logger: FastifyBaseLogger) {}

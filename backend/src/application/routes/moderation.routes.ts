@@ -1,21 +1,21 @@
 import { FastifyPluginAsync } from 'fastify';
-import { GetReportsUseCase } from '../../domain/use-cases/reports/GetReportsUseCase';
-import { ResolveReportUseCase } from '../../domain/use-cases/reports/ResolveReportUseCase';
-import { DismissReportUseCase } from '../../domain/use-cases/reports/DismissReportUseCase';
-import { BanUserUseCase } from '../../domain/use-cases/moderation/BanUserUseCase';
-import { UnbanUserUseCase } from '../../domain/use-cases/moderation/UnbanUserUseCase';
-import { GetUserBansUseCase } from '../../domain/use-cases/moderation/GetUserBansUseCase';
-import { LockThreadUseCase } from '../../domain/use-cases/threads/LockThreadUseCase';
-import { UnlockThreadUseCase } from '../../domain/use-cases/threads/UnlockThreadUseCase';
-import { PinThreadUseCase } from '../../domain/use-cases/threads/PinThreadUseCase';
-import { UnpinThreadUseCase } from '../../domain/use-cases/threads/UnpinThreadUseCase';
-import { GetReportDetailsUseCase } from '../../domain/use-cases/reports/GetReportDetailsUseCase';
-import { AddReportNoteUseCase } from '../../domain/use-cases/reports/AddReportNoteUseCase.js';
-import { AssignRoleUseCase } from '../../domain/use-cases/roles/AssignRoleUseCase';
-import { RevokeRoleUseCase } from '../../domain/use-cases/roles/RevokeRoleUseCase';
-import { GetModerationAuditLogsUseCase } from '../../domain/use-cases/moderation/GetModerationAuditLogsUseCase';
-import { RestoreThreadUseCase } from '../../domain/use-cases/threads/RestoreThreadUseCase.js';
-import { RestorePostUseCase } from '../../domain/use-cases/posts/RestorePostUseCase.js';
+import { GetReportsUseCase } from '../../domain/use-cases/reports';
+import { ResolveReportUseCase } from '../../domain/use-cases/reports';
+import { DismissReportUseCase } from '../../domain/use-cases/reports';
+import { BanUserUseCase } from '../../domain/use-cases/moderation';
+import { UnbanUserUseCase } from '../../domain/use-cases/moderation';
+import { GetUserBansUseCase } from '../../domain/use-cases/moderation';
+import { LockThreadUseCase } from '../../domain/use-cases/threads';
+import { UnlockThreadUseCase } from '../../domain/use-cases/threads';
+import { PinThreadUseCase } from '../../domain/use-cases/threads';
+import { UnpinThreadUseCase } from '../../domain/use-cases/threads';
+import { GetReportDetailsUseCase } from '../../domain/use-cases/reports';
+import { AddReportNoteUseCase } from '../../domain/use-cases/reports';
+import { AssignRoleUseCase } from '../../domain/use-cases/roles';
+import { RevokeRoleUseCase } from '../../domain/use-cases/roles';
+import { GetModerationAuditLogsUseCase } from '../../domain/use-cases/moderation';
+import { RestoreThreadUseCase } from '../../domain/use-cases/threads';
+import { RestorePostUseCase } from '../../domain/use-cases/posts';
 
 export type ModerationRoutesOptions = {
   getReportsUseCase: GetReportsUseCase;
