@@ -3,9 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { notificationStore } from '../../store/notificationStore';
 import { authStore } from '../../store/authStore';
-import { LogoutButton } from './LogoutButton';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
+import { UserDropdown } from './UserDropdown';
 
 export const Header = () => {
   const unread = notificationStore((s) => s.unreadCount);
@@ -65,24 +65,7 @@ export const Header = () => {
             <Link className="transition hover:text-cyan-200" to="/notifications">
               Notifications ({unread})
             </Link>
-            <Link
-              className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3 text-white/80 transition hover:border-cyan-300/20 hover:text-cyan-200 sm:inline-flex"
-              to="/account"
-            >
-              {user.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={user.username}
-                  className="h-7 w-7 rounded-full object-cover"
-                />
-              ) : (
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-cyan-400/20 text-[10px] font-bold text-cyan-300">
-                  {user.username[0].toUpperCase()}
-                </div>
-              )}
-              @{user.username}
-            </Link>
-            <LogoutButton />
+            <UserDropdown user={user} />
           </>
         ) : (
           <>

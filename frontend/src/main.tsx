@@ -52,6 +52,7 @@ const CategoriesAdminPage = lazyNamed(
 );
 const RolesAdminPage = lazyNamed(() => import('./pages/admin/RolesAdminPage'), 'RolesAdminPage');
 const AccountPage = lazyNamed(() => import('./pages/AccountPage'), 'AccountPage');
+const SavedPostsPage = lazyNamed(() => import('./pages/SavedPostsPage'), 'SavedPostsPage');
 
 const RouteFallback = () => (
   <div className="flex min-h-screen items-center justify-center bg-[#0f1014] text-white/70">
@@ -82,6 +83,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
               <Route element={<ProtectedRoute />}>
                 <Route path="/account" element={<AccountPage />} />
+                <Route path="/saved-posts" element={<SavedPostsPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
 
                 <Route element={<ModeratorRoute />}>

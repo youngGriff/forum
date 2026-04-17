@@ -68,9 +68,9 @@ export class DrizzleModerationAuditRepository implements IModerationAuditReposit
     return {
       logs: rows.map((row) => ({
         ...row.log,
-        category: row.category.id ? row.category : null,
-        thread: row.thread.id ? row.thread : null,
-        report: row.report.id ? row.report : null,
+        category: row.category?.id ? row.category : null,
+        thread: row.thread?.id ? row.thread : null,
+        report: row.report?.id ? row.report : null,
       })),
       total: Number(totalRows[0]?.count ?? 0),
     };

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,15 +13,23 @@ import {
 import { Button } from '../ui/button';
 import { useLogout } from '../../hooks/useLogout';
 
-export const LogoutButton = () => {
+export const LogoutButton = ({
+  className,
+  variant = 'secondary',
+  children,
+}: {
+  className?: string;
+  variant?: any;
+  children?: ReactNode;
+}) => {
   const logoutMutation = useLogout();
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="secondary" disabled={logoutMutation.isPending}>
-          {logoutMutation.isPending ? 'Signing out...' : 'Sign out'}
+        <Button type="button" variant={variant} className={className} disabled={logoutMutation.isPending}>
+          {children ? children : (logoutMutation.isPending ? 'Signing out...' : 'Sign out')}
         </Button>
       </AlertDialogTrigger>
 
