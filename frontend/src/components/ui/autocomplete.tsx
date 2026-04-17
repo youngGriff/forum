@@ -227,13 +227,13 @@ import { Input } from './input';
 
 export type AutocompleteInputProps<T> = Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
-  'value' | 'onChange' | 'onSelect'
+  'value' | 'onSelect' | 'onChange'
 > & {
-  value: string;
-  onChange: (value: string) => void;
+  defaultValue?: string;
   onSelect: (item: T) => void;
   fetchData: (query: string) => Promise<T[]>;
   renderItem: (item: T, isActive: boolean) => React.ReactNode;
+  renderValue: (item: T) => string;
   getItemId: (item: T) => string;
   minQueryLength?: number;
   debounceMs?: number;
@@ -244,12 +244,12 @@ export type AutocompleteInputProps<T> = Omit<
 
 const AutocompleteInputInner = <T,>(
   {
-    value,
-    onChange,
     onSelect,
     fetchData,
     renderItem,
+    renderValue,
     getItemId,
+    defaultValue = '',
     minQueryLength = 2,
     debounceMs = 150,
     loadingText,
@@ -261,6 +261,7 @@ const AutocompleteInputInner = <T,>(
 ) => {
   const [isFocused, setIsFocused] = useState(false);
   const presenterRef = useRef<AutocompletePopupRef | null>(null);
+  const [value, setValue] = useState(defaultValue);
 
   return (
     <div className="relative w-full">
@@ -269,7 +270,7 @@ const AutocompleteInputInner = <T,>(
         ref={ref}
         value={value}
         onChange={(event) => {
-          onChange(event.target.value);
+          setValue(event.target.value);
           setIsFocused(true);
         }}
         onFocus={(event) => {
@@ -296,6 +297,7 @@ const AutocompleteInputInner = <T,>(
           debounceMs={debounceMs}
           fetchData={fetchData}
           onSelect={(item) => {
+            setValue(renderValue(item));
             onSelect(item);
             setIsFocused(false);
           }}

@@ -323,8 +323,7 @@ export const SearchPage = () => {
           </div>
 
           <AutocompleteInput<PublicUser>
-            value={draftAuthorUsername}
-            onChange={setDraftAuthorUsername}
+            defaultValue={draftAuthorUsername}
             placeholder="Filter by author username"
             maxLength={50}
             fetchData={fetchAuthorSuggestions}
@@ -332,6 +331,7 @@ export const SearchPage = () => {
             getItemId={(user) => user.id}
             loadingText="Looking up..."
             dropdownClassName="top-full mt-2 w-[calc(100%+80px)] xl:w-full"
+            renderValue={(user) => user.username}
             renderItem={(user) => (
               <div className="flex w-full min-w-0 items-center gap-2">
                 {user.avatarUrl ? (

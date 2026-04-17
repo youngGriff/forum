@@ -18,10 +18,12 @@ import { normalizeApiError } from '../../lib/apiErrors';
 
 export const RolesAdminPage = () => {
   const queryClient = useQueryClient();
-  const [userId, setUserId] = useState('');
+  const [user, setUser] = useState<PublicUser | null>(null);
   const [role, setRole] = useState<Role>('moderator');
   const [categoryId, setCategoryId] = useState<string>('');
   const [message, setMessage] = useState<string | null>(null);
+
+  const userId = user?.id.trim()??'';
 
   const { data: categoriesData } = useQuery({
     queryKey: ['categories'],
@@ -31,11 +33,11 @@ export const RolesAdminPage = () => {
   const categories = categoriesData?.data ?? [];
 
   const categoryRequired = role === 'moderator';
-  const canSubmit = userId.trim().length > 0 && (!categoryRequired || Boolean(categoryId));
+  const canSubmit = userId.length > 0 && (!categoryRequired || Boolean(categoryId));
 
   const payload = useMemo(() => {
     return {
-      userId: userId.trim(),
+      userId,
       role,
       categoryId: categoryRequired ? categoryId || null : null,
     };
@@ -88,14 +90,13 @@ export const RolesAdminPage = () => {
             User ID (UUID or search by username)
             <div className="mt-1">
               <AutocompleteInput<PublicUser>
-                value={userId}
-                onChange={setUserId}
                 placeholder="Paste UUID or type username..."
                 minQueryLength={2}
                 fetchData={fetchUsers}
-                onSelect={(u) => setUserId(u.id)}
+                onSelect={setUser}
                 getItemId={(u) => u.id}
                 loadingText="Searching users..."
+                renderValue={(item) => item.username}
                 renderItem={(u) => (
                   <div className="flex w-full min-w-0 items-center gap-2">
                     {u.avatarUrl ? (
