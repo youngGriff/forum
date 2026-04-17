@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
+import { AutocompletePopup, AutocompletePopupRef } from '../ui/autocomplete';
 import { MarkdownContent } from './MarkdownContent';
 import { getMentionSuggestions } from '../../api/users.api';
 import { PublicUser } from '../../api/types';
@@ -142,20 +143,21 @@ export const MarkdownEditor = ({
 }: MarkdownEditorProps) => {
   const [mode, setMode] = useState<'write' | 'preview'>('write');
   const [mentionContext, setMentionContext] = useState<MentionContext | null>(null);
-  const [mentionSuggestions, setMentionSuggestions] = useState<PublicUser[]>([]);
-  const [isMentionLoading, setIsMentionLoading] = useState(false);
-  const [activeMentionIndex, setActiveMentionIndex] = useState(0);
   const [isDragActive, setIsDragActive] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const requestIdRef = useRef(0);
   const dragDepthRef = useRef(0);
   const valueRef = useRef(value);
   const internalTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const mirrorRef = useRef<HTMLDivElement | null>(null);
   const markerRef = useRef<HTMLSpanElement | null>(null);
-  const mentionDropdownRef = useRef<HTMLDivElement | null>(null);
+  const mentionDropdownRef = useRef<AutocompletePopupRef | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const fetchMentionSuggestions = useCallback(async (q: string) => {
+    const response = await getMentionSuggestions(q, 5);
+    return response.data;
+  }, []);
 
   useEffect(() => {
     valueRef.current = value;
@@ -166,11 +168,10 @@ export const MarkdownEditor = ({
     const textarea = getTextareaElement();
     const mirror = mirrorRef.current;
     const marker = markerRef.current;
-    const dropdown = mentionDropdownRef.current;
+    const dropdown = mentionDropdownRef.current?.domNode;
     const shouldShowDropdown =
       mode === 'write' &&
       Boolean(mentionContext) &&
-      (isMentionLoading || mentionSuggestions.length > 0) &&
       Boolean(textarea) &&
       Boolean(mirror) &&
       Boolean(marker) &&
@@ -209,7 +210,7 @@ export const MarkdownEditor = ({
 
     dropdown.style.top = `${nextTop}px`;
     dropdown.style.left = `${nextLeft}px`;
-  }, [isMentionLoading, mentionContext, mentionSuggestions.length, mode, textareaRef]);
+  }, [mentionContext, mode, textareaRef]);
 
   const toolbarActions = useMemo(
     () => [
@@ -286,44 +287,7 @@ export const MarkdownEditor = ({
     });
   };
 
-  useEffect(() => {
-    const query = mentionContext?.query.trim() ?? '';
 
-    if (query.length < 2 || disabled) {
-      setMentionSuggestions([]);
-      setIsMentionLoading(false);
-      setActiveMentionIndex(0);
-      return;
-    }
-
-    const nextRequestId = requestIdRef.current + 1;
-    requestIdRef.current = nextRequestId;
-    setIsMentionLoading(true);
-
-    const timeoutId = window.setTimeout(async () => {
-      try {
-        const result = await getMentionSuggestions(query, 5);
-        if (requestIdRef.current !== nextRequestId) {
-          return;
-        }
-        setMentionSuggestions(result.data);
-        setActiveMentionIndex(0);
-      } catch {
-        if (requestIdRef.current !== nextRequestId) {
-          return;
-        }
-        setMentionSuggestions([]);
-      } finally {
-        if (requestIdRef.current === nextRequestId) {
-          setIsMentionLoading(false);
-        }
-      }
-    }, 150);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [disabled, mentionContext]);
 
   useLayoutEffect(() => {
     syncMentionDropdownPosition();
@@ -348,21 +312,14 @@ export const MarkdownEditor = ({
     };
   }, [mentionContext, mode, syncMentionDropdownPosition]);
 
-  const closeMentionSuggestions = () => {
+  const closeMentionSuggestions = useCallback(() => {
     setMentionContext(null);
-    setMentionSuggestions([]);
-    setIsMentionLoading(false);
-    setActiveMentionIndex(0);
-  };
+  }, []);
 
   const syncMentionContext = (textarea: HTMLTextAreaElement, nextValue: string) => {
     const caret = textarea.selectionStart ?? 0;
     const nextContext = getMentionContext(nextValue, caret);
     setMentionContext(nextContext);
-    if (!nextContext) {
-      setMentionSuggestions([]);
-      setActiveMentionIndex(0);
-    }
   };
 
   const selectMention = (user: PublicUser) => {
@@ -452,38 +409,12 @@ export const MarkdownEditor = ({
   };
 
   const handleTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (mentionSuggestions.length === 0) {
-      if (event.key === 'Escape' && mentionContext) {
-        closeMentionSuggestions();
-      }
+    const handled = mentionDropdownRef.current?.handleKeyDown(event);
+    if (handled) {
       return;
     }
 
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setActiveMentionIndex((current) => (current + 1) % mentionSuggestions.length);
-      return;
-    }
-
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setActiveMentionIndex((current) =>
-        current === 0 ? mentionSuggestions.length - 1 : current - 1,
-      );
-      return;
-    }
-
-    if (event.key === 'Enter' || event.key === 'Tab') {
-      const selected = mentionSuggestions[activeMentionIndex];
-      if (!selected) {
-        return;
-      }
-      event.preventDefault();
-      selectMention(selected);
-      return;
-    }
-
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && mentionContext) {
       event.preventDefault();
       closeMentionSuggestions();
     }
@@ -654,49 +585,33 @@ export const MarkdownEditor = ({
             </div>
           ) : null}
 
-          {(isMentionLoading || mentionSuggestions.length > 0) && mode === 'write' ? (
-            <div
+          {mode === 'write' && mentionContext ? (
+            <AutocompletePopup<PublicUser>
               ref={mentionDropdownRef}
-              className="absolute z-20 mt-2 w-72 max-w-[calc(100%-1rem)] rounded-xl border border-white/10 bg-[#11161d] p-2 shadow-2xl"
-              style={{ top: 8, left: 8 }}
-            >
-              {isMentionLoading ? (
-                <p className="px-3 py-2 text-sm text-white/55">Looking up members...</p>
-              ) : (
-                <div className="space-y-1">
-                  {mentionSuggestions.map((user, index) => (
-                    <button
-                      key={user.id}
-                      type="button"
-                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition ${
-                        index === activeMentionIndex
-                          ? 'bg-cyan-400/10 text-cyan-100'
-                          : 'text-white/80 hover:bg-white/[0.05]'
-                      }`}
-                      onMouseDown={(event) => {
-                        event.preventDefault();
-                        selectMention(user);
-                      }}
-                    >
-                      <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/5 text-xs font-semibold text-cyan-200">
-                        {user.avatarUrl ? (
-                          <img
-                            src={user.avatarUrl}
-                            alt={user.username}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          user.username[0].toUpperCase()
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">@{user.username}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
+              query={mentionContext.query}
+              disabled={disabled}
+              minQueryLength={2}
+              fetchData={fetchMentionSuggestions}
+              onSelect={selectMention}
+              onClose={closeMentionSuggestions}
+              getItemId={(user) => user.id}
+              loadingText="Looking up members..."
+              renderItem={(user) => (
+                <>
+                  <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/5 text-xs font-semibold text-cyan-200">
+                    {user.avatarUrl ? (
+                      <img src={user.avatarUrl} alt={user.username} className="h-full w-full object-cover" />
+                    ) : (
+                      user.username[0]?.toUpperCase() ?? '?'
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">@{user.username}</p>
+                  </div>
+                </>
               )}
-            </div>
+              style={{ top: 8, left: 8 }}
+            />
           ) : null}
         </div>
       ) : value.trim() ? (

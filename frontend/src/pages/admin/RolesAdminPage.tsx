@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { assignRole, revokeRole } from '../../api/moderation.api';
 import { getCategories } from '../../api/threads.api';
-import { Role } from '../../api/types';
+import { PublicUser, Role } from '../../api/types';
+import { getMentionSuggestions } from '../../api/users.api';
 import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
+import { AutocompleteInput } from '../../components/ui/autocomplete';
 import {
   Select,
   SelectContent,
@@ -58,6 +59,11 @@ export const RolesAdminPage = () => {
     onError: (err) => setMessage(normalizeApiError(err).message),
   });
 
+  const fetchUsers = useCallback(async (q: string) => {
+    const result = await getMentionSuggestions(q, 5);
+    return result.data;
+  }, []);
+
   return (
     <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -79,13 +85,35 @@ export const RolesAdminPage = () => {
       <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm text-white/70">
-            User ID
-            <Input
-              className="mt-1"
-              value={userId}
-              onChange={(e) => setUserId(e.target.value)}
-              placeholder="UUID"
-            />
+            User ID (UUID or search by username)
+            <div className="mt-1">
+              <AutocompleteInput<PublicUser>
+                value={userId}
+                onChange={setUserId}
+                placeholder="Paste UUID or type username..."
+                minQueryLength={2}
+                fetchData={fetchUsers}
+                onSelect={(u) => setUserId(u.id)}
+                getItemId={(u) => u.id}
+                loadingText="Searching users..."
+                renderItem={(u) => (
+                  <div className="flex w-full min-w-0 items-center gap-2">
+                    {u.avatarUrl ? (
+                      <img
+                        src={u.avatarUrl}
+                        alt={u.username}
+                        className="h-6 w-6 shrink-0 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5 text-[10px] font-medium text-cyan-200">
+                        {u.username[0]?.toUpperCase() ?? '?'}
+                      </div>
+                    )}
+                    <span className="truncate text-sm text-white/90">@{u.username}</span>
+                  </div>
+                )}
+              />
+            </div>
           </label>
 
           <label className="text-sm text-white/70">

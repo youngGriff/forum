@@ -1,9 +1,11 @@
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FileSearch, Search, Sparkles } from 'lucide-react';
 import { getCategories, searchPosts, searchThreads } from '../api/threads.api';
-import { PostSearchResult } from '../api/types';
+import { PostSearchResult, PublicUser } from '../api/types';
+import { getMentionSuggestions } from '../api/users.api';
+import { AutocompleteInput } from '../components/ui/autocomplete';
 import { queryKeys } from '../lib/queryKeys';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -100,6 +102,11 @@ export const SearchPage = () => {
   const [draftCategoryId, setDraftCategoryId] = useState(categoryId);
   const [draftDateFrom, setDraftDateFrom] = useState(dateFrom);
   const [draftDateTo, setDraftDateTo] = useState(dateTo);
+
+  const fetchAuthorSuggestions = useCallback(async (q: string) => {
+    const result = await getMentionSuggestions(q, 5);
+    return result.data;
+  }, []);
 
   const normalizedDraftQuery = draftQuery.trim();
   const normalizedDraftAuthorUsername = draftAuthorUsername.trim();
@@ -315,11 +322,32 @@ export const SearchPage = () => {
             />
           </div>
 
-          <Input
+          <AutocompleteInput<PublicUser>
             value={draftAuthorUsername}
-            onChange={(event) => setDraftAuthorUsername(event.target.value)}
+            onChange={setDraftAuthorUsername}
             placeholder="Filter by author username"
             maxLength={50}
+            fetchData={fetchAuthorSuggestions}
+            onSelect={(user) => setDraftAuthorUsername(user.username)}
+            getItemId={(user) => user.id}
+            loadingText="Looking up..."
+            dropdownClassName="top-full mt-2 w-[calc(100%+80px)] xl:w-full"
+            renderItem={(user) => (
+              <div className="flex w-full min-w-0 items-center gap-2">
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.username}
+                    className="h-6 w-6 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5 text-[10px] font-medium text-cyan-200">
+                    {user.username[0]?.toUpperCase() ?? '?'}
+                  </div>
+                )}
+                <span className="truncate text-sm text-white/90">@{user.username}</span>
+              </div>
+            )}
           />
 
           <Select
