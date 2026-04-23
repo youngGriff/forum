@@ -16,7 +16,10 @@ describe('GetReportsUseCase', () => {
   });
 
   it('returns reports when requester is admin', async () => {
-    const findListByStatus = vi.fn().mockResolvedValue({ reports: [], total: 0 });
+    const findListByStatus = vi.fn().mockResolvedValue({
+      items: [],
+      pagination: { totalLength: 0, currentLength: 0, offset: 0 },
+    });
     const uc = new GetReportsUseCase(
       { findListByStatus, findListByStatusForCategoryIds: vi.fn() } as any,
       { findByUserId: vi.fn().mockResolvedValue([{ role: 'admin', categoryId: null }]) } as any,
@@ -28,7 +31,7 @@ describe('GetReportsUseCase', () => {
       status: 'open',
       pagination: { page: 1, limit: 20 },
     });
-    expect(res.total).toBe(0);
+    expect(res.pagination.totalLength).toBe(0);
     expect(findListByStatus).toHaveBeenCalledWith('open', { page: 1, limit: 20 }, undefined);
   });
 

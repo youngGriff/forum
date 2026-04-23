@@ -9,6 +9,7 @@ import { AutocompleteInput } from '../components/ui/autocomplete';
 import { queryKeys } from '../lib/queryKeys';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
+import { PaginationControls } from '../components/ui/pagination-controls';
 import {
   Select,
   SelectContent,
@@ -192,11 +193,11 @@ export const SearchPage = () => {
   const isFetching = type === THREADS_TAB ? threadQuery.isFetching : postQuery.isFetching;
 
   const totalPages = useMemo(() => {
-    if (!activeData?.meta.total) {
+    if (!activeData?.data.pagination.total) {
       return 1;
     }
 
-    return Math.max(1, Math.ceil(activeData.meta.total / activeData.meta.limit));
+    return Math.max(1, Math.ceil(activeData.data.pagination.total / activeData.data.pagination.limit));
   }, [activeData]);
 
   const updateSearchParams = (next: {
@@ -410,7 +411,7 @@ export const SearchPage = () => {
             <p className="text-sm text-white/45">
               {isLoading
                 ? 'Searching...'
-                : `${activeData?.meta.total ?? 0} result${activeData?.meta.total === 1 ? '' : 's'}`}
+                : `${activeData?.data.pagination.total ?? 0} result${activeData?.data.pagination.total === 1 ? '' : 's'}`}
             </p>
             <p className="mt-1 text-sm text-white/65">
               {q ? (
@@ -452,8 +453,8 @@ export const SearchPage = () => {
 
       {hasSearch && !isLoading && type === THREADS_TAB ? (
         <div className="mt-4 space-y-3">
-          {threadQuery.data?.data.length ? (
-            threadQuery.data.data.map((thread) => (
+          {threadQuery.data?.data.items.length ? (
+            threadQuery.data.data.items.map((thread) => (
               <Link
                 key={thread.id}
                 to={`/t/${thread.id}`}
@@ -497,8 +498,8 @@ export const SearchPage = () => {
 
       {hasSearch && !isLoading && type === POSTS_TAB ? (
         <div className="mt-4 space-y-3">
-          {postQuery.data?.data.length ? (
-            postQuery.data.data.map((post: PostSearchResult) => (
+          {postQuery.data?.data.items.length ? (
+            postQuery.data.data.items.map((post: PostSearchResult) => (
               <Link
                 key={post.id}
                 to={`/t/${post.thread.id}#post-${post.id}`}
@@ -537,49 +538,22 @@ export const SearchPage = () => {
       ) : null}
 
       {hasSearch && totalPages > 1 ? (
-        <div className="mt-6 flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <p className="text-sm text-white/55">
-            Page {page} of {totalPages}
-          </p>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() =>
-                updateSearchParams({
-                  q,
-                  type,
-                  categoryId: normalizedCategoryId || undefined,
-                  authorUsername: authorUsername || undefined,
-                  dateFrom: dateFrom || undefined,
-                  dateTo: dateTo || undefined,
-                  page: page - 1,
-                })
-              }
-            >
-              Previous
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={page >= totalPages}
-              onClick={() =>
-                updateSearchParams({
-                  q,
-                  type,
-                  categoryId: normalizedCategoryId || undefined,
-                  authorUsername: authorUsername || undefined,
-                  dateFrom: dateFrom || undefined,
-                  dateTo: dateTo || undefined,
-                  page: page + 1,
-                })
-              }
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <PaginationControls
+          className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+          page={page}
+          totalPages={totalPages}
+          onPageChange={(nextPage) =>
+            updateSearchParams({
+              q,
+              type,
+              categoryId: normalizedCategoryId || undefined,
+              authorUsername: authorUsername || undefined,
+              dateFrom: dateFrom || undefined,
+              dateTo: dateTo || undefined,
+              page: nextPage,
+            })
+          }
+        />
       ) : null}
     </div>
   );

@@ -1,6 +1,6 @@
 import { ActivityCategoryFilter } from '../types/ActivityCategoryFilter';
 import { Thread } from '../entities/Thread';
-import { Pagination } from '../types/Pagination';
+import { Pagination, PaginatedResult } from '../types/Pagination';
 import { ForumHomeThread } from '../types/ForumHomeThread';
 import { PublicProfileThread } from '../types/PublicProfileThread';
 
@@ -10,7 +10,7 @@ export interface IThreadRepository {
   findByCategory(
     categoryId: string,
     pagination: Pagination,
-  ): Promise<{ threads: Thread[]; total: number }>;
+  ): Promise<PaginatedResult<Thread>>;
   searchByTitle(input: {
     query?: string;
     categoryId?: string;
@@ -18,12 +18,12 @@ export interface IThreadRepository {
     dateFrom?: Date;
     dateTo?: Date;
     pagination: Pagination;
-  }): Promise<{ threads: Thread[]; total: number }>;
+  }): Promise<PaginatedResult<Thread>>;
   findPaginatedByAuthor(input: {
     authorId: string;
     categoryId?: string;
     pagination: Pagination;
-  }): Promise<{ threads: PublicProfileThread[]; total: number }>;
+  }): Promise<PaginatedResult<PublicProfileThread>>;
   findAuthorCategories(authorId: string): Promise<ActivityCategoryFilter[]>;
   findRecent(limit: number): Promise<ForumHomeThread[]>;
   findTrending(input: { limit: number; since: Date }): Promise<ForumHomeThread[]>;

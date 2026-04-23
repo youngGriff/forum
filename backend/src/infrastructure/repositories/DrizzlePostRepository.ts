@@ -4,7 +4,7 @@ import { categories, posts, threads } from '../db/schema';
 import { Post } from '../../domain/entities/Post';
 import { IPostRepository } from '../../domain/repositories/IPostRepository';
 import { ActivityCategoryFilter } from '../../domain/types/ActivityCategoryFilter';
-import { Pagination } from '../../domain/types/Pagination';
+import { Pagination, PaginatedResult } from '../../domain/types/Pagination';
 import { PublicProfilePost } from '../../domain/types/PublicProfilePost';
 import { PostSearchRecord } from '../../domain/types/PostSearchRecord';
 
@@ -30,7 +30,7 @@ export class DrizzlePostRepository implements IPostRepository {
     threadId: string,
     pagination: Pagination,
     includeDeleted = false,
-  ): Promise<{ posts: Post[]; total: number }> {
+  ): Promise<PaginatedResult<Post>> {
     const offset = (pagination.page - 1) * pagination.limit;
     const baseCondition = includeDeleted
       ? eq(posts.threadId, threadId)
@@ -48,8 +48,12 @@ export class DrizzlePostRepository implements IPostRepository {
     ]);
 
     return {
-      posts: postRows,
-      total: Number(totalRows[0]?.count ?? 0),
+      items: postRows,
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: postRows.length,
+        offset,
+      },
     };
   }
 
@@ -60,7 +64,7 @@ export class DrizzlePostRepository implements IPostRepository {
     dateFrom?: Date;
     dateTo?: Date;
     pagination: Pagination;
-  }): Promise<{ posts: PostSearchRecord[]; total: number }> {
+  }): Promise<PaginatedResult<PostSearchRecord>> {
     const normalizedQuery = input.query?.trim() ?? '';
 
     const offset = (input.pagination.page - 1) * input.pagination.limit;
@@ -143,8 +147,12 @@ export class DrizzlePostRepository implements IPostRepository {
     ]);
 
     return {
-      posts: postRows,
-      total: Number(totalRows[0]?.count ?? 0),
+      items: postRows,
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: postRows.length,
+        offset,
+      },
     };
   }
 
@@ -152,7 +160,7 @@ export class DrizzlePostRepository implements IPostRepository {
     authorId: string;
     categoryId?: string;
     pagination: Pagination;
-  }): Promise<{ posts: PublicProfilePost[]; total: number }> {
+  }): Promise<PaginatedResult<PublicProfilePost>> {
     const offset = (input.pagination.page - 1) * input.pagination.limit;
     const filters = [
       eq(posts.authorId, input.authorId),
@@ -195,8 +203,12 @@ export class DrizzlePostRepository implements IPostRepository {
     ]);
 
     return {
-      posts: postRows,
-      total: Number(totalRows[0]?.count ?? 0),
+      items: postRows,
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: postRows.length,
+        offset,
+      },
     };
   }
 

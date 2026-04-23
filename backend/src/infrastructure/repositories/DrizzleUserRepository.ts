@@ -129,7 +129,10 @@ export class DrizzleUserRepository implements IUserRepository {
         avatarFileId: dto.avatarFileId ?? null,
       })
       .returning();
-    return rows[0];
+    return {
+      ...rows[0],
+      avatarUrl: null,
+    };
   }
 
   async markEmailVerified(userId: string): Promise<void> {

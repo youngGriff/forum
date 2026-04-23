@@ -1,7 +1,7 @@
 import { ICategoryRepository } from '../../../repositories/ICategoryRepository';
 import { IPostRepository } from '../../../repositories/IPostRepository';
 import { IUserRepository } from '../../../repositories/IUserRepository';
-import { Pagination } from '../../../types/Pagination';
+import { PaginatedResult, Pagination } from '../../../types/Pagination';
 import { PostSearchMatch } from '../../../types/PostSearchMatch';
 import { buildSearchDateRange } from '../../../utils/buildSearchDateRange';
 
@@ -20,8 +20,7 @@ export class SearchPostsUseCase {
     dateTo?: string;
     pagination: Pagination;
   }): Promise<{
-    posts: PostSearchMatch[];
-    total: number;
+    posts: PaginatedResult<PostSearchMatch>;
     category: { id: string; name: string; slug: string } | null;
     author: { id: string; username: string } | null;
   }> {
@@ -36,8 +35,14 @@ export class SearchPostsUseCase {
 
     if (normalizedAuthorUsername && !selectedAuthor) {
       return {
-        posts: [],
-        total: 0,
+        posts: {
+          items: [],
+          pagination: {
+            totalLength: 0,
+            currentLength: 0,
+            offset: (input.pagination.page - 1) * input.pagination.limit,
+          },
+        },
         category: selectedCategory
           ? {
               id: selectedCategory.id,
@@ -54,7 +59,7 @@ export class SearchPostsUseCase {
       dateTo: input.dateTo,
     });
 
-    const { posts, total } = await this.postRepository.searchByContent({
+    const result = await this.postRepository.searchByContent({
       query: normalizedQuery || undefined,
       categoryId: input.categoryId,
       authorId: selectedAuthor?.id,
@@ -64,26 +69,28 @@ export class SearchPostsUseCase {
     });
 
     const authors = await this.userRepository.findPublicByIds(
-      Array.from(new Set(posts.map((post) => post.authorId))),
+      Array.from(new Set(result.items.map((post) => post.authorId))),
     );
     const authorMap = new Map(authors.map((author) => [author.id, author]));
 
     return {
-      posts: posts
-        .map((post) => {
-          const author = authorMap.get(post.authorId);
+      posts: {
+        items: result.items
+          .map((post) => {
+            const author = authorMap.get(post.authorId);
 
-          if (!author) {
-            return null;
-          }
+            if (!author) {
+              return null;
+            }
 
-          return {
-            ...post,
-            author,
-          };
-        })
-        .filter((post): post is PostSearchMatch => post !== null),
-      total,
+            return {
+              ...post,
+              author,
+            };
+          })
+          .filter((post): post is PostSearchMatch => post !== null),
+        pagination: result.pagination,
+      },
       category: selectedCategory
         ? {
             id: selectedCategory.id,

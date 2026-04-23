@@ -16,6 +16,7 @@ import { notificationStore } from '../store/notificationStore';
 import { Notification, NotificationPreferences, NotificationType } from '../api/types';
 import { getGroupLabel } from '../components/notification/utils';
 import { Button } from '../components/ui/button';
+import { PaginationControls } from '../components/ui/pagination-controls';
 
 const NOTIFICATION_PREFERENCE_ITEMS: Array<{
   key: keyof NotificationPreferences;
@@ -136,11 +137,11 @@ export const NotificationsPage = () => {
   });
 
   const errorMessage = error ? normalizeApiError(error).message : null;
-  const total = data?.meta.total ?? 0;
-  const limit = data?.meta.limit ?? 20;
+  const total = data?.data.pagination.total ?? 0;
+  const limit = data?.data.pagination.limit ?? 20;
   const maxPage = Math.max(1, Math.ceil(total / limit));
-  const groupedNotifications = groupNotifications(data?.data ?? []);
-  const visibleTypes = Array.from(new Set((data?.data ?? []).map((item) => item.type)));
+  const groupedNotifications = groupNotifications(data?.data.items ?? []);
+  const visibleTypes = Array.from(new Set((data?.data.items ?? []).map((item) => item.type)));
   const preferences = preferencesQuery.data?.data;
 
   return (
@@ -233,7 +234,7 @@ export const NotificationsPage = () => {
       ) : null}
 
       <div className="mt-6 space-y-6">
-        {data?.data.length ? null : !isLoading ? (
+        {data?.data.items.length ? null : !isLoading ? (
           <p className="text-sm text-white/60">No notifications yet.</p>
         ) : null}
 
@@ -258,28 +259,18 @@ export const NotificationsPage = () => {
         ))}
       </div>
 
-      {data?.meta ? (
-        <div className="mt-6 flex items-center justify-between">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={page <= 1}
-            onClick={() => setSearchParams({ page: String(Math.max(1, page - 1)) })}
-          >
-            Prev
-          </Button>
-          <p className="text-sm text-white/60">
-            Page {page} / {maxPage} · {total} total
-          </p>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={page >= maxPage}
-            onClick={() => setSearchParams({ page: String(Math.min(maxPage, page + 1)) })}
-          >
-            Next
-          </Button>
-        </div>
+      {data ? (
+        <PaginationControls
+          className="mt-6"
+          page={page}
+          totalPages={maxPage}
+          totalItems={total}
+          previousLabel="Prev"
+          renderSummary={({ page: currentPage, totalPages, totalItems }) =>
+            `Page ${currentPage} / ${totalPages} · ${totalItems ?? 0} total`
+          }
+          onPageChange={(nextPage) => setSearchParams({ page: String(nextPage) })}
+        />
       ) : null}
     </div>
   );

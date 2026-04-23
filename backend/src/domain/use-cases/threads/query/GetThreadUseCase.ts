@@ -40,7 +40,7 @@ export class GetThreadUseCase {
     threadId: string,
     pagination: Pagination,
     requesterId?: string | null,
-  ): Promise<{ threadPage: ThreadPage; total: number }> {
+  ): Promise<ThreadPage> {
     const thread = await this.threadRepository.findById(threadId);
     if (!thread) {
       throw new NotFoundError('Thread not found');
@@ -53,12 +53,12 @@ export class GetThreadUseCase {
 
     await this.threadRepository.incrementViewCount(thread.id);
 
-    const { posts, total } = await this.postRepository.findByThread(thread.id, pagination);
+    const postsResult = await this.postRepository.findByThread(thread.id, pagination);
     const authors = await this.userRepository.findPublicByIds(
-      Array.from(new Set([thread.authorId, ...posts.map((post) => post.authorId)])),
+      Array.from(new Set([thread.authorId, ...postsResult.items.map((post) => post.authorId)])),
     );
     const authorMap = new Map(authors.map((author) => [author.id, author]));
-    const postIds = posts.map((post) => post.id);
+    const postIds = postsResult.items.map((post) => post.id);
     const reactionMap = await this.reactionRepository.getSummaryMany(
       postIds,
       requesterId ?? undefined,
@@ -79,8 +79,8 @@ export class GetThreadUseCase {
       throw new NotFoundError('Author not found');
     }
 
-    const postItems = posts
-      .map((post) => {
+    const postItems = postsResult.items
+      .map((post): PostWithMeta | null => {
         const author = authorMap.get(post.authorId);
         if (!author) {
           return null;
@@ -97,18 +97,19 @@ export class GetThreadUseCase {
       .filter((post): post is PostWithMeta => post !== null);
 
     return {
-      threadPage: {
-        thread: {
-          ...thread,
-          viewCount: thread.viewCount + 1,
-          author: threadAuthor,
-          isSubscribed,
-          isMuted,
-        },
-        category,
-        posts: postItems,
+      thread: {
+        ...thread,
+        viewCount: thread.viewCount + 1,
+        author: threadAuthor,
+        isSubscribed,
+        isMuted,
       },
-      total,
+      category,
+      posts: postItems,
+      pagination: {
+        ...pagination,
+        total: postsResult.pagination.totalLength,
+      },
     };
   }
 }

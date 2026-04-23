@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/button';
+import { PaginationControls } from '../components/ui/pagination-controls';
 import {
   Select,
   SelectContent,
@@ -45,7 +46,7 @@ export const PublicUserActivityPage = () => {
   });
 
   const errorMessage = isError ? normalizeApiError(error).message : null;
-  const totalPages = data ? Math.max(1, Math.ceil(data.meta.total / data.meta.limit)) : 1;
+  const totalPages = data ? Math.max(1, Math.ceil(data.data.pagination.total / data.data.pagination.limit)) : 1;
 
   const updateParams = (next: Partial<{ type: PublicUserActivityType; categoryId: string; page: number }>) => {
     const updated = new URLSearchParams(searchParams);
@@ -147,7 +148,7 @@ export const PublicUserActivityPage = () => {
                   </Select>
                 </div>
                 <div className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white/65">
-                  {data.meta.total} total
+                  {data.data.pagination.total} total
                 </div>
               </div>
             </div>
@@ -201,7 +202,7 @@ export const PublicUserActivityPage = () => {
                   ))}
             </div>
 
-            {data.meta.total === 0 ? (
+            {data.data.pagination.total === 0 ? (
               <div className="mt-6 rounded-2xl border border-dashed border-white/10 bg-black/10 p-5">
                 <p className="text-sm text-white/70">
                   No {type === 'threads' ? 'threads' : 'posts'} match this view yet.
@@ -210,29 +211,13 @@ export const PublicUserActivityPage = () => {
             ) : null}
 
             {totalPages > 1 ? (
-              <div className="mt-6 flex items-center justify-between gap-4">
-                <p className="text-sm text-white/55">
-                  Page {data.meta.page} of {totalPages}
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={page <= 1}
-                    onClick={() => updateParams({ page: page - 1 })}
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={page >= totalPages}
-                    onClick={() => updateParams({ page: page + 1 })}
-                  >
-                    Next
-                  </Button>
-                </div>
-              </div>
+              <PaginationControls
+                className="mt-6"
+                page={data.data.pagination.page}
+                totalPages={totalPages}
+                buttonVariant="ghost"
+                onPageChange={(nextPage) => updateParams({ page: nextPage })}
+              />
             ) : null}
           </section>
         </>

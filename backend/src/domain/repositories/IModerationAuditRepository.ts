@@ -3,7 +3,7 @@ import {
   ModerationAuditLog,
   ModerationAuditMetadata,
 } from '../entities/ModerationAuditLog';
-import { Pagination } from '../types/Pagination';
+import { Pagination, PaginatedResult } from '../types/Pagination';
 
 export type CreateModerationAuditLogDTO = {
   action: ModerationAuditAction;
@@ -36,5 +36,5 @@ export interface IModerationAuditRepository {
   create(dto: CreateModerationAuditLogDTO): Promise<ModerationAuditLog>;
   findMany(
     filters: ModerationAuditLogFilters,
-  ): Promise<{ logs: ModerationAuditLogListItem[]; total: number }>;
+  ): Promise<PaginatedResult<ModerationAuditLogListItem>>;
 }

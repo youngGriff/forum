@@ -2,7 +2,7 @@ import { NotFoundError } from '../../../errors';
 import { ThreadWithAuthor } from '../../../types/ThreadWithAuthor';
 import { IBanRepository } from '../../../repositories/IBanRepository';
 import { IUserRepository } from '../../../repositories/IUserRepository';
-import { IUnitOfWork } from '../../IUnitOfWork';
+import { IUnitOfWork } from '../../../IUnitOfWork';
 
 export type CreateThreadInput = {
   title: string;

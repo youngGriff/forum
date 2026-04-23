@@ -5,6 +5,7 @@ import { ModerationAuditAction } from '../../api/types';
 import { getCategories } from '../../api/threads.api';
 import { ModerationAuditFeed } from '../../components/moderation/ModerationAuditFeed';
 import { Button } from '../../components/ui/button';
+import { PaginationControls } from '../../components/ui/pagination-controls';
 import {
   Select,
   SelectContent,
@@ -78,8 +79,8 @@ export const ModerationAuditPage = () => {
     (category) => isAdmin || moderatorCategoryIds.includes(category.id),
   );
   const errorMessage = error ? normalizeApiError(error).message : null;
-  const totalPages = data?.meta.total
-    ? Math.max(1, Math.ceil(data.meta.total / data.meta.limit))
+  const totalPages = data?.data.pagination.total
+    ? Math.max(1, Math.ceil(data.data.pagination.total / data.data.pagination.limit))
     : 1;
 
   const updateFilters = (patch: Record<string, string | null>) => {
@@ -188,9 +189,9 @@ export const ModerationAuditPage = () => {
               Newest actions first, scoped to the permissions of the current moderator.
             </p>
           </div>
-          {data?.meta.total ? (
+          {data?.data.pagination.total ? (
             <p className="text-sm text-white/50">
-              {data.meta.total} event{data.meta.total === 1 ? '' : 's'}
+              {data.data.pagination.total} event{data.data.pagination.total === 1 ? '' : 's'}
             </p>
           ) : null}
         </div>
@@ -200,34 +201,19 @@ export const ModerationAuditPage = () => {
         {data ? (
           <div className="mt-5">
             <ModerationAuditFeed
-              logs={data.data}
+              logs={data.data.items}
               emptyMessage="No audit events match the current filters."
             />
           </div>
         ) : null}
 
         {data && totalPages > 1 ? (
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => updateFilters({ page: String(page - 1) })}
-            >
-              Previous
-            </Button>
-            <p className="text-sm text-white/55">
-              Page {data.meta.page} of {totalPages}
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={page >= totalPages}
-              onClick={() => updateFilters({ page: String(page + 1) })}
-            >
-              Next
-            </Button>
-          </div>
+          <PaginationControls
+            className="mt-6 border-t border-white/10 pt-4"
+            page={data.data.pagination.page}
+            totalPages={totalPages}
+            onPageChange={(nextPage) => updateFilters({ page: String(nextPage) })}
+          />
         ) : null}
       </section>
     </div>

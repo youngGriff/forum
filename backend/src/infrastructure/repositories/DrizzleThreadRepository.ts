@@ -4,7 +4,7 @@ import { categories, files, threads, users } from '../db/schema';
 import { Thread } from '../../domain/entities/Thread';
 import { IThreadRepository } from '../../domain/repositories/IThreadRepository';
 import { ActivityCategoryFilter } from '../../domain/types/ActivityCategoryFilter';
-import { Pagination } from '../../domain/types/Pagination';
+import { Pagination, PaginatedResult } from '../../domain/types/Pagination';
 import { ForumHomeThread } from '../../domain/types/ForumHomeThread';
 import { PublicProfileThread } from '../../domain/types/PublicProfileThread';
 
@@ -28,7 +28,7 @@ export class DrizzleThreadRepository implements IThreadRepository {
   async findByCategory(
     categoryId: string,
     pagination: Pagination,
-  ): Promise<{ threads: Thread[]; total: number }> {
+  ): Promise<PaginatedResult<Thread>> {
     const offset = (pagination.page - 1) * pagination.limit;
 
     const [threadRows, totalRows] = await Promise.all([
@@ -46,8 +46,12 @@ export class DrizzleThreadRepository implements IThreadRepository {
     ]);
 
     return {
-      threads: threadRows,
-      total: Number(totalRows[0]?.count ?? 0),
+      items: threadRows,
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: threadRows.length,
+        offset,
+      },
     };
   }
 
@@ -58,7 +62,7 @@ export class DrizzleThreadRepository implements IThreadRepository {
     dateFrom?: Date;
     dateTo?: Date;
     pagination: Pagination;
-  }): Promise<{ threads: Thread[]; total: number }> {
+  }): Promise<PaginatedResult<Thread>> {
     const offset = (input.pagination.page - 1) * input.pagination.limit;
     const filters = [
       isNull(threads.deletedAt),
@@ -83,8 +87,12 @@ export class DrizzleThreadRepository implements IThreadRepository {
     ]);
 
     return {
-      threads: threadRows,
-      total: Number(totalRows[0]?.count ?? 0),
+      items: threadRows,
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: threadRows.length,
+        offset,
+      },
     };
   }
 
@@ -92,7 +100,7 @@ export class DrizzleThreadRepository implements IThreadRepository {
     authorId: string;
     categoryId?: string;
     pagination: Pagination;
-  }): Promise<{ threads: PublicProfileThread[]; total: number }> {
+  }): Promise<PaginatedResult<PublicProfileThread>> {
     const offset = (input.pagination.page - 1) * input.pagination.limit;
     const whereClause = and(
       eq(threads.authorId, input.authorId),
@@ -126,8 +134,12 @@ export class DrizzleThreadRepository implements IThreadRepository {
     ]);
 
     return {
-      threads: threadRows,
-      total: Number(totalRows[0]?.count ?? 0),
+      items: threadRows,
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: threadRows.length,
+        offset,
+      },
     };
   }
 
@@ -145,7 +157,7 @@ export class DrizzleThreadRepository implements IThreadRepository {
   }
 
   async findRecent(limit: number): Promise<ForumHomeThread[]> {
-    return this.db
+    const rows = await this.db
       .select({
         id: threads.id,
         title: threads.title,
@@ -172,6 +184,14 @@ export class DrizzleThreadRepository implements IThreadRepository {
       .where(and(isNull(threads.deletedAt), isNull(users.deletedAt)))
       .orderBy(desc(threads.updatedAt))
       .limit(limit);
+    return rows.map((row) => ({
+      ...row,
+      author: {
+        id: row.author.id,
+        username: row.author.username,
+        avatarUrl: row.author.avatarUrl,
+      },
+    }));
   }
 
   async findTrending(input: { limit: number; since: Date }): Promise<ForumHomeThread[]> {
@@ -181,7 +201,7 @@ export class DrizzleThreadRepository implements IThreadRepository {
       + (extract(epoch from (${threads.updatedAt} - ${sinceIso}::timestamptz)) / 3600.0)
     `;
 
-    return this.db
+    const rows = await this.db
       .select({
         id: threads.id,
         title: threads.title,
@@ -208,6 +228,14 @@ export class DrizzleThreadRepository implements IThreadRepository {
       .where(and(isNull(threads.deletedAt), isNull(users.deletedAt), gte(threads.updatedAt, input.since)))
       .orderBy(desc(trendingScore), desc(threads.viewCount), desc(threads.updatedAt))
       .limit(input.limit);
+    return rows.map((row) => ({
+      ...row,
+      author: {
+        id: row.author.id,
+        username: row.author.username,
+        avatarUrl: row.author.avatarUrl,
+      },
+    }));
   }
 
   async countCreatedSince(since: Date): Promise<number> {

@@ -1,6 +1,6 @@
 import { NotFoundError, ValidationError } from '../../../errors';
 import { ApplicationError } from '../../../ApplicationError';
-import { IUnitOfWork } from '../../IUnitOfWork';
+import { IUnitOfWork } from '../../../IUnitOfWork';
 import { IBanRepository } from '../../../repositories/IBanRepository';
 import { IUserRepository } from '../../../repositories/IUserRepository';
 import { PostWithAuthor } from '../../../types/PostWithAuthor';
@@ -80,6 +80,7 @@ export class CreatePostUseCase {
       ...postWithAuthor,
       quotes: [],
       reactions: emptyReactionSummary(),
+      isSaved: false,
     };
 
     await this.notificationService.notifyThreadSubscribers(

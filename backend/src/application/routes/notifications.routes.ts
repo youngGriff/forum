@@ -111,12 +111,16 @@ export const notificationsRoutes: FastifyPluginAsync<NotificationsRoutesOptions>
       });
 
       return reply.send({
-        data: result.notifications,
+        data: {
+          items: result.items,
+          pagination: {
+            total: result.pagination.totalLength,
+            page: pagination.page,
+            limit: pagination.limit,
+          },
+        },
         meta: {
-          total: result.total,
           unreadCount: result.unreadCount,
-          page: pagination.page,
-          limit: pagination.limit,
         },
       });
     },

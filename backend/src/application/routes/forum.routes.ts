@@ -25,6 +25,7 @@ import { UploadPostImageUseCase } from '../../domain/use-cases/posts';
 import { GetPublicUserProfileUseCase } from '../../domain/use-cases/users';
 import { GetPublicUserActivityUseCase } from '../../domain/use-cases/users';
 import { SearchMentionableUsersUseCase } from '../../domain/use-cases/users';
+import { ReactionType } from '../../domain/entities/Reaction';
 
 export type ForumRoutesOptions = {
   getForumHomeUseCase: GetForumHomeUseCase;
@@ -143,12 +144,14 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
           user: activity.user,
           type: activity.type,
           categories: activity.categories,
-          items: activity.items,
+          items: activity.items.items,
+          pagination: {
+            total: activity.items.pagination.totalLength,
+            page: pagination.page,
+            limit: pagination.limit,
+          },
         },
         meta: {
-          total: activity.pagination.total,
-          page: activity.pagination.page,
-          limit: activity.pagination.limit,
           type: activity.type,
           categoryId: categoryId ?? null,
         },
@@ -225,11 +228,15 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       });
 
       return reply.send({
-        data: result.threads,
+        data: {
+          items: result.threads.items,
+          pagination: {
+            total: result.threads.pagination.totalLength,
+            page: pagination.page,
+            limit: pagination.limit,
+          },
+        },
         meta: {
-          total: result.total,
-          page: pagination.page,
-          limit: pagination.limit,
           query: query?.trim() ?? '',
           category: result.category,
           author: result.author,
@@ -288,11 +295,15 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       });
 
       return reply.send({
-        data: result.posts,
+        data: {
+          items: result.posts.items,
+          pagination: {
+            total: result.posts.pagination.totalLength,
+            page: pagination.page,
+            limit: pagination.limit,
+          },
+        },
         meta: {
-          total: result.total,
-          page: pagination.page,
-          limit: pagination.limit,
           query: query?.trim() ?? '',
           category: result.category,
           author: result.author,
@@ -472,13 +483,16 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       const result = await options.getCategoryThreadsUseCase.execute(slug, pagination, requesterId);
 
       return reply.send({
-        data: result.threads,
-        meta: {
-          total: result.total,
-          page: pagination.page,
-          limit: pagination.limit,
+        data: {
           category: result.category,
+          items: result.threads.items,
+          pagination: {
+            total: result.threads.pagination.totalLength,
+            page: pagination.page,
+            limit: pagination.limit,
+          },
         },
+        meta: {},
       });
     },
   );
@@ -619,12 +633,10 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       const result = await options.getThreadUseCase.execute(id, pagination, requesterId);
 
       return reply.send({
-        data: result.threadPage,
-        meta: {
-          total: result.total,
-          page: pagination.page,
-          limit: pagination.limit,
+        data: {
+          ...result,
         },
+        meta: {},
       });
     },
   );
@@ -741,7 +753,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     },
     async (request, reply) => {
       const { id } = request.params as { id: string };
-      const { type } = request.body as { type: 'like' | 'heart' | 'fire' | 'thinking' | 'laugh' };
+      const { type } = request.body as { type: ReactionType };
 
       const summary = await options.reactToPostUseCase.execute({
         requesterId: request.user.id,

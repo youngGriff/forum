@@ -34,7 +34,7 @@ export class GetPublicUserActivityUseCase {
     ).sort((left, right) => left.name.localeCompare(right.name));
 
     if (input.type === 'threads') {
-      const { threads, total } = await this.threadRepository.findPaginatedByAuthor({
+      const threads = await this.threadRepository.findPaginatedByAuthor({
         authorId: user.id,
         categoryId: input.categoryId,
         pagination: input.pagination,
@@ -50,14 +50,10 @@ export class GetPublicUserActivityUseCase {
         type: input.type,
         categories,
         items: threads,
-        pagination: {
-          ...input.pagination,
-          total,
-        },
       };
     }
 
-    const { posts, total } = await this.postRepository.findPaginatedByAuthor({
+    const posts = await this.postRepository.findPaginatedByAuthor({
       authorId: user.id,
       categoryId: input.categoryId,
       pagination: input.pagination,
@@ -73,10 +69,6 @@ export class GetPublicUserActivityUseCase {
       type: input.type,
       categories,
       items: posts,
-      pagination: {
-        ...input.pagination,
-        total,
-      },
     };
   }
 }

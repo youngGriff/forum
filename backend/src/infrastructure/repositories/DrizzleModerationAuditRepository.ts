@@ -4,8 +4,10 @@ import { categories, moderationAuditLogs, reports, threads } from '../db/schema'
 import {
   CreateModerationAuditLogDTO,
   IModerationAuditRepository,
+  ModerationAuditLogListItem,
   ModerationAuditLogFilters,
 } from '../../domain/repositories/IModerationAuditRepository';
+import { PaginatedResult } from '../../domain/types/Pagination';
 import { ModerationAuditLog } from '../../domain/entities/ModerationAuditLog';
 
 export class DrizzleModerationAuditRepository implements IModerationAuditRepository {
@@ -26,12 +28,12 @@ export class DrizzleModerationAuditRepository implements IModerationAuditReposit
       })
       .returning();
 
-    return rows[0];
+    return rows[0] as ModerationAuditLog;
   }
 
-  async findMany(filters: ModerationAuditLogFilters) {
+  async findMany(filters: ModerationAuditLogFilters): Promise<PaginatedResult<ModerationAuditLogListItem>> {
     if (filters.allowedCategoryIds && filters.allowedCategoryIds.length === 0) {
-      return { logs: [], total: 0 };
+      return { items: [], pagination: { totalLength: 0, currentLength: 0, offset: 0 } };
     }
 
     const offset = (filters.pagination.page - 1) * filters.pagination.limit;
@@ -66,13 +68,20 @@ export class DrizzleModerationAuditRepository implements IModerationAuditReposit
     ]);
 
     return {
-      logs: rows.map((row) => ({
-        ...row.log,
-        category: row.category?.id ? row.category : null,
-        thread: row.thread?.id ? row.thread : null,
-        report: row.report?.id ? row.report : null,
-      })),
-      total: Number(totalRows[0]?.count ?? 0),
+      items: rows.map(
+        (row): ModerationAuditLogListItem => ({
+          ...row.log,
+          metadata: row.log.metadata as Record<string, unknown>,
+          category: row.category?.id ? row.category : null,
+          thread: row.thread?.id ? row.thread : null,
+          report: row.report?.id ? row.report : null,
+        }),
+      ),
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: rows.length,
+        offset,
+      },
     };
   }
 

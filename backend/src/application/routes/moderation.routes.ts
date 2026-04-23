@@ -122,8 +122,15 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
       });
 
       return reply.send({
-        data: result.logs,
-        meta: { total: result.total, page: pagination.page, limit: pagination.limit },
+        data: {
+          items: result.items,
+          pagination: {
+            total: result.pagination.totalLength,
+            page: pagination.page,
+            limit: pagination.limit,
+          },
+        },
+        meta: {},
       });
     },
   );
@@ -160,8 +167,15 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
       });
 
       return reply.send({
-        data: result.reports,
-        meta: { total: result.total, page: pagination.page, limit: pagination.limit },
+        data: {
+          items: result.items,
+          pagination: {
+            total: result.pagination.totalLength,
+            page: pagination.page,
+            limit: pagination.limit,
+          },
+        },
+        meta: {},
       });
     },
   );

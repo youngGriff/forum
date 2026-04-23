@@ -299,7 +299,7 @@ export const ReportDetailsPage = () => {
                   <p className="text-sm text-white/50">Loading audit events...</p>
                 ) : (
                   <ModerationAuditFeed
-                    logs={auditData?.data ?? []}
+                    logs={auditData?.data.items ?? []}
                     emptyMessage="No separate audit events recorded for this report yet."
                     compact
                   />

@@ -36,7 +36,7 @@ export const CategoryPage = () => {
   });
   const toggleCategoryMuteMutation = useMutation({
     mutationFn: async (nextMuted: boolean) => {
-      const categoryId = data?.meta.category.id;
+      const categoryId = data?.data.category.id;
       if (!categoryId) {
         throw new Error('Category not loaded');
       }
@@ -58,17 +58,17 @@ export const CategoryPage = () => {
     },
   });
   const categoryErrorMessage = isError ? normalizeApiError(error).message : null;
-  const isMuted = Boolean(data?.meta.category.isMuted);
+  const isMuted = Boolean(data?.data.category.isMuted);
 
   return (
     <div>
       <h1 className="text-2xl font-semibold">
-        {data?.meta.category.name ?? `Category: ${slug}`}
+        {data?.data.category.name ?? `Category: ${slug}`}
       </h1>
       <p className="mt-2 text-white/70">
-        {data?.meta.category.description ?? 'Threads will appear here.'}
+        {data?.data.category.description ?? 'Threads will appear here.'}
       </p>
-      {user && data?.meta.category ? (
+      {user && data?.data.category ? (
         <div className="mt-4 flex items-center gap-3">
           <Button
             type="button"
@@ -94,7 +94,7 @@ export const CategoryPage = () => {
       ) : null}
       {actionError ? <p className="mt-3 text-sm text-red-400">{actionError}</p> : null}
 
-      {user && data?.meta.category ? (
+      {user && data?.data.category ? (
         <form
           className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4"
           onSubmit={(event) => {
@@ -106,7 +106,7 @@ export const CategoryPage = () => {
             }
             createThreadMutation.mutate({
               title: title.trim(),
-              categoryId: data.meta.category.id,
+              categoryId: data.data.category.id,
             });
           }}
         >
@@ -141,7 +141,7 @@ export const CategoryPage = () => {
       ) : null}
 
       <div className="mt-6 space-y-3">
-        {!isLoading && !categoryErrorMessage && data?.data.length === 0 ? (
+        {!isLoading && !categoryErrorMessage && data?.data.items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-8 text-center">
             <p className="text-lg text-white">No threads yet</p>
             <p className="mt-2 text-sm text-white/55">
@@ -149,7 +149,7 @@ export const CategoryPage = () => {
             </p>
           </div>
         ) : null}
-        {data?.data.map((thread) => (
+        {data?.data.items.map((thread) => (
           <div
             key={thread.id}
             className="rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-cyan-300/40 hover:bg-white/[0.05]"

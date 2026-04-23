@@ -3,7 +3,6 @@ import {
   Ban,
   ModerationAuditAction,
   ModerationAuditListResponse,
-  PaginatedResponse,
   ReportDetails,
   ReportListItem,
   ReportStatus,
@@ -38,7 +37,17 @@ export const getReports = async (input?: {
   categoryId?: string;
   page?: number;
 }) => {
-  const { data } = await api.get<PaginatedResponse<ReportListItem[]>>('moderation/reports', {
+  const { data } = await api.get<{
+    data: {
+      items: ReportListItem[];
+      pagination: {
+        total: number;
+        page: number;
+        limit: number;
+      };
+    };
+    meta: Record<string, never>;
+  }>('moderation/reports', {
     params: {
       status: input?.status ?? 'open',
       categoryId: input?.categoryId,

@@ -9,7 +9,7 @@ import {
   ReportWithContext,
   ReportListItem,
 } from '../../domain/repositories/IReportRepository';
-import { Pagination } from '../../domain/types/Pagination';
+import { Pagination, PaginatedResult } from '../../domain/types/Pagination';
 import { ReportNote } from '../../domain/entities/ReportNote';
 
 export class DrizzleReportRepository implements IReportRepository {
@@ -109,7 +109,7 @@ export class DrizzleReportRepository implements IReportRepository {
   async findByStatus(
     status: ReportStatus,
     pagination: Pagination,
-  ): Promise<{ reports: Report[]; total: number }> {
+  ): Promise<PaginatedResult<Report>> {
     const offset = (pagination.page - 1) * pagination.limit;
 
     const [reportRows, totalRows] = await Promise.all([
@@ -123,16 +123,23 @@ export class DrizzleReportRepository implements IReportRepository {
       this.db.select({ count: count() }).from(reports).where(eq(reports.status, status)),
     ]);
 
-    return { reports: reportRows, total: Number(totalRows[0]?.count ?? 0) };
+    return {
+      items: reportRows,
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: reportRows.length,
+        offset,
+      },
+    };
   }
 
   async findByStatusForCategoryIds(
     status: ReportStatus,
     categoryIds: string[],
     pagination: Pagination,
-  ): Promise<{ reports: Report[]; total: number }> {
+  ): Promise<PaginatedResult<Report>> {
     if (categoryIds.length === 0) {
-      return { reports: [], total: 0 };
+      return { items: [], pagination: { totalLength: 0, currentLength: 0, offset: 0 } };
     }
 
     const offset = (pagination.page - 1) * pagination.limit;
@@ -156,14 +163,21 @@ export class DrizzleReportRepository implements IReportRepository {
         .where(where),
     ]);
 
-    return { reports: rows.map((r) => r.report), total: Number(totalRows[0]?.count ?? 0) };
+    return {
+      items: rows.map((r) => r.report),
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: rows.length,
+        offset,
+      },
+    };
   }
 
   async findListByStatus(
     status: ReportStatus,
     pagination: Pagination,
     categoryId?: string,
-  ): Promise<{ reports: ReportListItem[]; total: number }> {
+  ): Promise<PaginatedResult<ReportListItem>> {
     const offset = (pagination.page - 1) * pagination.limit;
     const where = categoryId
       ? and(eq(reports.status, status), eq(threads.categoryId, categoryId))
@@ -193,8 +207,12 @@ export class DrizzleReportRepository implements IReportRepository {
     ]);
 
     return {
-      reports: rows.map((r) => ({ ...r.report, category: r.category, thread: r.thread })),
-      total: Number(totalRows[0]?.count ?? 0),
+      items: rows.map((r) => ({ ...r.report, category: r.category, thread: r.thread })),
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: rows.length,
+        offset,
+      },
     };
   }
 
@@ -202,9 +220,9 @@ export class DrizzleReportRepository implements IReportRepository {
     status: ReportStatus,
     categoryIds: string[],
     pagination: Pagination,
-  ): Promise<{ reports: ReportListItem[]; total: number }> {
+  ): Promise<PaginatedResult<ReportListItem>> {
     if (categoryIds.length === 0) {
-      return { reports: [], total: 0 };
+      return { items: [], pagination: { totalLength: 0, currentLength: 0, offset: 0 } };
     }
 
     const offset = (pagination.page - 1) * pagination.limit;
@@ -234,8 +252,12 @@ export class DrizzleReportRepository implements IReportRepository {
     ]);
 
     return {
-      reports: rows.map((r) => ({ ...r.report, category: r.category, thread: r.thread })),
-      total: Number(totalRows[0]?.count ?? 0),
+      items: rows.map((r) => ({ ...r.report, category: r.category, thread: r.thread })),
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: rows.length,
+        offset,
+      },
     };
   }
 

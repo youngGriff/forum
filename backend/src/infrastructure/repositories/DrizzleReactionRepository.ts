@@ -41,7 +41,7 @@ export class DrizzleReactionRepository implements IReactionRepository {
       .from(postReactions)
       .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, userId)))
       .limit(1);
-    return rows[0] ?? null;
+    return (rows[0] as Reaction | undefined) ?? null;
   }
 
   async upsert(postId: string, userId: string, type: ReactionType): Promise<Reaction> {
@@ -54,7 +54,7 @@ export class DrizzleReactionRepository implements IReactionRepository {
       })
       .returning();
 
-    return rows[0];
+    return rows[0] as Reaction;
   }
 
   async delete(postId: string, userId: string): Promise<void> {
@@ -93,14 +93,14 @@ export class DrizzleReactionRepository implements IReactionRepository {
 
     for (const row of countRows) {
       const summary = summaryMap.get(row.postId) ?? createEmptySummary();
-      summary.counts[row.type] = Number(row.count ?? 0);
+      summary.counts[row.type as ReactionType] = Number(row.count ?? 0);
       summaryMap.set(row.postId, summary);
     }
 
     if (userRows.length > 0) {
       for (const row of userRows) {
         const summary = summaryMap.get(row.postId) ?? createEmptySummary();
-        summary.userReaction = row.type;
+        summary.userReaction = row.type as ReactionType;
         summaryMap.set(row.postId, summary);
       }
     }
@@ -130,7 +130,7 @@ export class DrizzleReactionRepository implements IReactionRepository {
     }, {} as Record<ReactionType, number>);
 
     for (const row of rows) {
-      reactionBreakdown[row.type] = Number(row.count ?? 0);
+      reactionBreakdown[row.type as ReactionType] = Number(row.count ?? 0);
     }
 
     const reactionsReceived = Object.values(reactionBreakdown).reduce((sum, value) => sum + value, 0);

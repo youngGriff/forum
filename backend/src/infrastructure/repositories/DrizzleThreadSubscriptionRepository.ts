@@ -68,6 +68,13 @@ export class DrizzleThreadSubscriptionRepository implements IThreadSubscriptionR
       .orderBy(desc(threadSubscriptions.createdAt))
       .limit(limit);
 
-    return rows;
+    return rows.map((row) => ({
+      ...row,
+      author: {
+        id: row.author.id,
+        username: row.author.username,
+        avatarUrl: row.author.avatarUrl,
+      },
+    }));
   }
 }

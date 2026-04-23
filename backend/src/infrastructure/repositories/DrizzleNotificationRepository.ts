@@ -6,7 +6,7 @@ import {
   CreateNotificationDTO,
 } from '../../domain/repositories/INotificationRepository';
 import { Notification } from '../../domain/entities/Notification';
-import { Pagination } from '../../domain/types/Pagination';
+import { Pagination, PaginatedResult } from '../../domain/types/Pagination';
 import { NotificationType } from '../../domain/types/NotificationPreferences';
 
 export class DrizzleNotificationRepository implements INotificationRepository {
@@ -17,7 +17,7 @@ export class DrizzleNotificationRepository implements INotificationRepository {
       .insert(notifications)
       .values({ userId: dto.userId, type: dto.type, payload: dto.payload })
       .returning();
-    return rows[0];
+    return rows[0] as Notification;
   }
 
   async createMany(dtos: CreateNotificationDTO[]): Promise<void> {
@@ -34,7 +34,7 @@ export class DrizzleNotificationRepository implements INotificationRepository {
   async findByUser(
     userId: string,
     pagination: Pagination,
-  ): Promise<{ notifications: Notification[]; total: number; unreadCount: number }> {
+  ): Promise<PaginatedResult<Notification> & { unreadCount: number }> {
     const offset = (pagination.page - 1) * pagination.limit;
 
     const [rows, totalRows, unreadRows] = await Promise.all([
@@ -56,8 +56,12 @@ export class DrizzleNotificationRepository implements INotificationRepository {
     ]);
 
     return {
-      notifications: rows,
-      total: Number(totalRows[0]?.count ?? 0),
+      items: rows as Notification[],
+      pagination: {
+        totalLength: Number(totalRows[0]?.count ?? 0),
+        currentLength: rows.length,
+        offset,
+      },
       unreadCount: Number(unreadRows[0]?.count ?? 0),
     };
   }

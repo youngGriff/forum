@@ -1,5 +1,5 @@
 import { INotificationRepository } from '../../../repositories/INotificationRepository';
-import { Pagination } from '../../../types/Pagination';
+import { PaginatedResult, Pagination } from '../../../types/Pagination';
 import { Notification } from '../../../entities/Notification';
 
 export type GetNotificationsInput = {
@@ -7,9 +7,7 @@ export type GetNotificationsInput = {
   pagination: Pagination;
 };
 
-export type GetNotificationsResult = {
-  notifications: Notification[];
-  total: number;
+export type GetNotificationsResult = PaginatedResult<Notification> & {
   unreadCount: number;
 };
 

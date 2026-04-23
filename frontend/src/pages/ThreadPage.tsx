@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Bookmark, Quote } from 'lucide-react';
 import {
   createPost,
@@ -46,6 +46,7 @@ import { useThreadSubscription } from '../hooks/useThreadSubscription';
 import { PostReactions } from '../components/post/PostReactions';
 import { MarkdownEditor } from '../components/post/MarkdownEditor';
 import { MarkdownContent } from '../components/post/MarkdownContent';
+import { PaginationControls } from '../components/ui/pagination-controls';
 
 const quotePostIntoMarkdown = (input: { authorUsername: string; content: string }) => {
   const normalizedLines = input.content
@@ -70,6 +71,7 @@ const quotePostIntoMarkdown = (input: { authorUsername: string; content: string 
 export const ThreadPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const user = authStore((s) => s.user);
   const userId = user?.id ?? null;
@@ -85,12 +87,15 @@ export const ThreadPage = () => {
   const [reportPostId, setReportPostId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState('');
   const [reportReasonError, setReportReasonError] = useState<string | null>(null);
+  const page = Math.max(1, Number(searchParams.get('page') ?? '1'));
+  const headerRef = useRef<HTMLDivElement | null>(null);
   const replyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const editTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const previousPageRef = useRef(page);
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: queryKeys.posts.byThread(id ?? '', 1),
-    queryFn: () => getThread(id ?? '', 1),
+    queryKey: queryKeys.posts.byThread(id ?? '', page),
+    queryFn: () => getThread(id ?? '', page),
     enabled: Boolean(id),
   });
 
@@ -364,10 +369,33 @@ export const ThreadPage = () => {
     setActionError(message),
   );
   const threadErrorMessage = isError ? normalizeApiError(error).message : null;
+  const totalPosts = data?.data.pagination.total ?? 0;
+  const pageSize = data?.data.pagination.limit ?? 20;
+  const totalPages = Math.max(1, Math.ceil(totalPosts / pageSize));
+
+  const setPage = (nextPage: number) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextPage > 1) {
+      next.set('page', String(nextPage));
+    } else {
+      next.delete('page');
+    }
+    setSearchParams(next);
+  };
+
+  useEffect(() => {
+    if (previousPageRef.current !== page) {
+      headerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      previousPageRef.current = page;
+    }
+  }, [page]);
 
   return (
     <div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div
+        ref={headerRef}
+        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+      >
         <div>
           <h1 className="text-2xl font-semibold">{data?.data.thread.title ?? `Thread: ${id}`}</h1>
           <p className="mt-2 text-white/70">
@@ -801,6 +829,16 @@ export const ThreadPage = () => {
           </article>
         ))}
       </div>
+
+      {data && totalPages > 1 ? (
+        <PaginationControls
+          className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+          page={page}
+          totalPages={totalPages}
+          totalItems={totalPosts}
+          onPageChange={setPage}
+        />
+      ) : null}
 
       <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
         <div className="flex items-center justify-between gap-4">

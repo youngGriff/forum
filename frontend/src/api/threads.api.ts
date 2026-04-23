@@ -43,7 +43,18 @@ export const updateCategory = async (
 
 export const getThreadsByCategory = async (slug: string, page = 1) => {
   const { data } = await api.get<
-    PaginatedResponse<ThreadSummary[], { total: number; page: number; limit: number; category: Category }>
+    {
+      data: {
+        category: Category;
+        items: ThreadSummary[];
+        pagination: {
+          total: number;
+          page: number;
+          limit: number;
+        };
+      };
+      meta: Record<string, never>;
+    }
   >(`categories/${slug}/threads`, {
     params: { page, limit: 20 },
   });

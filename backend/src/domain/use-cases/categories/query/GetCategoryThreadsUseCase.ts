@@ -3,7 +3,7 @@ import { ICategoryRepository } from '../../../repositories/ICategoryRepository';
 import { INotificationPreferencesRepository } from '../../../repositories/INotificationPreferencesRepository';
 import { IThreadRepository } from '../../../repositories/IThreadRepository';
 import { IUserRepository } from '../../../repositories/IUserRepository';
-import { Pagination } from '../../../types/Pagination';
+import { Pagination, PaginatedResult } from '../../../types/Pagination';
 import { ThreadWithAuthor } from '../../../types/ThreadWithAuthor';
 
 export class GetCategoryThreadsUseCase {
@@ -27,17 +27,16 @@ export class GetCategoryThreadsUseCase {
       displayOrder: number;
       isMuted: boolean;
     };
-    threads: ThreadWithAuthor[];
-    total: number;
+    threads: PaginatedResult<ThreadWithAuthor>;
   }> {
     const category = await this.categoryRepository.findBySlug(slug);
     if (!category) {
       throw new NotFoundError('Category not found');
     }
 
-    const { threads, total } = await this.threadRepository.findByCategory(category.id, pagination);
+    const result = await this.threadRepository.findByCategory(category.id, pagination);
     const authors = await this.userRepository.findPublicByIds(
-      Array.from(new Set(threads.map((thread) => thread.authorId))),
+      Array.from(new Set(result.items.map((thread) => thread.authorId))),
     );
     const authorMap = new Map(authors.map((author) => [author.id, author]));
 
@@ -50,17 +49,19 @@ export class GetCategoryThreadsUseCase {
         ...category,
         isMuted,
       },
-      threads: threads
-        .map((thread) => {
-          const author = authorMap.get(thread.authorId);
-          if (!author) {
-            return null;
-          }
+      threads: {
+        items: result.items
+          .map((thread) => {
+            const author = authorMap.get(thread.authorId);
+            if (!author) {
+              return null;
+            }
 
-          return { ...thread, author };
-        })
-        .filter((thread): thread is ThreadWithAuthor => thread !== null),
-      total,
+            return { ...thread, author };
+          })
+          .filter((thread): thread is ThreadWithAuthor => thread !== null),
+        pagination: result.pagination,
+      },
     };
   }
 }

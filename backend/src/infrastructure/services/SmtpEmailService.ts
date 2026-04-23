@@ -15,7 +15,7 @@ type SmtpEmailServiceOptions = {
 };
 
 export class SmtpEmailService implements IEmailService {
-  private readonly transporter: nodemailer.Transporter;
+  private readonly transporter: { sendMail: (input: unknown) => Promise<void> };
   private readonly from: string;
 
   constructor(options: SmtpEmailServiceOptions) {

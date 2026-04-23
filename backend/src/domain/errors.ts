@@ -1,4 +1,4 @@
-import { ApplicationError } from './ApplicationError.ts';
+import { ApplicationError } from './ApplicationError';
 
 const APP_ERROR_TAG = Symbol('AppError');
 

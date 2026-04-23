@@ -1,5 +1,5 @@
 import { ForbiddenError } from '../../../errors';
-import { Pagination } from '../../../types/Pagination';
+import { Pagination, PaginatedResult } from '../../../types/Pagination';
 import { ReportStatus } from '../../../entities/Report';
 import { ReportListItem } from '../../../repositories/IReportRepository';
 import { IReportRepository } from '../../../repositories/IReportRepository';
@@ -20,7 +20,7 @@ export class GetReportsUseCase {
     private readonly permissionService: IPermissionService,
   ) {}
 
-  async execute(input: GetReportsInput): Promise<{ reports: ReportListItem[]; total: number }> {
+  async execute(input: GetReportsInput): Promise<PaginatedResult<ReportListItem>> {
     const roles = await this.userRoleRepository.findByUserId(input.requesterId);
     if (this.permissionService.isAdmin(roles)) {
       return this.reportRepository.findListByStatus(

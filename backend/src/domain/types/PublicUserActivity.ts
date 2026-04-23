@@ -1,5 +1,5 @@
 import { PublicUser } from '../entities/User';
-import { Pagination } from './Pagination';
+import { PaginatedResult } from './Pagination';
 import { ActivityCategoryFilter } from './ActivityCategoryFilter';
 import { PublicProfilePost } from './PublicProfilePost';
 import { PublicProfileThread } from './PublicProfileThread';
@@ -12,8 +12,5 @@ export type PublicUserActivity = {
   };
   type: PublicUserActivityType;
   categories: ActivityCategoryFilter[];
-  items: PublicProfileThread[] | PublicProfilePost[];
-  pagination: Pagination & {
-    total: number;
-  };
+  items: PaginatedResult<PublicProfileThread> | PaginatedResult<PublicProfilePost>;
 };

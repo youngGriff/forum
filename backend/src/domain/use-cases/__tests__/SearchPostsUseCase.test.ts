@@ -3,7 +3,10 @@ import { SearchPostsUseCase } from '../posts/query/SearchPostsUseCase';
 
 describe('SearchPostsUseCase', () => {
   it('resolves author username and forwards author/date filters to the repository', async () => {
-    const searchByContent = vi.fn().mockResolvedValue({ posts: [], total: 0 });
+    const searchByContent = vi.fn().mockResolvedValue({
+      items: [],
+      pagination: { totalLength: 0, currentLength: 0, offset: 0 },
+    });
     const useCase = new SearchPostsUseCase(
       {
         findAll: vi.fn().mockResolvedValue([{ id: 'cat-1', name: 'Dev', slug: 'dev' }]),
@@ -53,8 +56,8 @@ describe('SearchPostsUseCase', () => {
       pagination: { page: 1, limit: 20 },
     });
 
-    expect(result.total).toBe(0);
-    expect(result.posts).toEqual([]);
+    expect(result.posts.pagination.totalLength).toBe(0);
+    expect(result.posts.items).toEqual([]);
     expect(searchByContent).not.toHaveBeenCalled();
   });
 });

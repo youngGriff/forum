@@ -169,11 +169,9 @@ export type PublicUserActivityResponse = {
     type: PublicUserActivityType;
     categories: ActivityCategoryFilter[];
     items: PublicProfileThread[] | PublicProfilePost[];
+    pagination: PaginationMeta;
   };
   meta: {
-    total: number;
-    page: number;
-    limit: number;
     type: PublicUserActivityType;
     categoryId: string | null;
   };
@@ -463,57 +461,68 @@ export type NotificationPreferences = {
   reaction: boolean;
 };
 
-export type PaginatedResponse<T, TMeta = { total: number; page: number; limit: number }> = {
-  data: T;
+export type PaginationMeta = {
+  total: number;
+  page: number;
+  limit: number;
+};
+
+export type PaginatedData<T> = {
+  items: T[];
+  pagination: PaginationMeta;
+};
+
+export type PaginatedResponse<T, TMeta = Record<string, never>> = {
+  data: PaginatedData<T>;
   meta: TMeta;
 };
 
-export type NotificationListResponse = PaginatedResponse<
-  Notification[],
-  { total: number; page: number; limit: number; unreadCount: number }
->;
+export type NotificationListResponse = {
+  data: PaginatedData<Notification>;
+  meta: {
+    unreadCount: number;
+  };
+};
 
 export type NotificationPreferencesResponse = {
   data: NotificationPreferences;
 };
 
-export type ModerationAuditListResponse = PaginatedResponse<
-  ModerationAuditLogItem[],
-  { total: number; page: number; limit: number }
->;
+export type ModerationAuditListResponse = {
+  data: PaginatedData<ModerationAuditLogItem>;
+  meta: Record<string, never>;
+};
 
-export type ThreadPageResponse = PaginatedResponse<{
-  thread: ThreadDetails;
-  category: Category;
-  posts: PostItem[];
-}>;
+export type ThreadPageResponse = {
+  data: {
+    thread: ThreadDetails;
+    category: Category;
+    posts: PostItem[];
+    pagination: PaginationMeta;
+  };
+  meta: Record<string, never>;
+};
 
-export type ThreadSearchResponse = PaginatedResponse<
-  ThreadSearchResult[],
-  {
-    total: number;
-    page: number;
-    limit: number;
+export type ThreadSearchResponse = {
+  data: PaginatedData<ThreadSearchResult>;
+  meta: {
     query: string;
     category: { id: string; name: string; slug: string } | null;
     author: { id: string; username: string } | null;
     authorUsername: string | null;
     dateFrom: string | null;
     dateTo: string | null;
-  }
->;
+  };
+};
 
-export type PostSearchResponse = PaginatedResponse<
-  PostSearchResult[],
-  {
-    total: number;
-    page: number;
-    limit: number;
+export type PostSearchResponse = {
+  data: PaginatedData<PostSearchResult>;
+  meta: {
     query: string;
     category: { id: string; name: string; slug: string } | null;
     author: { id: string; username: string } | null;
     authorUsername: string | null;
     dateFrom: string | null;
     dateTo: string | null;
-  }
->;
+  };
+};

@@ -1,7 +1,7 @@
 import { ICategoryRepository } from '../../../repositories/ICategoryRepository';
 import { IThreadRepository } from '../../../repositories/IThreadRepository';
 import { IUserRepository } from '../../../repositories/IUserRepository';
-import { Pagination } from '../../../types/Pagination';
+import { PaginatedResult, Pagination } from '../../../types/Pagination';
 import { ThreadSearchResult } from '../../../types/ThreadSearchResult';
 import { buildSearchDateRange } from '../../../utils/buildSearchDateRange';
 
@@ -20,8 +20,7 @@ export class SearchThreadsUseCase {
     dateTo?: string;
     pagination: Pagination;
   }): Promise<{
-    threads: ThreadSearchResult[];
-    total: number;
+    threads: PaginatedResult<ThreadSearchResult>;
     category: { id: string; name: string; slug: string } | null;
     author: { id: string; username: string } | null;
   }> {
@@ -36,8 +35,14 @@ export class SearchThreadsUseCase {
 
     if (normalizedAuthorUsername && !selectedAuthor) {
       return {
-        threads: [],
-        total: 0,
+        threads: {
+          items: [],
+          pagination: {
+            totalLength: 0,
+            currentLength: 0,
+            offset: (input.pagination.page - 1) * input.pagination.limit,
+          },
+        },
         category: selectedCategory
           ? {
               id: selectedCategory.id,
@@ -54,7 +59,7 @@ export class SearchThreadsUseCase {
       dateTo: input.dateTo,
     });
 
-    const { threads, total } = await this.threadRepository.searchByTitle({
+    const result = await this.threadRepository.searchByTitle({
       query: normalizedQuery || undefined,
       categoryId: input.categoryId,
       authorId: selectedAuthor?.id,
@@ -64,32 +69,34 @@ export class SearchThreadsUseCase {
     });
 
     const authors = await this.userRepository.findPublicByIds(
-      Array.from(new Set(threads.map((thread) => thread.authorId))),
+      Array.from(new Set(result.items.map((thread) => thread.authorId))),
     );
     const authorMap = new Map(authors.map((author) => [author.id, author]));
 
     return {
-      threads: threads
-        .map((thread) => {
-          const author = authorMap.get(thread.authorId);
-          const category = categoryMap.get(thread.categoryId);
+      threads: {
+        items: result.items
+          .map((thread) => {
+            const author = authorMap.get(thread.authorId);
+            const category = categoryMap.get(thread.categoryId);
 
-          if (!author || !category) {
-            return null;
-          }
+            if (!author || !category) {
+              return null;
+            }
 
-          return {
-            ...thread,
-            author,
-            category: {
-              id: category.id,
-              name: category.name,
-              slug: category.slug,
-            },
-          };
-        })
-        .filter((thread): thread is ThreadSearchResult => thread !== null),
-      total,
+            return {
+              ...thread,
+              author,
+              category: {
+                id: category.id,
+                name: category.name,
+                slug: category.slug,
+              },
+            };
+          })
+          .filter((thread): thread is ThreadSearchResult => thread !== null),
+        pagination: result.pagination,
+      },
       category: selectedCategory
         ? {
             id: selectedCategory.id,

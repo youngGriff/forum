@@ -8,7 +8,7 @@ import { VerifyEmailUseCase } from '../../domain/use-cases/auth';
 import { ResendVerificationEmailUseCase } from '../../domain/use-cases/auth';
 import { RequestPasswordResetUseCase } from '../../domain/use-cases/auth';
 import { ResetPasswordUseCase } from '../../domain/use-cases/auth';
-import { ApplicationError } from '../../domain/ApplicationError.ts';
+import { ApplicationError } from '../../domain/ApplicationError';
 import { GetCurrentUserUseCase } from '../../domain/use-cases/auth';
 
 import { env } from '../../infrastructure/config/env';
@@ -23,7 +23,6 @@ export type AuthRoutesOptions = {
   requestPasswordResetUseCase: RequestPasswordResetUseCase;
   resetPasswordUseCase: ResetPasswordUseCase;
   getCurrentUserUseCase: GetCurrentUserUseCase;
-
 };
 
 const cookieBase = {

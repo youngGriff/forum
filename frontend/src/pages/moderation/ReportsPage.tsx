@@ -7,6 +7,7 @@ import { getCategories } from '../../api/threads.api';
 import { ReportActionPanel } from '../../components/moderation/ReportActionPanel';
 import { ReportStatusBadge } from '../../components/moderation/ReportStatusBadge';
 import { Button } from '../../components/ui/button';
+import { PaginationControls } from '../../components/ui/pagination-controls';
 import {
   Select,
   SelectContent,
@@ -74,8 +75,8 @@ export const ReportsPage = () => {
 
   const selectedCategory = availableCategories.find((category) => category.id === selectedCategoryId);
   const errorMessage = error ? normalizeApiError(error).message : null;
-  const total = data?.meta.total ?? 0;
-  const limit = data?.meta.limit ?? 20;
+  const total = data?.data.pagination.total ?? 0;
+  const limit = data?.data.pagination.limit ?? 20;
   const maxPage = Math.max(1, Math.ceil(total / limit));
   const hasOpenAction = activeActionId !== null;
 
@@ -181,13 +182,13 @@ export const ReportsPage = () => {
       {errorMessage ? <p className="mt-6 text-sm text-red-400">{errorMessage}</p> : null}
 
       <div className="mt-6 space-y-4">
-        {data?.data.length ? null : !isLoading ? (
+        {data?.data.items.length ? null : !isLoading ? (
           <p className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-5 text-sm text-white/60">
             No {status} reports{selectedCategory ? ` in ${selectedCategory.name}` : ''}.
           </p>
         ) : null}
 
-        {data?.data.map((report) => {
+        {data?.data.items.map((report) => {
           const isOpen = report.status === 'open';
           const isExpanded = activeActionId === report.id;
 
@@ -279,28 +280,18 @@ export const ReportsPage = () => {
         })}
       </div>
 
-      {data?.meta ? (
-        <div className="mt-6 flex items-center justify-between">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={page <= 1}
-            onClick={() => updateSearch({ page: Math.max(1, page - 1) })}
-          >
-            Prev
-          </Button>
-          <p className="text-sm text-white/60">
-            Page {page} / {maxPage} · {total} total
-          </p>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={page >= maxPage}
-            onClick={() => updateSearch({ page: Math.min(maxPage, page + 1) })}
-          >
-            Next
-          </Button>
-        </div>
+      {data ? (
+        <PaginationControls
+          className="mt-6"
+          page={page}
+          totalPages={maxPage}
+          totalItems={total}
+          previousLabel="Prev"
+          renderSummary={({ page: currentPage, totalPages, totalItems }) =>
+            `Page ${currentPage} / ${totalPages} · ${totalItems ?? 0} total`
+          }
+          onPageChange={(nextPage) => updateSearch({ page: nextPage })}
+        />
       ) : null}
     </div>
   );

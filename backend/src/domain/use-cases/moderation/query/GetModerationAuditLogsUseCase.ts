@@ -4,7 +4,7 @@ import { IUserRepository } from '../../../repositories/IUserRepository';
 import { IUserRoleRepository } from '../../../repositories/IUserRoleRepository';
 import { PublicUser } from '../../../entities/User';
 import { ModerationAuditAction } from '../../../entities/ModerationAuditLog';
-import { Pagination } from '../../../types/Pagination';
+import { PaginatedResult, Pagination } from '../../../types/Pagination';
 import { IPermissionService } from '../../../services/IPermissionService';
 
 export type GetModerationAuditLogsInput = {
@@ -25,7 +25,23 @@ export class GetModerationAuditLogsUseCase {
     private readonly permissionService: IPermissionService,
   ) {}
 
-  async execute(input: GetModerationAuditLogsInput) {
+  async execute(input: GetModerationAuditLogsInput): Promise<PaginatedResult<{
+    actor: PublicUser | null;
+    targetUser: PublicUser | null;
+    id: string;
+    action: ModerationAuditAction;
+    actorUserId: string;
+    targetUserId: string | null;
+    categoryId: string | null;
+    threadId: string | null;
+    postId: string | null;
+    reportId: string | null;
+    metadata: Record<string, unknown>;
+    createdAt: Date;
+    category: { id: string; name: string; slug: string } | null;
+    thread: { id: string; title: string } | null;
+    report: { id: string } | null;
+  }>> {
     const requesterRoles = await this.userRoleRepository.findByUserId(input.requesterId);
     const isAdmin = this.permissionService.isAdmin(requesterRoles);
     const moderatorCategoryIds = requesterRoles
@@ -57,7 +73,7 @@ export class GetModerationAuditLogsUseCase {
     });
 
     const userIds = new Set<string>();
-    for (const log of result.logs) {
+    for (const log of result.items) {
       userIds.add(log.actorUserId);
       if (log.targetUserId) {
         userIds.add(log.targetUserId);
@@ -68,12 +84,12 @@ export class GetModerationAuditLogsUseCase {
     const userMap = new Map<string, PublicUser>(users.map((user) => [user.id, user]));
 
     return {
-      logs: result.logs.map((log) => ({
+      items: result.items.map((log) => ({
         ...log,
         actor: userMap.get(log.actorUserId) ?? null,
         targetUser: log.targetUserId ? (userMap.get(log.targetUserId) ?? null) : null,
       })),
-      total: result.total,
+      pagination: result.pagination,
     };
   }
 }

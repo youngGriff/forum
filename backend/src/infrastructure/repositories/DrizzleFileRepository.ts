@@ -21,7 +21,7 @@ export class DrizzleFileRepository implements IFileRepository {
       })
       .returning();
 
-    return rows[0];
+    return rows[0] as File;
   }
 
   async findById(id: string): Promise<File | null> {

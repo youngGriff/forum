@@ -1,6 +1,6 @@
 import { Report, ReportStatus } from '../entities/Report';
 import { ReportNote } from '../entities/ReportNote';
-import { Pagination } from '../types/Pagination';
+import { Pagination, PaginatedResult } from '../types/Pagination';
 
 export type CreateReportDTO = {
   reporterId: string;
@@ -45,22 +45,22 @@ export interface IReportRepository {
   findByStatus(
     status: ReportStatus,
     pagination: Pagination,
-  ): Promise<{ reports: Report[]; total: number }>;
+  ): Promise<PaginatedResult<Report>>;
   findByStatusForCategoryIds(
     status: ReportStatus,
     categoryIds: string[],
     pagination: Pagination,
-  ): Promise<{ reports: Report[]; total: number }>;
+  ): Promise<PaginatedResult<Report>>;
   findListByStatus(
     status: ReportStatus,
     pagination: Pagination,
     categoryId?: string,
-  ): Promise<{ reports: ReportListItem[]; total: number }>;
+  ): Promise<PaginatedResult<ReportListItem>>;
   findListByStatusForCategoryIds(
     status: ReportStatus,
     categoryIds: string[],
     pagination: Pagination,
-  ): Promise<{ reports: ReportListItem[]; total: number }>;
+  ): Promise<PaginatedResult<ReportListItem>>;
   addNote(reportId: string, authorUserId: string, note: string): Promise<ReportNote>;
   resolve(reportId: string, resolvedBy: string, note: string): Promise<void>;
   dismiss(reportId: string, resolvedBy: string, note: string): Promise<void>;

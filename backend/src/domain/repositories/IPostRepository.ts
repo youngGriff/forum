@@ -1,6 +1,6 @@
 import { ActivityCategoryFilter } from '../types/ActivityCategoryFilter';
 import { Post } from '../entities/Post';
-import { Pagination } from '../types/Pagination';
+import { Pagination, PaginatedResult } from '../types/Pagination';
 import { PublicProfilePost } from '../types/PublicProfilePost';
 import { PostSearchRecord } from '../types/PostSearchRecord';
 
@@ -11,7 +11,7 @@ export interface IPostRepository {
     threadId: string,
     pagination: Pagination,
     includeDeleted?: boolean,
-  ): Promise<{ posts: Post[]; total: number }>;
+  ): Promise<PaginatedResult<Post>>;
   searchByContent(input: {
     query?: string;
     categoryId?: string;
@@ -19,12 +19,12 @@ export interface IPostRepository {
     dateFrom?: Date;
     dateTo?: Date;
     pagination: Pagination;
-  }): Promise<{ posts: PostSearchRecord[]; total: number }>;
+  }): Promise<PaginatedResult<PostSearchRecord>>;
   findPaginatedByAuthor(input: {
     authorId: string;
     categoryId?: string;
     pagination: Pagination;
-  }): Promise<{ posts: PublicProfilePost[]; total: number }>;
+  }): Promise<PaginatedResult<PublicProfilePost>>;
   findAuthorCategories(authorId: string): Promise<ActivityCategoryFilter[]>;
   countCreatedSince(since: Date): Promise<number>;
   findRecentByAuthor(authorId: string, limit: number): Promise<PublicProfilePost[]>;

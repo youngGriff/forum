@@ -16,8 +16,8 @@ export const wsRoutes: FastifyPluginAsync<WsRoutesOptions> = async (fastify, opt
 
   fastify.get('/ws', { websocket: true }, (connection, request) => {
     const socket =
-      typeof (connection as { socket?: WebSocket }).socket !== 'undefined'
-        ? (connection as { socket: WebSocket }).socket
+      typeof (connection as unknown as { socket?: WebSocket }).socket !== 'undefined'
+        ? (connection as unknown as { socket: WebSocket }).socket
         : (connection as WebSocket | undefined);
 
     if (!socket) {

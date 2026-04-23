@@ -2,7 +2,7 @@ import jwt from '@fastify/jwt';
 import fp from 'fastify-plugin';
 import { FastifyPluginAsync } from 'fastify';
 import { UnauthorizedError } from '../../domain/errors';
-import { ApplicationError } from '../../domain/ApplicationError.ts';
+import { ApplicationError } from '../../domain/ApplicationError';
 import { env } from '../config/env';
 
 const plugin: FastifyPluginAsync = async (fastify) => {

@@ -51,17 +51,18 @@ export const registerGlobalErrorHandlers = (app: FastifyInstance) => {
       });
     }
 
+    const unknownError = error instanceof Error ? error : new Error('Unknown error');
     const statusCode = (error as { statusCode?: number }).statusCode;
     if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 600) {
       const fallbackCode = STATUS_TO_APP_ERROR[statusCode] ?? ApplicationError.INTERNAL_ERROR;
       const errorCode = (error as { code?: unknown }).code;
       return reply.code(statusCode).send({
-        error: error.message || 'Request failed',
+        error: unknownError.message || 'Request failed',
         code: typeof errorCode === 'string' ? errorCode : fallbackCode,
       });
     }
 
-    request.log.error({ error }, 'Unhandled error');
+    request.log.error({ error: unknownError.toString(), stack: unknownError.stack }, 'Unhandled error');
     return reply.code(500).send({
       error: 'Internal server error',
       code: ApplicationError.INTERNAL_ERROR,
