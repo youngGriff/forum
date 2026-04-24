@@ -94,7 +94,13 @@ export class CreatePostUseCase {
         post: postWithMeta,
       },
     );
-    await this.realtimeService.publishPostCreated(input.threadId, postWithMeta);
+    await this.realtimeService.send({
+      type: 'post.created',
+      payload: {
+        threadId: input.threadId,
+        post: postWithMeta,
+      },
+    });
 
     const mentionedUsers = await this.userRepository.findPublicByUsernames(
       extractMentionUsernames(input.content),

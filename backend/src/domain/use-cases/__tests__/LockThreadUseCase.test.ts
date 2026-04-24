@@ -11,7 +11,7 @@ describe('LockThreadUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
       { notifyThreadSubscribers: vi.fn().mockResolvedValue(undefined) } as any,
-      { publishThreadLocked: vi.fn().mockResolvedValue(undefined) } as any,
+      { send: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'u1', threadId: 't1' })).rejects.toBeInstanceOf(
@@ -30,7 +30,7 @@ describe('LockThreadUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
       { notifyThreadSubscribers: vi.fn().mockResolvedValue(undefined) } as any,
-      { publishThreadLocked: vi.fn().mockResolvedValue(undefined) } as any,
+      { send: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'u1', threadId: 't1' })).rejects.toBeInstanceOf(
@@ -50,7 +50,7 @@ describe('LockThreadUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
       { notifyThreadSubscribers: vi.fn().mockResolvedValue(undefined) } as any,
-      { publishThreadLocked: vi.fn().mockResolvedValue(undefined) } as any,
+      { send: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     const res = await uc.execute({ requesterId: 'u1', threadId: 't1' });

@@ -45,7 +45,12 @@ export class UnpinThreadUseCase {
       categoryId: thread.categoryId,
       threadId: thread.id,
     });
-    await this.realtimeService.publishThreadUnpinned(updated.id);
+    await this.realtimeService.send({
+      type: 'thread.unpinned',
+      payload: {
+        threadId: updated.id,
+      },
+    });
     return updated;
   }
 }

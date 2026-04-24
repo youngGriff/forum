@@ -10,7 +10,7 @@ describe('UnpinThreadUseCase', () => {
       { canPinThread: vi.fn() } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
-      { publishThreadUnpinned: vi.fn().mockResolvedValue(undefined) } as any,
+      { send: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'u1', threadId: 't1' })).rejects.toBeInstanceOf(
@@ -28,7 +28,7 @@ describe('UnpinThreadUseCase', () => {
       { canPinThread: vi.fn().mockReturnValue(false) } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
-      { publishThreadUnpinned: vi.fn().mockResolvedValue(undefined) } as any,
+      { send: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'u1', threadId: 't1' })).rejects.toBeInstanceOf(
@@ -47,7 +47,7 @@ describe('UnpinThreadUseCase', () => {
       { canPinThread: vi.fn().mockReturnValue(true) } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
-      { publishThreadUnpinned: vi.fn().mockResolvedValue(undefined) } as any,
+      { send: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     const res = await uc.execute({ requesterId: 'u1', threadId: 't1' });

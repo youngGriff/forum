@@ -45,7 +45,12 @@ export class PinThreadUseCase {
       categoryId: thread.categoryId,
       threadId: thread.id,
     });
-    await this.realtimeService.publishThreadPinned(updated.id);
+    await this.realtimeService.send({
+      type: 'thread.pinned',
+      payload: {
+        threadId: updated.id,
+      },
+    });
     return updated;
   }
 }

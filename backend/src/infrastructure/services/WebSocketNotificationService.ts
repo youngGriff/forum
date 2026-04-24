@@ -65,7 +65,13 @@ export class WebSocketNotificationService implements INotificationService {
 
     await Promise.all(
       uniqueSubscribers.map((userId) =>
-        this.realtimeService.publishNotificationCreated(userId, event),
+        this.realtimeService.send({
+          type: 'notification.created',
+          payload: {
+            userId,
+            notificationType: event,
+          },
+        }),
       ),
     );
   }
@@ -234,7 +240,13 @@ export class WebSocketNotificationService implements INotificationService {
 
     await Promise.all(
       filteredDtos.map((dto) =>
-        this.realtimeService.publishNotificationCreated(dto.recipientId, 'mention'),
+        this.realtimeService.send({
+          type: 'notification.created',
+          payload: {
+            userId: dto.recipientId,
+            notificationType: 'mention',
+          },
+        }),
       ),
     );
   }
@@ -265,7 +277,15 @@ export class WebSocketNotificationService implements INotificationService {
     );
 
     await Promise.all(
-      uniqueUsers.map((userId) => this.realtimeService.publishNotificationCreated(userId, type)),
+      uniqueUsers.map((userId) =>
+        this.realtimeService.send({
+          type: 'notification.created',
+          payload: {
+            userId,
+            notificationType: type,
+          },
+        }),
+      ),
     );
   }
 
@@ -293,6 +313,12 @@ export class WebSocketNotificationService implements INotificationService {
       type,
       payload,
     });
-    await this.realtimeService.publishNotificationCreated(userId, type);
+    await this.realtimeService.send({
+      type: 'notification.created',
+      payload: {
+        userId,
+        notificationType: type,
+      },
+    });
   }
 }

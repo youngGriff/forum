@@ -1,10 +1,24 @@
 import type { Server } from 'socket.io';
-import { NotificationType } from '../../domain/types/NotificationPreferences';
-import { PostWithMeta } from '../../domain/types/PostWithMeta';
-import { RealtimeMessage } from '../../domain/types/WsMessage';
-import { IRealtimeService, PostDeletedRealtimeDTO } from '../../domain/services/IRealtimeService';
+import { RealtimeMessage } from '../../domain/types/RealtimeMessage';
+import { IRealtimeService } from '../../domain/services/IRealtimeService';
 
 const MESSAGE_EVENT = 'message';
+
+const USER_MESSAGES = [
+  'notification.created',
+  'notification.count.updated',
+  'error.user',
+] as const;
+
+const THREAD_MESSAGES = [
+  'post.created',
+  'post.updated',
+  'post.deleted',
+  'thread.locked',
+  'thread.unlocked',
+  'thread.pinned',
+  'thread.unpinned',
+] as const;
 
 export class SocketIoRealtimeService implements IRealtimeService {
   private io: Server | null = null;
@@ -25,79 +39,30 @@ export class SocketIoRealtimeService implements IRealtimeService {
     return `thread:${threadId}`;
   }
 
-  async publishNotificationCreated(
-    userId: string,
-    notificationType: NotificationType,
-  ): Promise<void> {
-    this.emitToRoom(SocketIoRealtimeService.userRoom(userId), {
-      type: 'notification.created',
-      payload: {
-        notificationType,
-      },
-    });
-  }
+  async send(message: RealtimeMessage): Promise<void> {
+    const { type } = message;
 
-  async publishPostCreated(threadId: string, post: PostWithMeta): Promise<void> {
-    this.emitToRoom(SocketIoRealtimeService.threadRoom(threadId), {
-      type: 'post.created',
-      payload: {
-        threadId,
-        post,
-      },
-    });
-  }
+    if (USER_MESSAGES.includes(type as any)) {
+      const payload = message.payload as { userId: string };
+      this.emitToRoom(
+        SocketIoRealtimeService.userRoom(payload.userId),
+        message,
+      );
+      return;
+    }
 
-  async publishPostUpdated(threadId: string, post: PostWithMeta): Promise<void> {
-    this.emitToRoom(SocketIoRealtimeService.threadRoom(threadId), {
-      type: 'post.updated',
-      payload: {
-        threadId,
-        post,
-      },
-    });
-  }
+    if (THREAD_MESSAGES.includes(type as any)) {
+      const payload = message.payload as { threadId: string };
+      this.emitToRoom(
+        SocketIoRealtimeService.threadRoom(payload.threadId),
+        message,
+      );
+      return;
+    }
 
-  async publishPostDeleted(dto: PostDeletedRealtimeDTO): Promise<void> {
-    this.emitToRoom(SocketIoRealtimeService.threadRoom(dto.threadId), {
-      type: 'post.deleted',
-      payload: dto,
-    });
-  }
-
-  async publishThreadLocked(threadId: string): Promise<void> {
-    this.emitToRoom(SocketIoRealtimeService.threadRoom(threadId), {
-      type: 'thread.locked',
-      payload: {
-        threadId,
-      },
-    });
-  }
-
-  async publishThreadUnlocked(threadId: string): Promise<void> {
-    this.emitToRoom(SocketIoRealtimeService.threadRoom(threadId), {
-      type: 'thread.unlocked',
-      payload: {
-        threadId,
-      },
-    });
-  }
-
-  async publishThreadPinned(threadId: string): Promise<void> {
-    this.emitToRoom(SocketIoRealtimeService.threadRoom(threadId), {
-      type: 'thread.pinned',
-      payload: {
-        threadId,
-      },
-    });
-  }
-
-  async publishThreadUnpinned(threadId: string): Promise<void> {
-    this.emitToRoom(SocketIoRealtimeService.threadRoom(threadId), {
-      type: 'thread.unpinned',
-      payload: {
-        threadId,
-      },
-    });
+    if (type === 'error.global') {
+      this.io?.emit(MESSAGE_EVENT, message);
+    }
   }
 
   private emitToRoom(room: string, message: RealtimeMessage) {

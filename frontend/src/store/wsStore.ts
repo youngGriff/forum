@@ -108,7 +108,8 @@ export const wsStore = create<WsState>((set, get) => ({
         case 'thread.unpinned':
           invalidateThread(message.payload.threadId);
           return;
-        case 'error':
+        case 'error.user':
+        case 'error.global':
           return;
       }
     });

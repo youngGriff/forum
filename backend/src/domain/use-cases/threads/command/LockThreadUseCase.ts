@@ -52,7 +52,12 @@ export class LockThreadUseCase {
       categoryId: updated.categoryId,
       threadTitle: updated.title,
     });
-    await this.realtimeService.publishThreadLocked(updated.id);
+    await this.realtimeService.send({
+      type: 'thread.locked',
+      payload: {
+        threadId: updated.id,
+      },
+    });
     return updated;
   }
 }

@@ -95,7 +95,13 @@ export class UpdatePostUseCase {
       isSaved: false,
     };
 
-    await this.realtimeService.publishPostUpdated(post.threadId, postWithMeta);
+    await this.realtimeService.send({
+      type: 'post.updated',
+      payload: {
+        threadId: post.threadId,
+        post: postWithMeta,
+      },
+    });
 
     return {
       ...updated,

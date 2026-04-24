@@ -72,11 +72,14 @@ export class DeletePostUseCase {
       });
     }
 
-    await this.realtimeService.publishPostDeleted({
-      threadId: thread.id,
-      postId: post.id,
-      deletedBy: input.requesterId,
-      reason: input.reason ?? null,
+    await this.realtimeService.send({
+      type: 'post.deleted',
+      payload: {
+        threadId: thread.id,
+        postId: post.id,
+        deletedBy: input.requesterId,
+        reason: input.reason ?? null,
+      },
     });
   }
 }

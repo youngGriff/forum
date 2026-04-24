@@ -21,4 +21,4 @@ export * from './ThreadPage';
 export * from './ThreadSearchResult';
 export * from './ThreadWithAuthor';
 export * from './UserReputationStats';
-export * from './WsMessage';
+export * from './RealtimeMessage';

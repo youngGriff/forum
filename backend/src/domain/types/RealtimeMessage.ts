@@ -5,12 +5,14 @@ export type RealtimeMessage =
   | {
       type: 'notification.created';
       payload: {
+        userId: string;
         notificationType: NotificationType;
       };
     }
   | {
       type: 'notification.count.updated';
       payload: {
+        userId: string;
         count: number;
       };
     }
@@ -62,11 +64,17 @@ export type RealtimeMessage =
       };
     }
   | {
-      type: 'error';
+      type: 'error.global';
       payload: {
         code: string;
         message: string;
       };
+    }
+  | {
+      type: 'error.user';
+      payload: {
+        userId: string;
+        code: string;
+        message: string;
+      };
     };
-
-export type WsMessage = RealtimeMessage;

@@ -4,7 +4,7 @@ import { Server, Socket } from 'socket.io';
 import { ApplicationError } from '../../domain/ApplicationError';
 import { INotificationRepository } from '../../domain/repositories/INotificationRepository';
 import { IThreadRepository } from '../../domain/repositories/IThreadRepository';
-import { RealtimeMessage } from '../../domain/types/WsMessage';
+import { RealtimeMessage } from '../../domain/types/RealtimeMessage';
 import { env } from '../config/env';
 import { SocketIoRealtimeService } from '../services/SocketIoRealtimeService';
 
@@ -79,8 +79,9 @@ const handleClientMessage = async (
   const thread = await threadRepository.findById(message.payload.threadId);
   if (!thread) {
     sendMessage(socket, {
-      type: 'error',
+      type: 'error.user',
       payload: {
+        userId: socket.data.userId ?? 'anonymous',
         code: ApplicationError.NOT_FOUND,
         message: 'Thread not found',
       },
@@ -130,6 +131,7 @@ const plugin: FastifyPluginAsync<SocketIoPluginOptions> = async (fastify, option
         sendMessage(socket, {
           type: 'notification.count.updated',
           payload: {
+            userId,
             count,
           },
         });

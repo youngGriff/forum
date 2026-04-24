@@ -45,7 +45,12 @@ export class UnlockThreadUseCase {
       categoryId: thread.categoryId,
       threadId: thread.id,
     });
-    await this.realtimeService.publishThreadUnlocked(updated.id);
+    await this.realtimeService.send({
+      type: 'thread.unlocked',
+      payload: {
+        threadId: updated.id,
+      },
+    });
     return updated;
   }
 }
