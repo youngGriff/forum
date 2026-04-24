@@ -165,6 +165,8 @@ export const env = {
           ),
           ensureBucketOnBoot: false,
         },
+  redisHost: process.env.REDIS_HOST ?? 'localhost',
+  redisPort: Number(process.env.REDIS_PORT ?? 6379),
 } as const;
 
 export const getCsrfHmacKey = () => {

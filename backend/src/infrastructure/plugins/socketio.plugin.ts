@@ -7,6 +7,8 @@ import { IThreadRepository } from '../../domain/repositories/IThreadRepository';
 import { RealtimeMessage } from '../../domain/types/RealtimeMessage';
 import { env } from '../config/env';
 import { SocketIoRealtimeService } from '../services/SocketIoRealtimeService';
+import { createAdapter } from '@socket.io/redis-adapter';
+import { Redis } from 'ioredis';
 
 const MESSAGE_EVENT = 'message';
 
@@ -100,6 +102,22 @@ const plugin: FastifyPluginAsync<SocketIoPluginOptions> = async (fastify, option
     },
   });
 
+  const pubClient = new Redis({
+    host: env.redisHost,
+    port: env.redisPort,
+  });
+  const subClient = pubClient.duplicate();
+
+  pubClient.on('error', (err) => {
+    fastify.log.error(err, 'Redis pubClient error');
+  });
+
+  subClient.on('error', (err) => {
+    fastify.log.error(err, 'Redis subClient error');
+  });
+
+  io.adapter(createAdapter(pubClient, subClient));
+
   options.realtimeService.attachServer(io);
 
   io.use(async (socket, next) => {
@@ -149,6 +167,8 @@ const plugin: FastifyPluginAsync<SocketIoPluginOptions> = async (fastify, option
 
   fastify.addHook('onClose', (_instance, done) => {
     options.realtimeService.detachServer();
+    pubClient.disconnect();
+    subClient.disconnect();
     io.close(() => done());
   });
 };
