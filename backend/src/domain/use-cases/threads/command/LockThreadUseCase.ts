@@ -6,6 +6,7 @@ import { IThreadRepository } from '../../../repositories/IThreadRepository';
 import { IUserRoleRepository } from '../../../repositories/IUserRoleRepository';
 import { IPermissionService } from '../../../services/IPermissionService';
 import { INotificationService } from '../../../services/INotificationService';
+import { IRealtimeService } from '../../../services/IRealtimeService';
 
 export type LockThreadInput = {
   requesterId: string;
@@ -20,6 +21,7 @@ export class LockThreadUseCase {
     private readonly banRepository: IBanRepository,
     private readonly moderationAuditRepository: IModerationAuditRepository,
     private readonly notificationService: INotificationService,
+    private readonly realtimeService: IRealtimeService,
   ) {}
 
   async execute(input: LockThreadInput): Promise<Thread> {
@@ -50,6 +52,7 @@ export class LockThreadUseCase {
       categoryId: updated.categoryId,
       threadTitle: updated.title,
     });
+    await this.realtimeService.publishThreadLocked(updated.id);
     return updated;
   }
 }

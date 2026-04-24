@@ -4,8 +4,23 @@ import { IPostRepository } from '../../../repositories/IPostRepository';
 import { IUserRepository } from '../../../repositories/IUserRepository';
 import { IThreadRepository } from '../../../repositories/IThreadRepository';
 import { INotificationService } from '../../../services/INotificationService';
+import { IRealtimeService } from '../../../services/IRealtimeService';
 import { PostWithAuthor } from '../../../types/PostWithAuthor';
+import { ReactionSummary } from '../../../types/ReactionSummary';
+import { ReactionType } from '../../../entities/Reaction';
+import { PostWithMeta } from '../../../types/PostWithMeta';
 import { extractMentionUsernames } from '../../../utils/extractMentionUsernames';
+
+const emptyReactionSummary = (): ReactionSummary => ({
+  counts: {
+    [ReactionType.LIKE]: 0,
+    [ReactionType.HEART]: 0,
+    [ReactionType.FIRE]: 0,
+    [ReactionType.THINKING]: 0,
+    [ReactionType.LAUGH]: 0,
+  },
+  userReaction: null,
+});
 
 export type UpdatePostInput = {
   requesterId: string;
@@ -20,6 +35,7 @@ export class UpdatePostUseCase {
     private readonly userRepository: IUserRepository,
     private readonly banRepository: IBanRepository,
     private readonly notificationService: INotificationService,
+    private readonly realtimeService: IRealtimeService,
   ) {}
 
   async execute(input: UpdatePostInput): Promise<PostWithAuthor> {
@@ -70,6 +86,16 @@ export class UpdatePostUseCase {
           threadTitle: thread.title,
         })),
     );
+
+    const postWithMeta: PostWithMeta = {
+      ...updated,
+      author,
+      quotes: [],
+      reactions: emptyReactionSummary(),
+      isSaved: false,
+    };
+
+    await this.realtimeService.publishPostUpdated(post.threadId, postWithMeta);
 
     return {
       ...updated,

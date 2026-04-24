@@ -5,6 +5,7 @@ import { IBanRepository } from '../../../repositories/IBanRepository';
 import { IUserRepository } from '../../../repositories/IUserRepository';
 import { PostWithAuthor } from '../../../types/PostWithAuthor';
 import { INotificationService } from '../../../services/INotificationService';
+import { IRealtimeService } from '../../../services/IRealtimeService';
 import { ReactionSummary } from '../../../types/ReactionSummary';
 import { ReactionType } from '../../../entities/Reaction';
 import { PostWithMeta } from '../../../types/PostWithMeta';
@@ -33,6 +34,7 @@ export class CreatePostUseCase {
     private readonly userRepository: IUserRepository,
     private readonly banRepository: IBanRepository,
     private readonly notificationService: INotificationService,
+    private readonly realtimeService: IRealtimeService,
   ) {}
 
   async execute(input: CreatePostInput): Promise<PostWithAuthor> {
@@ -92,6 +94,7 @@ export class CreatePostUseCase {
         post: postWithMeta,
       },
     );
+    await this.realtimeService.publishPostCreated(input.threadId, postWithMeta);
 
     const mentionedUsers = await this.userRepository.findPublicByUsernames(
       extractMentionUsernames(input.content),

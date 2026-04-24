@@ -1,30 +1,72 @@
 import { PostWithMeta } from './PostWithMeta';
-import { PublicUser } from '../entities/User';
-import { ReactionType } from '../entities/Reaction';
+import { NotificationType } from './NotificationPreferences';
 
-export type WsMessage =
-  | { type: 'new_post'; threadId: string; post?: PostWithMeta }
-  | { type: 'thread_locked'; threadId: string }
-  | { type: 'quote'; postId: string; threadId: string; quotedBy?: PublicUser; quotedById?: string }
+export type RealtimeMessage =
   | {
-      type: 'moderation';
-      action: 'banned' | 'unbanned' | 'post_deleted';
-      reason: string;
-      expiresAt?: Date;
+      type: 'notification.created';
+      payload: {
+        notificationType: NotificationType;
+      };
     }
   | {
-      type: 'reaction';
-      postId: string;
-      threadId: string;
-      reactorId: string;
-      reactionType: ReactionType;
+      type: 'notification.count.updated';
+      payload: {
+        count: number;
+      };
     }
   | {
-      type: 'mention';
-      postId: string;
-      threadId: string;
-      mentionedById: string;
+      type: 'post.created';
+      payload: {
+        threadId: string;
+        post: PostWithMeta;
+      };
     }
-  | { type: 'report_received'; reportId: string }
-  | { type: 'report_resolved'; reportId: string; outcome: 'resolved' | 'dismissed' }
-  | { type: 'notification_count'; count: number };
+  | {
+      type: 'post.updated';
+      payload: {
+        threadId: string;
+        post: PostWithMeta;
+      };
+    }
+  | {
+      type: 'post.deleted';
+      payload: {
+        threadId: string;
+        postId: string;
+        deletedBy: string;
+        reason?: string | null;
+      };
+    }
+  | {
+      type: 'thread.locked';
+      payload: {
+        threadId: string;
+      };
+    }
+  | {
+      type: 'thread.unlocked';
+      payload: {
+        threadId: string;
+      };
+    }
+  | {
+      type: 'thread.pinned';
+      payload: {
+        threadId: string;
+      };
+    }
+  | {
+      type: 'thread.unpinned';
+      payload: {
+        threadId: string;
+      };
+    }
+  | {
+      type: 'error';
+      payload: {
+        code: string;
+        message: string;
+      };
+    };
+
+export type WsMessage = RealtimeMessage;

@@ -6,5 +6,6 @@ export * from './FastifyLoggerAdapter';
 export * from './PermissionService';
 export * from './ResendEmailService';
 export * from './S3CompatibleFileStorage';
+export * from './SocketIoRealtimeService';
 export * from './SmtpEmailService';
 export * from './WebSocketNotificationService';

@@ -6,6 +6,7 @@ import { IThreadRepository } from '../../../repositories/IThreadRepository';
 import { IUserRoleRepository } from '../../../repositories/IUserRoleRepository';
 import { IPermissionService } from '../../../services/IPermissionService';
 import { INotificationService } from '../../../services/INotificationService';
+import { IRealtimeService } from '../../../services/IRealtimeService';
 
 export type DeletePostInput = {
   requesterId: string;
@@ -22,6 +23,7 @@ export class DeletePostUseCase {
     private readonly banRepository: IBanRepository,
     private readonly moderationAuditRepository: IModerationAuditRepository,
     private readonly notificationService: INotificationService,
+    private readonly realtimeService: IRealtimeService,
   ) {}
 
   async execute(input: DeletePostInput): Promise<void> {
@@ -69,5 +71,12 @@ export class DeletePostUseCase {
         threadTitle: thread.title,
       });
     }
+
+    await this.realtimeService.publishPostDeleted({
+      threadId: thread.id,
+      postId: post.id,
+      deletedBy: input.requesterId,
+      reason: input.reason ?? null,
+    });
   }
 }

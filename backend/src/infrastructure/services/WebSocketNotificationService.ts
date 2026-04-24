@@ -8,10 +8,9 @@ import {
   ReportResolvedNotificationDTO,
   ThreadSubscribersNotificationDTO,
 } from '../../domain/services/INotificationService';
+import { IRealtimeService } from '../../domain/services/IRealtimeService';
 import { INotificationRepository } from '../../domain/repositories/INotificationRepository';
 import { INotificationPreferencesRepository } from '../../domain/repositories/INotificationPreferencesRepository';
-import { ConnectionManager } from '../websocket/ConnectionManager';
-import { WsMessage } from '../../domain/types/WsMessage';
 import { NotificationType } from '../../domain/types/NotificationPreferences';
 
 type NotificationFilter = {
@@ -23,9 +22,9 @@ type NotificationFilter = {
 
 export class WebSocketNotificationService implements INotificationService {
   constructor(
-    private readonly connectionManager: ConnectionManager,
     private readonly notificationRepository: INotificationRepository,
     private readonly notificationPreferencesRepository: INotificationPreferencesRepository,
+    private readonly realtimeService: IRealtimeService,
   ) {}
 
   async notifyThreadSubscribers(
@@ -64,12 +63,11 @@ export class WebSocketNotificationService implements INotificationService {
       })),
     );
 
-    const message: WsMessage =
-      event === 'new_post' && dto.post
-        ? { type: 'new_post', threadId: dto.threadId, post: dto.post }
-        : { type: event, threadId: dto.threadId };
-
-    uniqueSubscribers.forEach((userId) => this.connectionManager.send(userId, message));
+    await Promise.all(
+      uniqueSubscribers.map((userId) =>
+        this.realtimeService.publishNotificationCreated(userId, event),
+      ),
+    );
   }
 
   async notifyQuote(dto: QuoteNotificationDTO): Promise<void> {
@@ -83,12 +81,6 @@ export class WebSocketNotificationService implements INotificationService {
         quotedById: dto.quotedById,
         quotedByUsername: dto.quotedByUsername,
         threadTitle: dto.threadTitle,
-      },
-      {
-        type: 'quote',
-        postId: dto.postId,
-        threadId: dto.threadId,
-        quotedById: dto.quotedById,
       },
       {
         threadId: dto.threadId,
@@ -111,12 +103,6 @@ export class WebSocketNotificationService implements INotificationService {
         postId: dto.postId,
         threadTitle: dto.threadTitle,
       },
-      {
-        type: 'moderation',
-        action: dto.action,
-        reason: dto.reason,
-        expiresAt: dto.expiresAt ?? undefined,
-      },
     );
   }
 
@@ -132,10 +118,6 @@ export class WebSocketNotificationService implements INotificationService {
         threadId: dto.threadId,
         postId: dto.postId,
         threadTitle: dto.threadTitle,
-      },
-      {
-      type: 'report_received',
-      reportId: dto.reportId,
       },
       {
         respectThreadMute: false,
@@ -156,11 +138,6 @@ export class WebSocketNotificationService implements INotificationService {
         threadTitle: dto.threadTitle,
       },
       {
-        type: 'report_resolved',
-        reportId: dto.reportId,
-        outcome: dto.outcome,
-      },
-      {
         respectThreadMute: false,
         respectCategoryMute: false,
       },
@@ -179,13 +156,6 @@ export class WebSocketNotificationService implements INotificationService {
         reactorUsername: dto.reactorUsername,
         threadTitle: dto.threadTitle,
         type: dto.type,
-      },
-      {
-        type: 'reaction',
-        postId: dto.postId,
-        threadId: dto.threadId,
-        reactorId: dto.reactorId,
-        reactionType: dto.type,
       },
       {
         threadId: dto.threadId,
@@ -262,13 +232,10 @@ export class WebSocketNotificationService implements INotificationService {
       })),
     );
 
-    filteredDtos.forEach((dto) =>
-      this.connectionManager.send(dto.recipientId, {
-        type: 'mention',
-        postId: dto.postId,
-        threadId: dto.threadId,
-        mentionedById: dto.mentionedById,
-      }),
+    await Promise.all(
+      filteredDtos.map((dto) =>
+        this.realtimeService.publishNotificationCreated(dto.recipientId, 'mention'),
+      ),
     );
   }
 
@@ -276,7 +243,6 @@ export class WebSocketNotificationService implements INotificationService {
     userIds: string[],
     type: NotificationType,
     payload: Record<string, unknown>,
-    message: WsMessage,
     filter?: NotificationFilter,
   ) {
     const eligibleUsers = await this.notificationPreferencesRepository.filterEligibleRecipients({
@@ -298,14 +264,15 @@ export class WebSocketNotificationService implements INotificationService {
       })),
     );
 
-    uniqueUsers.forEach((userId) => this.connectionManager.send(userId, message));
+    await Promise.all(
+      uniqueUsers.map((userId) => this.realtimeService.publishNotificationCreated(userId, type)),
+    );
   }
 
   private async notifyUser(
     userId: string,
     type: NotificationType,
     payload: Record<string, unknown>,
-    message: WsMessage,
     filter?: NotificationFilter,
   ) {
     const eligible = await this.notificationPreferencesRepository.filterEligibleRecipients({
@@ -326,6 +293,6 @@ export class WebSocketNotificationService implements INotificationService {
       type,
       payload,
     });
-    this.connectionManager.send(userId, message);
+    await this.realtimeService.publishNotificationCreated(userId, type);
   }
 }

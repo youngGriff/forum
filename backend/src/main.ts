@@ -33,7 +33,7 @@ const start = async () => {
       await infra.services.fileStorage.ensureBucketExists();
     }
 
-    await registerPlugins(app);
+    await registerPlugins(app, infra);
     await registerRoutes(app, useCases, infra);
     await app.listen({ port: env.port, host: '0.0.0.0' });
     app.log.info({ port: env.port, env: env.nodeEnv }, 'Backend started');

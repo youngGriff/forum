@@ -10,6 +10,7 @@ describe('UnlockThreadUseCase', () => {
       { canLockThread: vi.fn() } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
+      { publishThreadUnlocked: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'u1', threadId: 't1' })).rejects.toBeInstanceOf(
@@ -27,6 +28,7 @@ describe('UnlockThreadUseCase', () => {
       { canLockThread: vi.fn().mockReturnValue(false) } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
+      { publishThreadUnlocked: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'u1', threadId: 't1' })).rejects.toBeInstanceOf(
@@ -45,6 +47,7 @@ describe('UnlockThreadUseCase', () => {
       { canLockThread: vi.fn().mockReturnValue(true) } as any,
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
+      { publishThreadUnlocked: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     const res = await uc.execute({ requesterId: 'u1', threadId: 't1' });

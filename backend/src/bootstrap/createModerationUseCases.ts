@@ -29,7 +29,7 @@ export const createModerationUseCases = (infra: Infrastructure) => {
       postRepository,
       moderationAuditRepository,
     },
-    services: { permissionService, notificationService },
+    services: { permissionService, notificationService, realtimeService },
   } = infra;
 
   const getReportsUseCase = new GetReportsUseCase(
@@ -93,6 +93,7 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     banRepository,
     moderationAuditRepository,
     notificationService,
+    realtimeService,
   );
   const unlockThreadUseCase = new UnlockThreadUseCase(
     threadRepository,
@@ -100,6 +101,7 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     permissionService,
     banRepository,
     moderationAuditRepository,
+    realtimeService,
   );
   const pinThreadUseCase = new PinThreadUseCase(
     threadRepository,
@@ -107,6 +109,7 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     permissionService,
     banRepository,
     moderationAuditRepository,
+    realtimeService,
   );
   const unpinThreadUseCase = new UnpinThreadUseCase(
     threadRepository,
@@ -114,6 +117,7 @@ export const createModerationUseCases = (infra: Infrastructure) => {
     permissionService,
     banRepository,
     moderationAuditRepository,
+    realtimeService,
   );
   const restoreThreadUseCase = new RestoreThreadUseCase(
     threadRepository,

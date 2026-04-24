@@ -42,7 +42,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
       reportRepository,
       moderationAuditRepository,
     },
-    services: { fileStorage, logger, permissionService, notificationService },
+    services: { fileStorage, logger, permissionService, notificationService, realtimeService },
     uow,
   } = infra;
 
@@ -100,6 +100,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     userRepository,
     banRepository,
     notificationService,
+    realtimeService,
   );
   const updatePostUseCase = new UpdatePostUseCase(
     postRepository,
@@ -107,6 +108,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     userRepository,
     banRepository,
     notificationService,
+    realtimeService,
   );
   const reactToPostUseCase = new ReactToPostUseCase(
     postRepository,
@@ -125,6 +127,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
     banRepository,
     moderationAuditRepository,
     notificationService,
+    realtimeService,
   );
   const deleteThreadUseCase = new DeleteThreadUseCase(
     threadRepository,

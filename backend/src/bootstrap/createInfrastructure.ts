@@ -26,7 +26,7 @@ import { FastifyLoggerAdapter } from '../infrastructure/services/FastifyLoggerAd
 import { PermissionService } from '../infrastructure/services/PermissionService';
 import { createEmailService } from '../infrastructure/factories/createEmailService';
 import { createFileStorage } from '../infrastructure/factories/createFileStorage';
-import { ConnectionManager } from '../infrastructure/websocket/ConnectionManager';
+import { SocketIoRealtimeService } from '../infrastructure/services/SocketIoRealtimeService';
 import { WebSocketNotificationService } from '../infrastructure/services/WebSocketNotificationService';
 
 export const createInfrastructure = (connectionString: string, appLogger: FastifyBaseLogger) => {
@@ -60,11 +60,11 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
   const fileStorage = createFileStorage();
   const logger = new FastifyLoggerAdapter(appLogger);
   const permissionService = new PermissionService();
-  const connectionManager = new ConnectionManager();
+  const realtimeService = new SocketIoRealtimeService();
   const notificationService = new WebSocketNotificationService(
-    connectionManager,
     notificationRepository,
     notificationPreferencesRepository,
+    realtimeService,
   );
 
   const uow = new DrizzleUnitOfWork(db, (dbOrTx: Db) => ({
@@ -103,8 +103,8 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
       fileStorage,
       logger,
       permissionService,
+      realtimeService,
       notificationService,
-      connectionManager,
     },
     uow,
   };

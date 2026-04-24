@@ -5,6 +5,7 @@ import { IModerationAuditRepository } from '../../../repositories/IModerationAud
 import { IThreadRepository } from '../../../repositories/IThreadRepository';
 import { IUserRoleRepository } from '../../../repositories/IUserRoleRepository';
 import { IPermissionService } from '../../../services/IPermissionService';
+import { IRealtimeService } from '../../../services/IRealtimeService';
 
 export type PinThreadInput = {
   requesterId: string;
@@ -18,6 +19,7 @@ export class PinThreadUseCase {
     private readonly permissionService: IPermissionService,
     private readonly banRepository: IBanRepository,
     private readonly moderationAuditRepository: IModerationAuditRepository,
+    private readonly realtimeService: IRealtimeService,
   ) {}
 
   async execute(input: PinThreadInput): Promise<Thread> {
@@ -43,6 +45,7 @@ export class PinThreadUseCase {
       categoryId: thread.categoryId,
       threadId: thread.id,
     });
+    await this.realtimeService.publishThreadPinned(updated.id);
     return updated;
   }
 }

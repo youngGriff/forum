@@ -38,6 +38,7 @@ import {
 import { Textarea } from '../components/ui/textarea';
 import { queryKeys } from '../lib/queryKeys';
 import { authStore } from '../store/authStore';
+import { wsStore } from '../store/wsStore';
 import { useCanModerateCategory } from '../store/useCanModerateCategory';
 import { normalizeApiError } from '../lib/apiErrors';
 import { useLocalStorageDraft } from '../hooks/useLocalStorageDraft';
@@ -75,6 +76,8 @@ export const ThreadPage = () => {
   const queryClient = useQueryClient();
   const user = authStore((s) => s.user);
   const userId = user?.id ?? null;
+  const joinThread = wsStore((s) => s.joinThread);
+  const leaveThread = wsStore((s) => s.leaveThread);
   const activeBan = authStore((s) => s.activeBan);
   const isAdmin = authStore((s) => s.permissions.isAdmin);
   const [formError, setFormError] = useState<string | null>(null);
@@ -170,6 +173,15 @@ export const ThreadPage = () => {
     }
     return 'Draft autosaves locally in this browser.';
   }, [editContent, editDraftRestored, editDraftSavedAt, editingPostId]);
+
+  useEffect(() => {
+    if (!id) {
+      return undefined;
+    }
+
+    joinThread(id);
+    return () => leaveThread(id);
+  }, [id, joinThread, leaveThread]);
 
   const createPostMutation = useMutation({
     mutationFn: async () => {

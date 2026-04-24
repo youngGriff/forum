@@ -503,6 +503,88 @@ export type ThreadPageResponse = {
   meta: Record<string, never>;
 };
 
+export type RealtimeMessage =
+  | {
+      type: 'notification.created';
+      payload: {
+        notificationType: NotificationType;
+      };
+    }
+  | {
+      type: 'notification.count.updated';
+      payload: {
+        count: number;
+      };
+    }
+  | {
+      type: 'post.created';
+      payload: {
+        threadId: string;
+        post: PostItem;
+      };
+    }
+  | {
+      type: 'post.updated';
+      payload: {
+        threadId: string;
+        post: PostItem;
+      };
+    }
+  | {
+      type: 'post.deleted';
+      payload: {
+        threadId: string;
+        postId: string;
+        deletedBy: string;
+        reason?: string | null;
+      };
+    }
+  | {
+      type: 'thread.locked';
+      payload: {
+        threadId: string;
+      };
+    }
+  | {
+      type: 'thread.unlocked';
+      payload: {
+        threadId: string;
+      };
+    }
+  | {
+      type: 'thread.pinned';
+      payload: {
+        threadId: string;
+      };
+    }
+  | {
+      type: 'thread.unpinned';
+      payload: {
+        threadId: string;
+      };
+    }
+  | {
+      type: 'error';
+      payload: {
+        code: string;
+        message: string;
+      };
+    };
+
+export type RealtimeClientMessage =
+  | {
+      type: 'thread.join';
+      payload: {
+        threadId: string;
+      };
+    }
+  | {
+      type: 'thread.leave';
+      payload: {
+        threadId: string;
+      };
+    };
+
 export type ThreadSearchResponse = {
   data: PaginatedData<ThreadSearchResult>;
   meta: {

@@ -5,6 +5,7 @@ import { IModerationAuditRepository } from '../../../repositories/IModerationAud
 import { IThreadRepository } from '../../../repositories/IThreadRepository';
 import { IUserRoleRepository } from '../../../repositories/IUserRoleRepository';
 import { IPermissionService } from '../../../services/IPermissionService';
+import { IRealtimeService } from '../../../services/IRealtimeService';
 
 export type UnpinThreadInput = {
   requesterId: string;
@@ -18,6 +19,7 @@ export class UnpinThreadUseCase {
     private readonly permissionService: IPermissionService,
     private readonly banRepository: IBanRepository,
     private readonly moderationAuditRepository: IModerationAuditRepository,
+    private readonly realtimeService: IRealtimeService,
   ) {}
 
   async execute(input: UnpinThreadInput): Promise<Thread> {
@@ -43,6 +45,7 @@ export class UnpinThreadUseCase {
       categoryId: thread.categoryId,
       threadId: thread.id,
     });
+    await this.realtimeService.publishThreadUnpinned(updated.id);
     return updated;
   }
 }

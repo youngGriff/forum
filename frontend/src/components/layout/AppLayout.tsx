@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { authStore } from '../../store/authStore';
+import { notificationStore } from '../../store/notificationStore';
 import { getCurrentUser } from '../../api/auth.api';
 import { wsStore } from '../../store/wsStore';
 import { applyAuthPayload, getBootstrapCurrentUser } from '../../lib/auth';
@@ -12,6 +13,7 @@ export const AppLayout = () => {
   const user = authStore((s) => s.user);
   const setAuth = authStore((s) => s.setAuth);
   const clearAuth = authStore((s) => s.clearAuth);
+  const resetUnreadCount = notificationStore((s) => s.resetUnreadCount);
   const connect = wsStore((s) => s.connect);
   const disconnect = wsStore((s) => s.disconnect);
 
@@ -29,6 +31,7 @@ export const AppLayout = () => {
         }
 
         clearAuth();
+        resetUnreadCount();
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -36,15 +39,16 @@ export const AppLayout = () => {
     return () => {
       mounted = false;
     };
-  }, [clearAuth, setAuth]);
+  }, [clearAuth, resetUnreadCount, setAuth]);
 
   useEffect(() => {
-    if (user) {
-      connect();
-      return () => disconnect();
+    if (loading) {
+      return undefined;
     }
-    return undefined;
-  }, [user, connect, disconnect]);
+
+    connect();
+    return () => disconnect();
+  }, [loading, user?.id, connect, disconnect]);
 
   if (loading) {
     return <div className="flex h-full items-center justify-center text-white/70">Loading...</div>;

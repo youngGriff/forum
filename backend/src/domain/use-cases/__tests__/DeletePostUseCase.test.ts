@@ -43,6 +43,7 @@ describe('DeletePostUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
       { notifyModeration: vi.fn().mockResolvedValue(undefined) } as any,
+      { publishPostDeleted: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'user-1', postId: 'missing' })).rejects.toBeInstanceOf(
@@ -60,6 +61,7 @@ describe('DeletePostUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
       { notifyModeration: vi.fn().mockResolvedValue(undefined) } as any,
+      { publishPostDeleted: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'user-1', postId: post.id })).rejects.toBeInstanceOf(
@@ -81,6 +83,7 @@ describe('DeletePostUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
       { notifyModeration: vi.fn().mockResolvedValue(undefined) } as any,
+      { publishPostDeleted: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await uc.execute({ requesterId: 'user-1', postId: post.id, reason: 'spam' });
@@ -102,6 +105,7 @@ describe('DeletePostUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
       { notifyModeration: vi.fn().mockResolvedValue(undefined) } as any,
+      { publishPostDeleted: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await expect(uc.execute({ requesterId: 'user-2', postId: post.id })).rejects.toBeInstanceOf(
@@ -122,6 +126,7 @@ describe('DeletePostUseCase', () => {
       { assertCanWrite: vi.fn().mockResolvedValue(undefined) } as any,
       { create: vi.fn().mockResolvedValue(undefined) } as any,
       { notifyModeration: vi.fn().mockResolvedValue(undefined) } as any,
+      { publishPostDeleted: vi.fn().mockResolvedValue(undefined) } as any,
     );
 
     await uc.execute({ requesterId: 'user-2', postId: post.id });
