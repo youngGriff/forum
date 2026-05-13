@@ -26,6 +26,12 @@ import { GetPublicUserProfileUseCase } from '../../domain/use-cases/users';
 import { GetPublicUserActivityUseCase } from '../../domain/use-cases/users';
 import { SearchMentionableUsersUseCase } from '../../domain/use-cases/users';
 import { ReactionType } from '../../domain/entities/Reaction';
+import {
+  createReactionRateLimit,
+  createReportRateLimit,
+  createUploadRateLimit,
+  createWriteRateLimit,
+} from '../../infrastructure/rateLimit';
 
 export type ForumRoutesOptions = {
   getForumHomeUseCase: GetForumHomeUseCase;
@@ -63,6 +69,11 @@ const toPagination = (query: { page?: number; limit?: number }) => {
 const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastify, options) => {
+  const writeRateLimit = createWriteRateLimit(fastify);
+  const reportRateLimit = createReportRateLimit(fastify);
+  const reactionRateLimit = createReactionRateLimit(fastify);
+  const uploadRateLimit = createUploadRateLimit(fastify);
+
   fastify.get('/home', async (_request, reply) => {
     const home = await options.getForumHomeUseCase.execute();
     return reply.send({ data: home });
@@ -327,6 +338,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
         },
       },
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [uploadRateLimit],
     },
     async (request, reply) => {
       const image = await request.file();
@@ -360,6 +372,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     '/categories',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         body: {
           type: 'object',
@@ -403,6 +416,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     '/categories/:id',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -501,6 +515,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     '/threads',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         body: {
           type: 'object',
@@ -535,6 +550,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     '/threads/:id/posts',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -577,6 +593,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     '/posts/:id/report',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [reportRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -745,6 +762,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     '/posts/:id/reactions',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [reactionRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -781,6 +799,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     '/posts/:id/reactions',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [reactionRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -807,6 +826,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     '/posts/:id',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -849,6 +869,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     '/posts/:id',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -884,6 +905,7 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     '/threads/:id',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',

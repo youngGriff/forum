@@ -7,6 +7,7 @@ import { GetAccountSubscriptionsUseCase } from '../../domain/use-cases/account';
 import { UpdateAccountProfileUseCase } from '../../domain/use-cases/account';
 import { ChangePasswordUseCase } from '../../domain/use-cases/account';
 import { UploadAvatarUseCase } from '../../domain/use-cases/account';
+import { createAuthRateLimit, createUploadRateLimit, createWriteRateLimit } from '../../infrastructure/rateLimit';
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
@@ -20,6 +21,10 @@ export type AccountRoutesOptions = {
 };
 
 export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fastify, options) => {
+  const writeRateLimit = createWriteRateLimit(fastify);
+  const authRateLimit = createAuthRateLimit(fastify);
+  const uploadRateLimit = createUploadRateLimit(fastify);
+
   fastify.get('/account', { onRequest: [fastify.authenticate] }, async (request, reply) => {
     return reply.send({
       data: await options.getAccountProfileUseCase.execute(request.user.id),
@@ -55,6 +60,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
     '/account',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         body: {
           type: 'object',
@@ -111,6 +117,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
     '/account/password',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [authRateLimit],
       schema: {
         body: {
           type: 'object',
@@ -151,6 +158,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
         },
       },
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [uploadRateLimit],
     },
     async (request, reply) => {
       const avatar = await request.file();

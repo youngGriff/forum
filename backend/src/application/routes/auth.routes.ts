@@ -12,6 +12,7 @@ import { ApplicationError } from '../../domain/ApplicationError';
 import { GetCurrentUserUseCase } from '../../domain/use-cases/auth';
 
 import { env } from '../../infrastructure/config/env';
+import { createAuthRateLimit } from '../../infrastructure/rateLimit';
 
 export type AuthRoutesOptions = {
   registerUserUseCase: RegisterUserUseCase;
@@ -78,9 +79,12 @@ const buildAuthResponse = async (
 };
 
 export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify, options) => {
+  const authRateLimit = createAuthRateLimit(fastify);
+
   fastify.post(
     '/auth/register',
     {
+      preHandler: [authRateLimit],
       schema: {
         body: {
           type: 'object',
@@ -113,6 +117,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
   fastify.post(
     '/auth/login',
     {
+      preHandler: [authRateLimit],
       schema: {
         body: {
           type: 'object',
@@ -152,7 +157,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
 
 
 
-  fastify.post('/auth/refresh', async (request, reply) => {
+  fastify.post('/auth/refresh', { preHandler: [authRateLimit] }, async (request, reply) => {
     const refreshToken = request.cookies.refreshToken;
     if (!refreshToken) {
       throw new UnauthorizedError(ApplicationError.INVALID_TOKEN, 'Invalid refresh token');
@@ -171,6 +176,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
   fastify.post(
     '/auth/verify-email',
     {
+      preHandler: [authRateLimit],
       schema: {
         body: {
           type: 'object',
@@ -191,6 +197,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
   fastify.post(
     '/auth/resend-verification',
     {
+      preHandler: [authRateLimit],
       schema: {
         body: {
           type: 'object',
@@ -216,6 +223,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
   fastify.post(
     '/auth/forgot-password',
     {
+      preHandler: [authRateLimit],
       schema: {
         body: {
           type: 'object',
@@ -241,6 +249,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
   fastify.post(
     '/auth/reset-password',
     {
+      preHandler: [authRateLimit],
       schema: {
         body: {
           type: 'object',

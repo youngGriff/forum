@@ -16,6 +16,7 @@ import { RevokeRoleUseCase } from '../../domain/use-cases/roles';
 import { GetModerationAuditLogsUseCase } from '../../domain/use-cases/moderation';
 import { RestoreThreadUseCase } from '../../domain/use-cases/threads';
 import { RestorePostUseCase } from '../../domain/use-cases/posts';
+import { createWriteRateLimit } from '../../infrastructure/rateLimit';
 
 export type ModerationRoutesOptions = {
   getReportsUseCase: GetReportsUseCase;
@@ -47,6 +48,8 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
   fastify,
   options,
 ) => {
+  const writeRateLimit = createWriteRateLimit(fastify);
+
   fastify.get(
     '/audit',
     {
@@ -208,6 +211,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/reports/:id/resolve',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -244,6 +248,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/reports/:id/dismiss',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -280,6 +285,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/reports/:id/notes',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -316,6 +322,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/users/:id/ban',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -356,6 +363,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/users/:id/unban',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -404,6 +412,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/posts/:id/restore',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -429,6 +438,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/threads/:id/lock',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -453,6 +463,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/threads/:id/unlock',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -477,6 +488,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/threads/:id/restore',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -502,6 +514,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/threads/:id/pin',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -526,6 +539,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/threads/:id/unpin',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         params: {
           type: 'object',
@@ -550,6 +564,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/roles/assign',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         body: {
           type: 'object',
@@ -585,6 +600,7 @@ export const moderationRoutes: FastifyPluginAsync<ModerationRoutesOptions> = asy
     '/roles/revoke',
     {
       onRequest: [fastify.authenticate, fastify.csrfProtection],
+      preHandler: [writeRateLimit],
       schema: {
         body: {
           type: 'object',

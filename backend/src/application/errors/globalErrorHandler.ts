@@ -17,6 +17,7 @@ const HTTP_STATUS: Record<ApplicationError, number> = {
   [ApplicationError.CONFLICT]: 409,
   [ApplicationError.EMAIL_TAKEN]: 409,
   [ApplicationError.USERNAME_TAKEN]: 409,
+  [ApplicationError.TOO_MANY_REQUESTS]: 429,
   [ApplicationError.THREAD_LOCKED]: 422,
   [ApplicationError.QUOTED_POST_NOT_IN_THREAD]: 422,
   [ApplicationError.INTERNAL_ERROR]: 500,
@@ -28,6 +29,7 @@ const STATUS_TO_APP_ERROR: Record<number, ApplicationError> = {
   403: ApplicationError.FORBIDDEN,
   404: ApplicationError.NOT_FOUND,
   409: ApplicationError.CONFLICT,
+  429: ApplicationError.TOO_MANY_REQUESTS,
   422: ApplicationError.VALIDATION_ERROR,
   500: ApplicationError.INTERNAL_ERROR,
 };

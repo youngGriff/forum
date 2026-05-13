@@ -120,6 +120,42 @@ export const env = {
     process.env.REFRESH_TOKEN_TTL_DAYS,
     7,
   ),
+  rateLimit: {
+    authWindowMs: parsePositiveInt(
+      'RATE_LIMIT_AUTH_WINDOW_MS',
+      process.env.RATE_LIMIT_AUTH_WINDOW_MS,
+      60_000,
+    ),
+    authMax: parsePositiveInt('RATE_LIMIT_AUTH_MAX', process.env.RATE_LIMIT_AUTH_MAX, 10),
+    writeWindowMs: parsePositiveInt(
+      'RATE_LIMIT_WRITE_WINDOW_MS',
+      process.env.RATE_LIMIT_WRITE_WINDOW_MS,
+      60_000,
+    ),
+    writeMax: parsePositiveInt('RATE_LIMIT_WRITE_MAX', process.env.RATE_LIMIT_WRITE_MAX, 20),
+    reportWindowMs: parsePositiveInt(
+      'RATE_LIMIT_REPORT_WINDOW_MS',
+      process.env.RATE_LIMIT_REPORT_WINDOW_MS,
+      300_000,
+    ),
+    reportMax: parsePositiveInt('RATE_LIMIT_REPORT_MAX', process.env.RATE_LIMIT_REPORT_MAX, 5),
+    reactionWindowMs: parsePositiveInt(
+      'RATE_LIMIT_REACTION_WINDOW_MS',
+      process.env.RATE_LIMIT_REACTION_WINDOW_MS,
+      60_000,
+    ),
+    reactionMax: parsePositiveInt(
+      'RATE_LIMIT_REACTION_MAX',
+      process.env.RATE_LIMIT_REACTION_MAX,
+      40,
+    ),
+    uploadWindowMs: parsePositiveInt(
+      'RATE_LIMIT_UPLOAD_WINDOW_MS',
+      process.env.RATE_LIMIT_UPLOAD_WINDOW_MS,
+      600_000,
+    ),
+    uploadMax: parsePositiveInt('RATE_LIMIT_UPLOAD_MAX', process.env.RATE_LIMIT_UPLOAD_MAX, 10),
+  },
   storage:
     fileStorageProvider === 'minio'
       ? {
