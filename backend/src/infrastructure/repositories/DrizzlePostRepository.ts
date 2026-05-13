@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, ilike, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { Db } from '../db';
 import { categories, posts, threads } from '../db/schema';
 import { Post } from '../../domain/entities/Post';
@@ -19,6 +19,17 @@ export class DrizzlePostRepository implements IPostRepository {
       .limit(1);
 
     return rows[0] ?? null;
+  }
+
+  async findByIds(ids: string[]): Promise<Post[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+
+    return this.db
+      .select()
+      .from(posts)
+      .where(and(inArray(posts.id, ids), isNull(posts.deletedAt)));
   }
 
   async findByIdIncludingDeleted(id: string): Promise<Post | null> {

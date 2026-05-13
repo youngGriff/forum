@@ -1,6 +1,41 @@
 import ReactMarkdown from 'react-markdown';
+import { PostQuote } from '../../api/types';
 
 const mentionPattern = /(^|[\s(>])@([A-Za-z0-9_]{3,50})\b/g;
+const quoteHeaderPattern = /^>\s*@([A-Za-z0-9_]{3,50}) wrote:\s*$/;
+
+const attachQuoteLinks = (content: string, quotes: PostQuote[]) => {
+  if (quotes.length === 0) {
+    return content;
+  }
+
+  const lines = content.split('\n');
+  const nextLines: string[] = [];
+  let quoteCursor = 0;
+
+  lines.forEach((line) => {
+    nextLines.push(line);
+
+    const match = line.trim().match(quoteHeaderPattern);
+    if (!match) {
+      return;
+    }
+
+    const quotedUsername = match[1];
+    const quoteIndex = quotes.findIndex(
+      (quote, index) => index >= quoteCursor && quote.authorUsername === quotedUsername,
+    );
+
+    if (quoteIndex === -1) {
+      return;
+    }
+
+    nextLines.push(`> [Jump to quoted post](#post-${quotes[quoteIndex].id})`);
+    quoteCursor = quoteIndex + 1;
+  });
+
+  return nextLines.join('\n');
+};
 
 const linkifyMentions = (content: string) => {
   const segments = content.split(/(```[\s\S]*?```)/g);
@@ -21,10 +56,14 @@ const linkifyMentions = (content: string) => {
 export const MarkdownContent = ({
   content,
   className = '',
+  quotes = [],
 }: {
   content: string;
   className?: string;
+  quotes?: PostQuote[];
 }) => {
+  const preparedContent = linkifyMentions(attachQuoteLinks(content, quotes));
+
   return (
     <div className={`max-w-none text-white/85 ${className}`}>
       <ReactMarkdown
@@ -89,7 +128,7 @@ export const MarkdownContent = ({
           },
           a(props) {
             const href = typeof props.href === 'string' ? props.href : '';
-            const isInternal = href.startsWith('/');
+            const isInternal = href.startsWith('/') || href.startsWith('#');
 
             return (
               <a
@@ -116,7 +155,7 @@ export const MarkdownContent = ({
           },
         }}
       >
-        {linkifyMentions(content)}
+        {preparedContent}
       </ReactMarkdown>
     </div>
   );

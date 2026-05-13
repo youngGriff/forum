@@ -548,6 +548,11 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
           required: ['content'],
           properties: {
             content: { type: 'string', minLength: 1, maxLength: 10000 },
+            quoteIds: {
+              type: 'array',
+              items: { type: 'string', format: 'uuid' },
+              maxItems: 5,
+            },
           },
           additionalProperties: false,
         },
@@ -555,12 +560,13 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     },
     async (request, reply) => {
       const { id } = request.params as { id: string };
-      const { content } = request.body as { content: string };
+      const { content, quoteIds } = request.body as { content: string; quoteIds?: string[] };
 
       const post = await options.createPostUseCase.execute({
         threadId: id,
         authorId: request.user.id,
         content,
+        quoteIds,
       });
 
       return reply.code(201).send({ data: post });
@@ -814,6 +820,11 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
           required: ['content'],
           properties: {
             content: { type: 'string', minLength: 1, maxLength: 10000 },
+            quoteIds: {
+              type: 'array',
+              items: { type: 'string', format: 'uuid' },
+              maxItems: 5,
+            },
           },
           additionalProperties: false,
         },
@@ -821,12 +832,13 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
     },
     async (request, reply) => {
       const { id } = request.params as { id: string };
-      const { content } = request.body as { content: string };
+      const { content, quoteIds } = request.body as { content: string; quoteIds?: string[] };
 
       const post = await options.updatePostUseCase.execute({
         requesterId: request.user.id,
         postId: id,
         content,
+        quoteIds,
       });
 
       return reply.send({ data: post });

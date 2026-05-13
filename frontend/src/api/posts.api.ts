@@ -15,8 +15,11 @@ export const getThread = async (threadId: string, page = 1) => {
   return data;
 };
 
-export const createPost = async (threadId: string, content: string) => {
-  const { data } = await api.post<{ data: PostItem }>(`threads/${threadId}/posts`, { content });
+export const createPost = async (threadId: string, content: string, quoteIds: string[] = []) => {
+  const { data } = await api.post<{ data: PostItem }>(`threads/${threadId}/posts`, {
+    content,
+    quoteIds,
+  });
   return data;
 };
 
@@ -27,8 +30,11 @@ export const deletePost = async (postId: string, reason?: string) => {
   return data;
 };
 
-export const updatePost = async (postId: string, content: string) => {
-  const { data } = await api.patch<{ data: PostItem }>(`posts/${postId}`, { content });
+export const updatePost = async (postId: string, content: string, quoteIds: string[] = []) => {
+  const { data } = await api.patch<{ data: PostItem }>(`posts/${postId}`, {
+    content,
+    quoteIds,
+  });
   return data;
 };
 

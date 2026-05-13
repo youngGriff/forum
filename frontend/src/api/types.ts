@@ -324,6 +324,13 @@ export type ThreadDetails = ThreadSummary & {
   isMuted: boolean;
 };
 
+export type PostQuote = {
+  id: string;
+  authorId: string;
+  authorUsername: string;
+  content: string;
+};
+
 export type PostItem = {
   id: string;
   content: string;
@@ -336,6 +343,7 @@ export type PostItem = {
   createdAt: string;
   updatedAt: string;
   author: PublicUser;
+  quotes: PostQuote[];
   reactions: ReactionSummary;
   isSaved: boolean;
 };

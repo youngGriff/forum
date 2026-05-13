@@ -1,4 +1,5 @@
-import { ForbiddenError, NotFoundError } from '../../../errors';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../../errors';
+import { ApplicationError } from '../../../ApplicationError';
 import { IBanRepository } from '../../../repositories/IBanRepository';
 import { IPostRepository } from '../../../repositories/IPostRepository';
 import { IUserRepository } from '../../../repositories/IUserRepository';
@@ -26,6 +27,7 @@ export type UpdatePostInput = {
   requesterId: string;
   postId: string;
   content: string;
+  quoteIds?: string[];
 };
 
 export class UpdatePostUseCase {
@@ -41,6 +43,14 @@ export class UpdatePostUseCase {
   async execute(input: UpdatePostInput): Promise<PostWithAuthor> {
     await this.banRepository.assertCanWrite(input.requesterId);
 
+    const quoteIds = Array.from(new Set(input.quoteIds ?? []));
+    if (quoteIds.length > 5) {
+      throw new ValidationError(
+        ApplicationError.VALIDATION_ERROR,
+        'You can quote at most 5 posts',
+      );
+    }
+
     const post = await this.postRepository.findById(input.postId);
     if (!post) {
       throw new NotFoundError('Post not found');
@@ -50,9 +60,24 @@ export class UpdatePostUseCase {
       throw new ForbiddenError('Not allowed to edit this post');
     }
 
+    const quotedPosts = await this.postRepository.findByIds(quoteIds);
+    if (quotedPosts.length !== quoteIds.length) {
+      throw new ValidationError(
+        ApplicationError.QUOTED_POST_NOT_IN_THREAD,
+        'Quoted posts must belong to this thread',
+      );
+    }
+    if (quotedPosts.some((quotedPost) => quotedPost.threadId !== post.threadId)) {
+      throw new ValidationError(
+        ApplicationError.QUOTED_POST_NOT_IN_THREAD,
+        'Quoted posts must belong to this thread',
+      );
+    }
+
     const updated = {
       ...post,
       content: input.content,
+      quoteIds,
     };
 
     await this.postRepository.update(updated);
@@ -86,6 +111,36 @@ export class UpdatePostUseCase {
           threadTitle: thread.title,
         })),
     );
+
+    const previousQuoteAuthorIds = new Set(
+      (await this.postRepository.findByIds(post.quoteIds))
+        .filter((quotedPost) => quotedPost.authorId !== input.requesterId)
+        .map((quotedPost) => quotedPost.authorId),
+    );
+    const nextQuoteTargets = new Map<string, { postId: string }>();
+    quotedPosts.forEach((quotedPost) => {
+      if (
+        quotedPost.authorId === input.requesterId ||
+        previousQuoteAuthorIds.has(quotedPost.authorId) ||
+        nextQuoteTargets.has(quotedPost.authorId)
+      ) {
+        return;
+      }
+
+      nextQuoteTargets.set(quotedPost.authorId, { postId: quotedPost.id });
+    });
+
+    for (const [recipientId, value] of nextQuoteTargets.entries()) {
+      await this.notificationService.notifyQuote({
+        recipientId,
+        quotedById: input.requesterId,
+        quotedByUsername: author.username,
+        postId: value.postId,
+        threadId: post.threadId,
+        categoryId: thread.categoryId,
+        threadTitle: thread.title,
+      });
+    }
 
     const postWithMeta: PostWithMeta = {
       ...updated,

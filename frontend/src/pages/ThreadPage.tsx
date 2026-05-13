@@ -84,6 +84,7 @@ export const ThreadPage = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
+  const [replyQuoteIds, setReplyQuoteIds] = useState<string[]>([]);
   const [editError, setEditError] = useState<string | null>(null);
   const [deleteThreadOpen, setDeleteThreadOpen] = useState(false);
   const [deletePostId, setDeletePostId] = useState<string | null>(null);
@@ -186,10 +187,11 @@ export const ThreadPage = () => {
   const createPostMutation = useMutation({
     mutationFn: async () => {
       if (!id) throw new Error('Missing thread id');
-      return createPost(id, content.trim());
+      return createPost(id, content.trim(), replyQuoteIds);
     },
     onSuccess: async () => {
       setContent('');
+      setReplyQuoteIds([]);
       clearReplyDraft();
       setFormError(null);
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
@@ -326,7 +328,11 @@ export const ThreadPage = () => {
 
   const updatePostMutation = useMutation({
     mutationFn: async (input: { postId: string; content: string }) =>
-      updatePost(input.postId, input.content),
+      updatePost(
+        input.postId,
+        input.content,
+        data?.data.posts.find((post) => post.id === input.postId)?.quoteIds ?? [],
+      ),
     onSuccess: async () => {
       setEditError(null);
       clearEditDraft();
@@ -657,6 +663,13 @@ export const ThreadPage = () => {
                         });
 
                         setFormError(null);
+                        setReplyQuoteIds((current) => {
+                          if (current.includes(post.id) || current.length >= 5) {
+                            return current;
+                          }
+
+                          return [...current, post.id];
+                        });
                         setContent((current) => {
                           const prefix = current.trim().length > 0 ? `${current.trimEnd()}\n\n` : '';
                           return `${prefix}${quoteBlock}`;
@@ -823,7 +836,7 @@ export const ThreadPage = () => {
             ) : (
               <>
                 <div className="mt-3">
-                  <MarkdownContent content={post.content} />
+                  <MarkdownContent content={post.content} quotes={post.quotes} />
                 </div>
                 <PostReactions
                   post={post}

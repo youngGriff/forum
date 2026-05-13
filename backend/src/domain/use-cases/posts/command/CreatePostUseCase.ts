@@ -26,6 +26,7 @@ export type CreatePostInput = {
   threadId: string;
   authorId: string;
   content: string;
+  quoteIds?: string[];
 };
 
 export class CreatePostUseCase {
@@ -40,7 +41,15 @@ export class CreatePostUseCase {
   async execute(input: CreatePostInput): Promise<PostWithAuthor> {
     await this.banRepository.assertCanWrite(input.authorId);
 
-    const { post, threadTitle, categoryId } = await this.uow.run(async (tx) => {
+    const quoteIds = Array.from(new Set(input.quoteIds ?? []));
+    if (quoteIds.length > 5) {
+      throw new ValidationError(
+        ApplicationError.VALIDATION_ERROR,
+        'You can quote at most 5 posts',
+      );
+    }
+
+    const { post, threadTitle, categoryId, quotedPosts } = await this.uow.run(async (tx) => {
       const thread = await tx.threadRepository.findById(input.threadId);
       if (!thread) {
         throw new NotFoundError('Thread not found');
@@ -49,11 +58,25 @@ export class CreatePostUseCase {
         throw new ValidationError(ApplicationError.THREAD_LOCKED, 'Thread is locked');
       }
 
+      const quotedPosts = await tx.postRepository.findByIds(quoteIds);
+      if (quotedPosts.length !== quoteIds.length) {
+        throw new ValidationError(
+          ApplicationError.QUOTED_POST_NOT_IN_THREAD,
+          'Quoted posts must belong to this thread',
+        );
+      }
+      if (quotedPosts.some((quotedPost) => quotedPost.threadId !== input.threadId)) {
+        throw new ValidationError(
+          ApplicationError.QUOTED_POST_NOT_IN_THREAD,
+          'Quoted posts must belong to this thread',
+        );
+      }
+
       const created = await tx.postRepository.create({
         content: input.content,
         threadId: input.threadId,
         authorId: input.authorId,
-        quoteIds: [],
+        quoteIds,
         deletedAt: null,
         deletedBy: null,
         deleteReason: null,
@@ -65,7 +88,12 @@ export class CreatePostUseCase {
       // Bump thread activity for listing order.
       await tx.threadRepository.update(thread);
 
-      return { post: created, threadTitle: thread.title, categoryId: thread.categoryId };
+      return {
+        post: created,
+        threadTitle: thread.title,
+        categoryId: thread.categoryId,
+        quotedPosts,
+      };
     });
 
     const [author] = await this.userRepository.findPublicByIds([input.authorId]);
@@ -94,6 +122,30 @@ export class CreatePostUseCase {
         post: postWithMeta,
       },
     );
+
+    const quoteNotificationTargets = new Map<string, { postId: string }>();
+    quotedPosts.forEach((quotedPost) => {
+      if (quotedPost.authorId === input.authorId) {
+        return;
+      }
+
+      if (!quoteNotificationTargets.has(quotedPost.authorId)) {
+        quoteNotificationTargets.set(quotedPost.authorId, { postId: quotedPost.id });
+      }
+    });
+
+    for (const [recipientId, value] of quoteNotificationTargets.entries()) {
+      await this.notificationService.notifyQuote({
+        recipientId,
+        quotedById: input.authorId,
+        quotedByUsername: author.username,
+        postId: value.postId,
+        threadId: input.threadId,
+        categoryId,
+        threadTitle,
+      });
+    }
+
     await this.realtimeService.send({
       type: 'post.created',
       payload: {

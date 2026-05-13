@@ -6,6 +6,7 @@ import { PostSearchRecord } from '../types/PostSearchRecord';
 
 export interface IPostRepository {
   findById(id: string): Promise<Post | null>;
+  findByIds(ids: string[]): Promise<Post[]>;
   findByIdIncludingDeleted(id: string): Promise<Post | null>;
   findByThread(
     threadId: string,

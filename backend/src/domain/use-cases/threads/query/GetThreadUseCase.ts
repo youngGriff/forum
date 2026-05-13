@@ -58,6 +58,23 @@ export class GetThreadUseCase {
       Array.from(new Set([thread.authorId, ...postsResult.items.map((post) => post.authorId)])),
     );
     const authorMap = new Map(authors.map((author) => [author.id, author]));
+    const quoteIds = Array.from(new Set(postsResult.items.flatMap((post) => post.quoteIds)));
+    const quotedPosts = await this.postRepository.findByIds(quoteIds);
+    const missingQuoteAuthorIds = Array.from(
+      new Set(
+        quotedPosts
+          .map((post) => post.authorId)
+          .filter((authorId) => !authorMap.has(authorId)),
+      ),
+    );
+    const missingQuoteAuthors =
+      missingQuoteAuthorIds.length > 0
+        ? await this.userRepository.findPublicByIds(missingQuoteAuthorIds)
+        : [];
+    missingQuoteAuthors.forEach((author) => {
+      authorMap.set(author.id, author);
+    });
+    const quotedPostMap = new Map(quotedPosts.map((post) => [post.id, post]));
     const postIds = postsResult.items.map((post) => post.id);
     const reactionMap = await this.reactionRepository.getSummaryMany(
       postIds,
@@ -86,10 +103,31 @@ export class GetThreadUseCase {
           return null;
         }
 
+        const quotes = post.quoteIds
+          .map((quoteId) => {
+            const quotedPost = quotedPostMap.get(quoteId);
+            if (!quotedPost) {
+              return null;
+            }
+
+            const quotedAuthor = authorMap.get(quotedPost.authorId);
+            if (!quotedAuthor) {
+              return null;
+            }
+
+            return {
+              id: quotedPost.id,
+              authorId: quotedPost.authorId,
+              authorUsername: quotedAuthor.username,
+              content: quotedPost.content,
+            };
+          })
+          .filter((quote): quote is NonNullable<typeof quote> => quote !== null);
+
         return {
           ...post,
           author,
-          quotes: [],
+          quotes,
           reactions: reactionMap.get(post.id) ?? emptyReactionSummary(),
           isSaved: savedPostIdSet.has(post.id),
         };
