@@ -49,6 +49,12 @@ export class ConflictError extends AppError {
   }
 }
 
+export class TooManyRequestsError extends AppError {
+  constructor(message: string, meta?: Record<string, unknown>) {
+    super(ApplicationError.TOO_MANY_REQUESTS, message, meta);
+  }
+}
+
 export class ValidationError extends AppError {
   constructor(
     code:

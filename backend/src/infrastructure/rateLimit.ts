@@ -1,20 +1,18 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
+import { TooManyRequestsError } from '../domain/errors';
 import { env } from './config/env';
 
 const userOrIpKeyGenerator = (request: FastifyRequest) => request.user?.id ?? request.ip;
 
 const buildErrorResponse =
   (message: string) =>
-  (_request: FastifyRequest, context: { max: number; after: string; ttl: number }) => ({
-    statusCode: 429,
-    error: 'Too Many Requests',
-    message,
-    meta: {
+  (_request: FastifyRequest, context: { max: number; after: string; ttl: number }) => {
+    return new TooManyRequestsError(message, env.isProduction ? undefined : {
       retryAfterSeconds: Math.max(1, Math.ceil(context.ttl / 1000)),
       limit: context.max,
       retryAfterHuman: context.after,
-    },
-  });
+    });
+  };
 
 export const createAuthRateLimit = (fastify: FastifyInstance) =>
   fastify.rateLimit({
