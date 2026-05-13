@@ -1,7 +1,6 @@
 import cors from '@fastify/cors';
 import fp from 'fastify-plugin';
 import { FastifyPluginAsync } from 'fastify';
-import { getFrontendUrl } from '../config/getFrontendUrl';
 import { env } from '../config/env';
 
 const plugin: FastifyPluginAsync = async (fastify) => {
@@ -16,7 +15,7 @@ const plugin: FastifyPluginAsync = async (fastify) => {
     return;
   }
 
-  const frontendUrl = getFrontendUrl();
+  const frontendUrl = env.frontendUrl;
 
   await fastify.register(cors, {
     origin: (origin, callback) => {

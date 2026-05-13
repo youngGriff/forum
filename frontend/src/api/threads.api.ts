@@ -105,7 +105,7 @@ export const searchPosts = async (input: {
   return data;
 };
 
-export const createThread = async (input: { title: string; categoryId: string }) => {
+export const createThread = async (input: { title: string; content: string; categoryId: string }) => {
   const { data } = await api.post<{ data: ThreadSummary }>('threads', input);
   return data;
 };

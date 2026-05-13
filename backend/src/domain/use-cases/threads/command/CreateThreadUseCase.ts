@@ -6,6 +6,7 @@ import { IUnitOfWork } from '../../../IUnitOfWork';
 
 export type CreateThreadInput = {
   title: string;
+  content: string;
   categoryId: string;
   authorId: string;
 };
@@ -35,6 +36,16 @@ export class CreateThreadUseCase {
         viewCount: 0,
         deletedAt: null,
         deletedBy: null,
+      });
+
+      await tx.postRepository.create({
+        content: input.content,
+        threadId: created.id,
+        authorId: input.authorId,
+        quoteIds: [],
+        deletedAt: null,
+        deletedBy: null,
+        deleteReason: null,
       });
 
       await tx.threadSubscriptionRepository.subscribe(input.authorId, created.id);

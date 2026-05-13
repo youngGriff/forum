@@ -1,5 +1,5 @@
-import { IRefreshTokenRepository } from '../../../repositories/IRefreshTokenRepository';
-import { IRefreshTokenService } from '../../../services/IRefreshTokenService';
+import { IRefreshTokenRepository } from '../../../repositories';
+import { IRefreshTokenService } from '../../../services';
 
 export type LogoutInput = {
   refreshToken: string;

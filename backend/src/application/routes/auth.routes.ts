@@ -3,7 +3,7 @@ import { LoginUserUseCase } from '../../domain/use-cases/auth';
 import { RegisterUserUseCase } from '../../domain/use-cases/auth';
 import { RefreshSessionUseCase } from '../../domain/use-cases/auth';
 import { LogoutUserUseCase } from '../../domain/use-cases/auth';
-import { UnauthorizedError, ValidationError } from '../../domain/errors';
+import { UnauthorizedError } from '../../domain/errors';
 import { VerifyEmailUseCase } from '../../domain/use-cases/auth';
 import { ResendVerificationEmailUseCase } from '../../domain/use-cases/auth';
 import { RequestPasswordResetUseCase } from '../../domain/use-cases/auth';

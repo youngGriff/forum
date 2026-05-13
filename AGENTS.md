@@ -60,7 +60,6 @@ backend/
     │   │   └── DrizzleUnitOfWork.ts
     │   ├── config/
     │   │   ├── env.ts            # Centralized env parsing/validation (dotenv) + typed config
-    │   │   └── getFrontendUrl.ts
     │   ├── repositories/          # Drizzle implementations of domain interfaces
     │   ├── services/
     │   │   ├── WebSocketNotificationService.ts

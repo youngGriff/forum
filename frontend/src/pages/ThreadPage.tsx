@@ -866,7 +866,9 @@ export const ThreadPage = () => {
         </div>
 
         {!user ? (
-          <p className="mt-3 text-sm text-white/60">Sign in to reply.</p>
+          <p className="mt-3 text-sm text-white/60">
+            <Link className="transition text-cyan-200 hover:text-cyan-100" to="/login">Sign in to reply.</Link>
+          </p>
         ) : activeBan ? (
           <p className="mt-3 text-sm text-red-300">{banMessage}</p>
         ) : (

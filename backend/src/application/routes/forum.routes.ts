@@ -504,9 +504,10 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       schema: {
         body: {
           type: 'object',
-          required: ['title', 'categoryId'],
+          required: ['title', 'content', 'categoryId'],
           properties: {
             title: { type: 'string', minLength: 3, maxLength: 255 },
+            content: { type: 'string', minLength: 1, maxLength: 10000 },
             categoryId: { type: 'string', format: 'uuid' },
           },
           additionalProperties: false,
@@ -514,9 +515,14 @@ export const forumRoutes: FastifyPluginAsync<ForumRoutesOptions> = async (fastif
       },
     },
     async (request, reply) => {
-      const { title, categoryId } = request.body as { title: string; categoryId: string };
+      const { title, content, categoryId } = request.body as {
+        title: string;
+        content: string;
+        categoryId: string;
+      };
       const thread = await options.createThreadUseCase.execute({
         title,
+        content,
         categoryId,
         authorId: request.user.id,
       });

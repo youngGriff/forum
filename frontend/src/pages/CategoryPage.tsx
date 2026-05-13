@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { createThread, getThreadsByCategory } from '../api/threads.api';
 import { muteCategoryNotifications, unmuteCategoryNotifications } from '../api/notifications.api';
+import { uploadComposerImage } from '../api/posts.api';
 import { authStore } from '../store/authStore';
 import { queryKeys } from '../lib/queryKeys';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
+import { MarkdownEditor } from '../components/post/MarkdownEditor';
 import { normalizeApiError } from '../lib/apiErrors';
 
 export const CategoryPage = () => {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const user = authStore((state) => state.user);
@@ -23,12 +27,14 @@ export const CategoryPage = () => {
   });
   const createThreadMutation = useMutation({
     mutationFn: createThread,
-    onSuccess: async () => {
+    onSuccess: async (createdThread) => {
       setTitle('');
+      setContent('');
       setFormError(null);
       await queryClient.invalidateQueries({
         queryKey: queryKeys.threads.byCategory(slug ?? '', 1),
       });
+      navigate(`/t/${createdThread.data.id}`);
     },
     onError: (err) => {
       setFormError(normalizeApiError(err).message);
@@ -59,6 +65,10 @@ export const CategoryPage = () => {
   });
   const categoryErrorMessage = isError ? normalizeApiError(error).message : null;
   const isMuted = Boolean(data?.data.category.isMuted);
+  const handleComposerImageUpload = async (file: File) => {
+    const result = await uploadComposerImage(file);
+    return result.data;
+  };
 
   return (
     <div>
@@ -104,8 +114,13 @@ export const CategoryPage = () => {
               setFormError('Thread title cannot be empty.');
               return;
             }
+            if (!content.trim()) {
+              setFormError('First post cannot be empty.');
+              return;
+            }
             createThreadMutation.mutate({
               title: title.trim(),
+              content: content.trim(),
               categoryId: data.data.category.id,
             });
           }}
@@ -121,13 +136,25 @@ export const CategoryPage = () => {
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Thread title"
             />
-            <Button
-              type="submit"
-              disabled={createThreadMutation.isPending}
-            >
+            <Button type="submit" disabled={createThreadMutation.isPending}>
               Create
             </Button>
           </div>
+          <div className="mt-3">
+            <MarkdownEditor
+              value={content}
+              onChange={setContent}
+              placeholder="Write the first post for this thread..."
+              disabled={createThreadMutation.isPending}
+              minHeightClassName="min-h-40"
+              previewEmptyMessage="Your opening post preview will appear here."
+              onUploadImage={handleComposerImageUpload}
+              uploadButtonLabel="Add image"
+            />
+          </div>
+          <p className="mt-3 text-xs text-white/50">
+            New threads now publish with their opening post, so members land in a complete discussion.
+          </p>
           {formError ? <p className="mt-2 text-sm text-red-400">{formError}</p> : null}
         </form>
       ) : null}
@@ -164,7 +191,7 @@ export const CategoryPage = () => {
                 <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs text-amber-200">
                   Locked
                 </span>
-                ) : null}
+              ) : null}
             </div>
             <Link to={`/t/${thread.id}`}>
               <h2 className="mt-3 text-lg font-medium text-white">{thread.title}</h2>
