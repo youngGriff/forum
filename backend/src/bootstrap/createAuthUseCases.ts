@@ -22,7 +22,13 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
       passwordResetTokenRepository,
       userRoleRepository,
     },
-    services: { passwordHasher, refreshTokenService, oneTimeTokenService, emailService, fileStorage },
+    services: {
+      passwordHasher,
+      refreshTokenService,
+      oneTimeTokenService,
+      emailService,
+      fileStorage,
+    },
   } = infra;
 
   const registerUserUseCase = new RegisterUserUseCase(
@@ -82,7 +88,6 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
     userRoleRepository,
   );
 
-
   return {
     registerUserUseCase,
     loginUserUseCase,
@@ -93,7 +98,6 @@ export const createAuthUseCases = (infra: Infrastructure, config: { frontendUrl:
     requestPasswordResetUseCase,
     resetPasswordUseCase,
     getCurrentUserUseCase,
-
   };
 };
 

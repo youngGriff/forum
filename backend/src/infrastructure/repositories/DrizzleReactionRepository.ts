@@ -124,16 +124,22 @@ export class DrizzleReactionRepository implements IReactionRepository {
       .where(and(eq(posts.authorId, authorId), isNull(posts.deletedAt), isNull(threads.deletedAt)))
       .groupBy(postReactions.type);
 
-    const reactionBreakdown = reactionTypes.reduce<Record<ReactionType, number>>((acc, type) => {
-      acc[type] = 0;
-      return acc;
-    }, {} as Record<ReactionType, number>);
+    const reactionBreakdown = reactionTypes.reduce<Record<ReactionType, number>>(
+      (acc, type) => {
+        acc[type] = 0;
+        return acc;
+      },
+      {} as Record<ReactionType, number>,
+    );
 
     for (const row of rows) {
       reactionBreakdown[row.type as ReactionType] = Number(row.count ?? 0);
     }
 
-    const reactionsReceived = Object.values(reactionBreakdown).reduce((sum, value) => sum + value, 0);
+    const reactionsReceived = Object.values(reactionBreakdown).reduce(
+      (sum, value) => sum + value,
+      0,
+    );
     const karma = reactionTypes.reduce(
       (sum, type) => sum + reactionBreakdown[type] * reactionWeights[type],
       0,

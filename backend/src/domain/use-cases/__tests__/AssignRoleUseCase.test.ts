@@ -13,7 +13,9 @@ describe('AssignRoleUseCase', () => {
       auditRepo,
     );
 
-    await expect(uc.execute({ requesterId: 'r1', userId: 'u1', role: 'admin' })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      uc.execute({ requesterId: 'r1', userId: 'u1', role: 'admin' }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it('rejects member role', async () => {
@@ -24,7 +26,9 @@ describe('AssignRoleUseCase', () => {
       auditRepo,
     );
 
-    await expect(uc.execute({ requesterId: 'r1', userId: 'u1', role: 'member' })).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      uc.execute({ requesterId: 'r1', userId: 'u1', role: 'member' }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it('rejects admin with category', async () => {
@@ -35,7 +39,9 @@ describe('AssignRoleUseCase', () => {
       auditRepo,
     );
 
-    await expect(uc.execute({ requesterId: 'r1', userId: 'u1', role: 'admin', categoryId: 'c1' })).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      uc.execute({ requesterId: 'r1', userId: 'u1', role: 'admin', categoryId: 'c1' }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it('rejects moderator without category', async () => {
@@ -46,7 +52,9 @@ describe('AssignRoleUseCase', () => {
       auditRepo,
     );
 
-    await expect(uc.execute({ requesterId: 'r1', userId: 'u1', role: 'moderator' })).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      uc.execute({ requesterId: 'r1', userId: 'u1', role: 'moderator' }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it('rejects when user not found', async () => {
@@ -57,20 +65,27 @@ describe('AssignRoleUseCase', () => {
       auditRepo,
     );
 
-    await expect(uc.execute({ requesterId: 'r1', userId: 'u1', role: 'admin' })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      uc.execute({ requesterId: 'r1', userId: 'u1', role: 'admin' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('rejects duplicate role', async () => {
     const uc = new AssignRoleUseCase(
       { findById: vi.fn().mockResolvedValue({ id: 'u1' }) } as any,
       {
-        findByUserId: vi.fn().mockResolvedValueOnce([{ role: 'admin', categoryId: null }]).mockResolvedValueOnce([{ role: 'moderator', categoryId: 'c1' }]),
+        findByUserId: vi
+          .fn()
+          .mockResolvedValueOnce([{ role: 'admin', categoryId: null }])
+          .mockResolvedValueOnce([{ role: 'moderator', categoryId: 'c1' }]),
       } as any,
       { canAssignModerator: vi.fn().mockReturnValue(true) } as any,
       auditRepo,
     );
 
-    await expect(uc.execute({ requesterId: 'r1', userId: 'u1', role: 'moderator', categoryId: 'c1' })).rejects.toBeInstanceOf(ConflictError);
+    await expect(
+      uc.execute({ requesterId: 'r1', userId: 'u1', role: 'moderator', categoryId: 'c1' }),
+    ).rejects.toBeInstanceOf(ConflictError);
   });
 
   it('assigns moderator role', async () => {
@@ -79,7 +94,10 @@ describe('AssignRoleUseCase', () => {
     const uc = new AssignRoleUseCase(
       { findById: vi.fn().mockResolvedValue({ id: 'u1' }) } as any,
       {
-        findByUserId: vi.fn().mockResolvedValueOnce([{ role: 'admin', categoryId: null }]).mockResolvedValueOnce([]),
+        findByUserId: vi
+          .fn()
+          .mockResolvedValueOnce([{ role: 'admin', categoryId: null }])
+          .mockResolvedValueOnce([]),
         assignRole,
       } as any,
       { canAssignModerator: vi.fn().mockReturnValue(true) } as any,

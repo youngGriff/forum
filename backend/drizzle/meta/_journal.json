@@ -71,6 +71,13 @@
       "when": 1776188724581,
       "tag": "0009_dry_hex",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1779295620444,
+      "tag": "0010_wise_gressill",
+      "breakpoints": true
     }
   ]
 }

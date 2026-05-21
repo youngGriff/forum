@@ -25,10 +25,7 @@ export class ChangePasswordUseCase {
 
     const isValid = await this.passwordHasher.compare(input.currentPassword, user.passwordHash);
     if (!isValid) {
-      throw new ValidationError(
-        ApplicationError.VALIDATION_ERROR,
-        'Current password is incorrect',
-      );
+      throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'Current password is incorrect');
     }
 
     if (input.currentPassword === input.newPassword) {

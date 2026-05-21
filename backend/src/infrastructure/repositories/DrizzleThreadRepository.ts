@@ -225,7 +225,13 @@ export class DrizzleThreadRepository implements IThreadRepository {
       .innerJoin(categories, eq(threads.categoryId, categories.id))
       .innerJoin(users, eq(threads.authorId, users.id))
       .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
-      .where(and(isNull(threads.deletedAt), isNull(users.deletedAt), gte(threads.updatedAt, input.since)))
+      .where(
+        and(
+          isNull(threads.deletedAt),
+          isNull(users.deletedAt),
+          gte(threads.updatedAt, input.since),
+        ),
+      )
       .orderBy(desc(trendingScore), desc(threads.viewCount), desc(threads.updatedAt))
       .limit(input.limit);
     return rows.map((row) => ({

@@ -8,5 +8,7 @@ export interface IReactionRepository {
   delete(postId: string, userId: string): Promise<void>;
   getSummary(postId: string, userId?: string): Promise<ReactionSummary>;
   getSummaryMany(postIds: string[], userId?: string): Promise<Map<string, ReactionSummary>>;
-  getReceivedStats(authorId: string): Promise<Pick<UserReputationStats, 'reactionsReceived' | 'karma' | 'reactionBreakdown'>>;
+  getReceivedStats(
+    authorId: string,
+  ): Promise<Pick<UserReputationStats, 'reactionsReceived' | 'karma' | 'reactionBreakdown'>>;
 }

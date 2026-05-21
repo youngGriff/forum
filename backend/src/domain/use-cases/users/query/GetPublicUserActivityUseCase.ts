@@ -30,7 +30,9 @@ export class GetPublicUserActivityUseCase {
     ]);
 
     const categories = Array.from(
-      new Map([...threadCategories, ...postCategories].map((category) => [category.id, category])).values(),
+      new Map(
+        [...threadCategories, ...postCategories].map((category) => [category.id, category]),
+      ).values(),
     ).sort((left, right) => left.name.localeCompare(right.name));
 
     if (input.type === 'threads') {

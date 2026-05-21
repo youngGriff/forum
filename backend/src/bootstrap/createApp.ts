@@ -7,6 +7,15 @@ export const createApp = () => {
     logger: env.isProduction
       ? {
           level: env.logLevel,
+          transport: {
+            target: 'pino-roll',
+            options: {
+              file: './logs/app', // Префікс імені файлу
+              frequency: 'daily', // Створювати новий файл щодня (app.YYYYMMDD.log)
+              size: '10m', // АБО створювати новий файл, коли поточний досягне 10 МБ
+              mkdir: true,
+            },
+          },
         }
       : {
           level: env.logLevel,

@@ -19,7 +19,9 @@ describe('ResolveReportUseCase', () => {
       { notifyReportResolved: vi.fn() } as any,
     );
 
-    await expect(uc.execute({ requesterId: 'u1', reportId: 'r1', note: 'ok' })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      uc.execute({ requesterId: 'u1', reportId: 'r1', note: 'ok' }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it('throws NotFoundError when report does not exist', async () => {
@@ -31,19 +33,26 @@ describe('ResolveReportUseCase', () => {
       { notifyReportResolved: vi.fn() } as any,
     );
 
-    await expect(uc.execute({ requesterId: 'u1', reportId: 'r1', note: 'ok' })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      uc.execute({ requesterId: 'u1', reportId: 'r1', note: 'ok' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('throws ValidationError when report is not open', async () => {
     const uc = new ResolveReportUseCase(
-      { findByIdWithContext: vi.fn().mockResolvedValue(context('resolved')), resolve: vi.fn() } as any,
+      {
+        findByIdWithContext: vi.fn().mockResolvedValue(context('resolved')),
+        resolve: vi.fn(),
+      } as any,
       { findByUserId: vi.fn().mockResolvedValue([{ role: 'admin', categoryId: null }]) } as any,
       { isModeratorOf: vi.fn().mockReturnValue(true) } as any,
       { create: vi.fn() } as any,
       { notifyReportResolved: vi.fn() } as any,
     );
 
-    await expect(uc.execute({ requesterId: 'u1', reportId: 'r1', note: 'ok' })).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      uc.execute({ requesterId: 'u1', reportId: 'r1', note: 'ok' }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it('resolves open report', async () => {

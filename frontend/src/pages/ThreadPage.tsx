@@ -48,6 +48,7 @@ import { PostReactions } from '../components/post/PostReactions';
 import { MarkdownEditor } from '../components/post/MarkdownEditor';
 import { MarkdownContent } from '../components/post/MarkdownContent';
 import { PaginationControls } from '../components/ui/pagination-controls';
+import { getAvatarUrl } from '../lib/avatar';
 
 const quotePostIntoMarkdown = (input: { authorUsername: string; content: string }) => {
   const normalizedLines = input.content
@@ -616,18 +617,31 @@ export const ThreadPage = () => {
             className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-4"
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <Link
-                  className="text-sm text-cyan-200 transition hover:text-cyan-100"
-                  to={`/u/${post.author.username}`}
-                >
-                  {post.author.username}
-                </Link>
-                {post.updatedAt !== post.createdAt ? (
-                  <p className="mt-1 text-xs text-white/35">
-                    edited {new Date(post.updatedAt).toLocaleString()}
-                  </p>
-                ) : null}
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/5 text-xs font-semibold text-cyan-200">
+                  {post.author.avatarUrl ? (
+                    <img
+                      src={getAvatarUrl(post.author.avatarUrl, 'preview') ?? post.author.avatarUrl}
+                      alt={post.author.username}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    post.author.username[0]?.toUpperCase() ?? '?'
+                  )}
+                </div>
+                <div>
+                  <Link
+                    className="text-sm text-cyan-200 transition hover:text-cyan-100"
+                    to={`/u/${post.author.username}`}
+                  >
+                    {post.author.username}
+                  </Link>
+                  {post.updatedAt !== post.createdAt ? (
+                    <p className="mt-1 text-xs text-white/35">
+                      edited {new Date(post.updatedAt).toLocaleString()}
+                    </p>
+                  ) : null}
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 {userId ? (

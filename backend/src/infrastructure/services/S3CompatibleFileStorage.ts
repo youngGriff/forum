@@ -91,6 +91,23 @@ export class S3CompatibleFileStorage implements IFileStorage {
     };
   }
 
+  async putManyFiles(inputs: PutFileInput[]): Promise<StoredFile[]> {
+    const uploadResults = await Promise.allSettled(inputs.map((input) => this.putFile(input)));
+    const failedResult = uploadResults.find(
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
+    );
+
+    if (failedResult) {
+      const uploadedFiles = uploadResults
+        .filter((result): result is PromiseFulfilledResult<StoredFile> => result.status === 'fulfilled')
+        .map((result) => result.value);
+      await Promise.allSettled(uploadedFiles.map((file) => this.deleteFile(file.key)));
+      throw failedResult.reason;
+    }
+
+    return uploadResults.map((result) => (result as PromiseFulfilledResult<StoredFile>).value);
+  }
+
   async deleteFile(key: string): Promise<void> {
     await this.client.send(
       new DeleteObjectCommand({

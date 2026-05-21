@@ -1,9 +1,10 @@
-import { File } from '../entities/File';
+import { File, FileType } from '../entities/File';
 
 export type CreateFileDTO = {
   bucket: string;
   storageKey: string;
   publicUrl: string;
+  type: FileType;
   originalName: string;
   mimeType: string;
   size: number;

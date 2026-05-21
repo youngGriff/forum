@@ -24,13 +24,13 @@ export class GetPublicUserProfileUseCase {
 
     const [roles, recentThreads, recentPosts, threadCount, postCount, reactionStats] =
       await Promise.all([
-      this.userRoleRepository.findByUserId(user.id),
-      this.threadRepository.findRecentByAuthor(user.id, 5),
-      this.postRepository.findRecentByAuthor(user.id, 8),
-      this.threadRepository.countByAuthor(user.id),
-      this.postRepository.countByAuthor(user.id),
-      this.reactionRepository.getReceivedStats(user.id),
-    ]);
+        this.userRoleRepository.findByUserId(user.id),
+        this.threadRepository.findRecentByAuthor(user.id, 5),
+        this.postRepository.findRecentByAuthor(user.id, 8),
+        this.threadRepository.countByAuthor(user.id),
+        this.postRepository.countByAuthor(user.id),
+        this.reactionRepository.getReceivedStats(user.id),
+      ]);
 
     const moderatorCategoryCount = roles.filter((role) => role.role === 'moderator').length;
 

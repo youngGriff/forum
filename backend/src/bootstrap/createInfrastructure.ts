@@ -26,6 +26,7 @@ import { FastifyLoggerAdapter } from '../infrastructure/services/FastifyLoggerAd
 import { PermissionService } from '../infrastructure/services/PermissionService';
 import { createEmailService } from '../infrastructure/factories/createEmailService';
 import { createFileStorage } from '../infrastructure/factories/createFileStorage';
+import { S3FileTransformationService } from '../infrastructure/services/S3FileTransformationService';
 import { SocketIoRealtimeService } from '../infrastructure/services/SocketIoRealtimeService';
 import { WebSocketNotificationService } from '../infrastructure/services/WebSocketNotificationService';
 
@@ -58,6 +59,7 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
   const oneTimeTokenService = new CryptoOneTimeTokenService();
   const emailService = createEmailService();
   const fileStorage = createFileStorage();
+  const fileTransformationService = new S3FileTransformationService();
   const logger = new FastifyLoggerAdapter(appLogger);
   const permissionService = new PermissionService();
   const realtimeService = new SocketIoRealtimeService();
@@ -101,6 +103,7 @@ export const createInfrastructure = (connectionString: string, appLogger: Fastif
       oneTimeTokenService,
       emailService,
       fileStorage,
+      fileTransformationService,
       logger,
       permissionService,
       realtimeService,

@@ -45,10 +45,7 @@ export class UpdatePostUseCase {
 
     const quoteIds = Array.from(new Set(input.quoteIds ?? []));
     if (quoteIds.length > 5) {
-      throw new ValidationError(
-        ApplicationError.VALIDATION_ERROR,
-        'You can quote at most 5 posts',
-      );
+      throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'You can quote at most 5 posts');
     }
 
     const post = await this.postRepository.findById(input.postId);

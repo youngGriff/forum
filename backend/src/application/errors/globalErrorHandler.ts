@@ -66,7 +66,10 @@ export const registerGlobalErrorHandlers = (app: FastifyInstance) => {
       });
     }
 
-    request.log.error({ error: unknownError.toString(), stack: unknownError.stack }, 'Unhandled error');
+    request.log.error(
+      { error: unknownError.toString(), stack: unknownError.stack },
+      'Unhandled error',
+    );
     return reply.code(500).send({
       error: 'Internal server error',
       code: ApplicationError.INTERNAL_ERROR,

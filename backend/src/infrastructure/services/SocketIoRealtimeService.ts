@@ -4,11 +4,7 @@ import { IRealtimeService } from '../../domain/services/IRealtimeService';
 
 const MESSAGE_EVENT = 'message';
 
-const USER_MESSAGES = [
-  'notification.created',
-  'notification.count.updated',
-  'error.user',
-] as const;
+const USER_MESSAGES = ['notification.created', 'notification.count.updated', 'error.user'] as const;
 
 const THREAD_MESSAGES = [
   'post.created',
@@ -44,19 +40,13 @@ export class SocketIoRealtimeService implements IRealtimeService {
 
     if (USER_MESSAGES.includes(type as any)) {
       const payload = message.payload as { userId: string };
-      this.emitToRoom(
-        SocketIoRealtimeService.userRoom(payload.userId),
-        message,
-      );
+      this.emitToRoom(SocketIoRealtimeService.userRoom(payload.userId), message);
       return;
     }
 
     if (THREAD_MESSAGES.includes(type as any)) {
       const payload = message.payload as { threadId: string };
-      this.emitToRoom(
-        SocketIoRealtimeService.threadRoom(payload.threadId),
-        message,
-      );
+      this.emitToRoom(SocketIoRealtimeService.threadRoom(payload.threadId), message);
       return;
     }
 

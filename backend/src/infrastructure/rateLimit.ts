@@ -7,11 +7,16 @@ const userOrIpKeyGenerator = (request: FastifyRequest) => request.user?.id ?? re
 const buildErrorResponse =
   (message: string) =>
   (_request: FastifyRequest, context: { max: number; after: string; ttl: number }) => {
-    return new TooManyRequestsError(message, env.isProduction ? undefined : {
-      retryAfterSeconds: Math.max(1, Math.ceil(context.ttl / 1000)),
-      limit: context.max,
-      retryAfterHuman: context.after,
-    });
+    return new TooManyRequestsError(
+      message,
+      env.isProduction
+        ? undefined
+        : {
+            retryAfterSeconds: Math.max(1, Math.ceil(context.ttl / 1000)),
+            limit: context.max,
+            retryAfterHuman: context.after,
+          },
+    );
   };
 
 export const createAuthRateLimit = (fastify: FastifyInstance) =>

@@ -18,7 +18,7 @@ export const createAccountUseCases = (infra: Infrastructure) => {
       userRoleRepository,
       fileRepository,
     },
-    services: { passwordHasher, fileStorage, logger },
+    services: { passwordHasher, fileStorage, fileTransformationService, logger },
   } = infra;
 
   const getAccountProfileUseCase = new GetAccountProfileUseCase(
@@ -43,6 +43,7 @@ export const createAccountUseCases = (infra: Infrastructure) => {
   const uploadAvatarUseCase = new UploadAvatarUseCase(
     userRepository,
     fileStorage,
+    fileTransformationService,
     fileRepository,
     env.storage.bucket,
     logger,

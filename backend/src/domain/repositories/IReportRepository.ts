@@ -42,10 +42,7 @@ export interface IReportRepository {
   findById(id: string): Promise<Report | null>;
   findByIdWithCategoryId(id: string): Promise<{ report: Report; categoryId: string } | null>;
   findByIdWithContext(id: string): Promise<ReportWithContext | null>;
-  findByStatus(
-    status: ReportStatus,
-    pagination: Pagination,
-  ): Promise<PaginatedResult<Report>>;
+  findByStatus(status: ReportStatus, pagination: Pagination): Promise<PaginatedResult<Report>>;
   findByStatusForCategoryIds(
     status: ReportStatus,
     categoryIds: string[],

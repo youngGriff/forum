@@ -28,7 +28,10 @@ const stringifySqlParam = (value: unknown): string => {
   }
 
   if (Array.isArray(value)) {
-    const preview = value.slice(0, 5).map((item) => stringifySqlParam(item)).join(', ');
+    const preview = value
+      .slice(0, 5)
+      .map((item) => stringifySqlParam(item))
+      .join(', ');
     return value.length > 5 ? `[${preview}, ...]` : `[${preview}]`;
   }
 
@@ -40,7 +43,11 @@ const stringifySqlParam = (value: unknown): string => {
   return String(value);
 };
 
-export const formatSqlLogLine = (connection: number, query: string, parameters: unknown[]): string => {
+export const formatSqlLogLine = (
+  connection: number,
+  query: string,
+  parameters: unknown[],
+): string => {
   const compactQuery = compactWhitespace(query);
   const formattedParams = parameters.map((parameter) => stringifySqlParam(parameter)).join(', ');
   const paramsSuffix = formattedParams ? ` | params: [${formattedParams}]` : '';

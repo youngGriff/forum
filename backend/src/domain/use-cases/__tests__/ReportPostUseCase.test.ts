@@ -13,7 +13,9 @@ describe('ReportPostUseCase', () => {
       { notifyReportReceived: vi.fn() } as any,
     );
 
-    await expect(uc.execute({ requesterId: 'u1', postId: 'p1', reason: 'something happened' })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      uc.execute({ requesterId: 'u1', postId: 'p1', reason: 'something happened' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('creates a report when post exists', async () => {
@@ -28,6 +30,10 @@ describe('ReportPostUseCase', () => {
     );
 
     await uc.execute({ requesterId: 'u1', postId: 'p1', reason: 'something happened' });
-    expect(create).toHaveBeenCalledWith({ reporterId: 'u1', postId: 'p1', reason: 'something happened' });
+    expect(create).toHaveBeenCalledWith({
+      reporterId: 'u1',
+      postId: 'p1',
+      reason: 'something happened',
+    });
   });
 });

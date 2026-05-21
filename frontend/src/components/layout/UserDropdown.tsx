@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, ChevronDown, LogOut, Settings } from 'lucide-react';
 import { PublicUser } from '../../api/types';
+import { getAvatarUrl } from '../../lib/avatar';
 import { LogoutButton } from './LogoutButton';
 
 export const UserDropdown = ({ user }: { user: NonNullable<PublicUser> }) => {
@@ -32,7 +33,7 @@ export const UserDropdown = ({ user }: { user: NonNullable<PublicUser> }) => {
       >
         {user.avatarUrl ? (
           <img
-            src={user.avatarUrl}
+            src={getAvatarUrl(user.avatarUrl, 'small') ?? user.avatarUrl}
             alt={user.username}
             className="h-7 w-7 rounded-full object-cover"
           />

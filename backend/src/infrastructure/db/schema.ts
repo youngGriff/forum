@@ -48,7 +48,9 @@ export const users = pgTable('users', {
   email: varchar('email', { length: 255 }).notNull().unique(),
   username: varchar('username', { length: 50 }).notNull().unique(),
   passwordHash: varchar('password_hash', { length: 60 }).notNull(),
-  avatarFileId: uuid('avatar_file_id').references((): AnyPgColumn => files.id, { onDelete: 'set null' }),
+  avatarFileId: uuid('avatar_file_id').references((): AnyPgColumn => files.id, {
+    onDelete: 'set null',
+  }),
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   deletedBy: uuid('deleted_by').references((): AnyPgColumn => users.id),
@@ -63,6 +65,7 @@ export const files = pgTable(
     bucket: varchar('bucket', { length: 100 }).notNull(),
     storageKey: text('storage_key').notNull(),
     publicUrl: text('public_url').notNull(),
+    type: integer('type').notNull(),
     originalName: varchar('original_name', { length: 255 }).notNull(),
     mimeType: varchar('mime_type', { length: 255 }).notNull(),
     size: integer('size').notNull(),
@@ -259,7 +262,10 @@ export const mutedThreads = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    userThreadUnique: uniqueIndex('muted_threads_user_thread_unique').on(table.userId, table.threadId),
+    userThreadUnique: uniqueIndex('muted_threads_user_thread_unique').on(
+      table.userId,
+      table.threadId,
+    ),
     userIdx: index('muted_threads_user_id_idx').on(table.userId),
     threadIdx: index('muted_threads_thread_id_idx').on(table.threadId),
   }),

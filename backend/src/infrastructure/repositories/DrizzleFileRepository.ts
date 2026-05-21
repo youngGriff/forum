@@ -14,10 +14,23 @@ export class DrizzleFileRepository implements IFileRepository {
         bucket: dto.bucket,
         storageKey: dto.storageKey,
         publicUrl: dto.publicUrl,
+        type: dto.type,
         originalName: dto.originalName,
         mimeType: dto.mimeType,
         size: dto.size,
         createdBy: dto.createdBy ?? null,
+      })
+      .onConflictDoUpdate({
+        target: [files.bucket, files.storageKey],
+        set: {
+          publicUrl: dto.publicUrl,
+          type: dto.type,
+          originalName: dto.originalName,
+          mimeType: dto.mimeType,
+          size: dto.size,
+          createdBy: dto.createdBy ?? null,
+          deletedAt: null,
+        },
       })
       .returning();
 

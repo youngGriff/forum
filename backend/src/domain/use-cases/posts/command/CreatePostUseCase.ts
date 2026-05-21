@@ -43,10 +43,7 @@ export class CreatePostUseCase {
 
     const quoteIds = Array.from(new Set(input.quoteIds ?? []));
     if (quoteIds.length > 5) {
-      throw new ValidationError(
-        ApplicationError.VALIDATION_ERROR,
-        'You can quote at most 5 posts',
-      );
+      throw new ValidationError(ApplicationError.VALIDATION_ERROR, 'You can quote at most 5 posts');
     }
 
     const { post, threadTitle, categoryId, quotedPosts } = await this.uow.run(async (tx) => {
@@ -113,15 +110,12 @@ export class CreatePostUseCase {
       isSaved: false,
     };
 
-    await this.notificationService.notifyThreadSubscribers(
-      'new_post',
-      {
-        threadId: input.threadId,
-        categoryId,
-        threadTitle,
-        post: postWithMeta,
-      },
-    );
+    await this.notificationService.notifyThreadSubscribers('new_post', {
+      threadId: input.threadId,
+      categoryId,
+      threadTitle,
+      post: postWithMeta,
+    });
 
     const quoteNotificationTargets = new Map<string, { postId: string }>();
     quotedPosts.forEach((quotedPost) => {

@@ -7,10 +7,7 @@ import { PublicProfileThread } from '../types/PublicProfileThread';
 export interface IThreadRepository {
   findById(id: string): Promise<Thread | null>;
   findByIdIncludingDeleted(id: string): Promise<Thread | null>;
-  findByCategory(
-    categoryId: string,
-    pagination: Pagination,
-  ): Promise<PaginatedResult<Thread>>;
+  findByCategory(categoryId: string, pagination: Pagination): Promise<PaginatedResult<Thread>>;
   searchByTitle(input: {
     query?: string;
     categoryId?: string;

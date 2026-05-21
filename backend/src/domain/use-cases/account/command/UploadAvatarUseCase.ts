@@ -1,10 +1,11 @@
-import { randomUUID } from 'node:crypto';
 import { NotFoundError } from '../../../errors';
 import { IUserRepository } from '../../../repositories/IUserRepository';
 import { IFileStorage } from '../../../services/IFileStorage';
 import { IFileRepository } from '../../../repositories/IFileRepository';
+import { IFileTransformationService } from '../../../services/IFileTransformationService';
 import { ILogger } from '../../../services/ILogger';
-import type { File } from '../../../entities/File';
+import { FileType, FileVariantName, type File } from '../../../entities/File';
+import { getAvatarBasePath, getAvatarUrl, getAvatarVariantPathFromOriginal } from '../../../utils/avatarPath';
 
 export type UploadAvatarInput = {
   userId: string;
@@ -23,6 +24,7 @@ export class UploadAvatarUseCase {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly fileStorage: IFileStorage,
+    private readonly fileTransformationService: IFileTransformationService,
     private readonly fileRepository: IFileRepository,
     private readonly bucket: string,
     private readonly logger: ILogger,
@@ -35,48 +37,72 @@ export class UploadAvatarUseCase {
     }
 
     const previousAvatarFileId = user.avatarFileId;
-    const fileExtension = input.file.mimeType.split('/')[1] || 'jpg';
-    const key = `avatars/${user.id}/${randomUUID()}.${fileExtension}`;
+    const storageBaseKey = getAvatarBasePath(user.id);
+    const originalKey = getAvatarUrl(user.id, FileVariantName.Original);
 
     let createdFile: File | null = null;
+    const uploadedVariantKeys: string[] = [];
 
     try {
       const storedFile = await this.fileStorage.putFile({
-        key,
+        key: originalKey,
         body: input.file.buffer,
         contentType: input.file.mimeType,
         cacheControl: 'public, max-age=31104000, immutable',
       });
 
-      const persistedFile = await this.fileRepository.create({
+      createdFile = await this.fileRepository.create({
         bucket: this.bucket,
-        storageKey: key,
+        storageKey: storageBaseKey,
         publicUrl: storedFile.url,
+        type: FileType.UserAvatar,
         originalName: input.file.originalName,
         mimeType: input.file.mimeType,
         size: input.file.buffer.length,
         createdBy: user.id,
       });
-      createdFile = persistedFile;
+
+      const transformedVariants = await this.fileTransformationService.transform({
+        fileType: FileType.UserAvatar,
+        sourceBuffer: input.file.buffer,
+      });
+      for (const [variantName, variantFile] of Object.entries(transformedVariants)) {
+        if (!variantFile) {
+          continue;
+        }
+
+        const variantKey = getAvatarVariantPathFromOriginal(
+          originalKey,
+          variantName as FileVariantName,
+        );
+        await this.fileStorage.putFile({
+          key: variantKey,
+          body: variantFile.buffer,
+          contentType: variantFile.contentType,
+          cacheControl: 'public, max-age=31536000, immutable',
+        });
+        uploadedVariantKeys.push(variantKey);
+      }
 
       await this.userRepository.updateProfile(user.id, {
-        avatarFileId: persistedFile.id,
+        avatarFileId: createdFile.id,
       });
 
-      if (previousAvatarFileId) {
-        await this.cleanupPreviousAvatar(previousAvatarFileId);
+      if (previousAvatarFileId && previousAvatarFileId !== createdFile.id) {
+        await this.cleanupPreviousAvatar(previousAvatarFileId, storageBaseKey);
       }
 
       return {
         avatarUrl: storedFile.url,
       };
     } catch (error) {
-      await this.cleanupFailedUpload(createdFile, key);
+      await this.cleanupVariantUploads(uploadedVariantKeys);
+      await this.cleanupFailedUpload(createdFile, originalKey);
       throw error;
     }
   }
 
-  private async cleanupPreviousAvatar(fileId: string): Promise<void> {
+  private async cleanupPreviousAvatar(fileId: string, currentStorageBaseKey: string): Promise<void> {
     try {
       const previousFile = await this.fileRepository.findById(fileId);
       if (!previousFile) {
@@ -84,7 +110,10 @@ export class UploadAvatarUseCase {
       }
 
       await this.fileRepository.softDelete(previousFile.id);
-      await this.fileStorage.deleteFile(previousFile.storageKey);
+
+      if (previousFile.storageKey !== currentStorageBaseKey) {
+        await this.fileStorage.deleteFile(this.resolveOriginalObjectKey(previousFile.storageKey));
+      }
     } catch (error) {
       this.logger.warn('Failed to delete previous avatar', {
         fileId,
@@ -106,5 +135,27 @@ export class UploadAvatarUseCase {
         error,
       });
     }
+  }
+
+  private async cleanupVariantUploads(variantKeys: string[]): Promise<void> {
+    if (variantKeys.length === 0) {
+      return;
+    }
+
+    await Promise.allSettled(variantKeys.map((key) => this.fileStorage.deleteFile(key)));
+  }
+
+  private resolveOriginalObjectKey(storageKey: string): string {
+    const normalized = storageKey.replace(/\/+$/, '');
+
+    if (normalized.endsWith(`/${FileVariantName.Original}`)) {
+      return normalized;
+    }
+
+    if (/\.[a-z0-9]+$/i.test(normalized)) {
+      return normalized;
+    }
+
+    return `${normalized}/${FileVariantName.Original}`;
   }
 }

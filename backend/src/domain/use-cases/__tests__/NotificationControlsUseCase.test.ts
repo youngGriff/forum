@@ -88,7 +88,10 @@ describe('NotificationControlsUseCase', () => {
     await unmuteUseCase.execute('user-1', 'thread-1');
 
     expect(notificationPreferencesRepository.muteThread).toHaveBeenCalledWith('user-1', 'thread-1');
-    expect(notificationPreferencesRepository.unmuteThread).toHaveBeenCalledWith('user-1', 'thread-1');
+    expect(notificationPreferencesRepository.unmuteThread).toHaveBeenCalledWith(
+      'user-1',
+      'thread-1',
+    );
   });
 
   it('throws when muting a missing thread', async () => {
@@ -120,8 +123,14 @@ describe('NotificationControlsUseCase', () => {
     await muteUseCase.execute('user-1', 'category-1');
     await unmuteUseCase.execute('user-1', 'category-1');
 
-    expect(notificationPreferencesRepository.muteCategory).toHaveBeenCalledWith('user-1', 'category-1');
-    expect(notificationPreferencesRepository.unmuteCategory).toHaveBeenCalledWith('user-1', 'category-1');
+    expect(notificationPreferencesRepository.muteCategory).toHaveBeenCalledWith(
+      'user-1',
+      'category-1',
+    );
+    expect(notificationPreferencesRepository.unmuteCategory).toHaveBeenCalledWith(
+      'user-1',
+      'category-1',
+    );
   });
 
   it('throws when muting a missing category', async () => {

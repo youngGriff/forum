@@ -38,14 +38,11 @@ describe('CreateThreadUseCase', () => {
       threadRepository: { create: vi.fn() },
       postRepository: { create: vi.fn() },
       threadSubscriptionRepository: { subscribe: vi.fn() },
-      run: async (work: (inner: IUnitOfWork) => Promise<unknown>) => work(uow as unknown as IUnitOfWork),
+      run: async (work: (inner: IUnitOfWork) => Promise<unknown>) =>
+        work(uow as unknown as IUnitOfWork),
     } as unknown as IUnitOfWork;
 
-    const useCase = new CreateThreadUseCase(
-      uow,
-      makeUserRepository(),
-      makeBanRepository(),
-    );
+    const useCase = new CreateThreadUseCase(uow, makeUserRepository(), makeBanRepository());
 
     await expect(
       useCase.execute({
@@ -80,7 +77,8 @@ describe('CreateThreadUseCase', () => {
       threadRepository: { create: createThread },
       postRepository: { create: createPost },
       threadSubscriptionRepository: { subscribe },
-      run: async (work: (inner: IUnitOfWork) => Promise<unknown>) => work(uow as unknown as IUnitOfWork),
+      run: async (work: (inner: IUnitOfWork) => Promise<unknown>) =>
+        work(uow as unknown as IUnitOfWork),
     } as unknown as IUnitOfWork;
 
     const useCase = new CreateThreadUseCase(

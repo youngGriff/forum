@@ -65,10 +65,7 @@ const setCsrfCookie = (reply: FastifyReply, userId: string) => {
   reply.setCookie('csrfToken', csrfToken, csrfCookieBase);
 };
 
-const buildAuthResponse = async (
-  userId: string,
-  getCurrentUserUseCase: GetCurrentUserUseCase,
-) => {
+const buildAuthResponse = async (userId: string, getCurrentUserUseCase: GetCurrentUserUseCase) => {
   const currentUser = await getCurrentUserUseCase.execute(userId);
 
   return {
@@ -137,7 +134,10 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
 
       const result = await options.loginUserUseCase.execute({ email, password });
 
-      const accessToken = fastify.jwt.sign({ id: result.user.id }, { expiresIn: accessTokenExpiresIn });
+      const accessToken = fastify.jwt.sign(
+        { id: result.user.id },
+        { expiresIn: accessTokenExpiresIn },
+      );
       setAuthCookies(reply, accessToken, result.refreshToken);
       setCsrfCookie(reply, result.user.id);
 
@@ -155,8 +155,6 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
     });
   });
 
-
-
   fastify.post('/auth/refresh', { preHandler: [authRateLimit] }, async (request, reply) => {
     const refreshToken = request.cookies.refreshToken;
     if (!refreshToken) {
@@ -164,7 +162,10 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify,
     }
 
     const result = await options.refreshSessionUseCase.execute({ refreshToken });
-    const accessToken = fastify.jwt.sign({ id: result.user.id }, { expiresIn: accessTokenExpiresIn });
+    const accessToken = fastify.jwt.sign(
+      { id: result.user.id },
+      { expiresIn: accessTokenExpiresIn },
+    );
     setAuthCookies(reply, accessToken, result.refreshToken);
     setCsrfCookie(reply, result.user.id);
 

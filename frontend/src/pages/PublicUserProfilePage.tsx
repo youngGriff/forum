@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { getPublicUserProfile } from '../api/users.api';
 import { Button } from '../components/ui/button';
 import { normalizeApiError } from '../lib/apiErrors';
+import { getAvatarUrl } from '../lib/avatar';
 import { queryKeys } from '../lib/queryKeys';
 
 const formatDate = (value: string) => new Date(value).toLocaleString();
@@ -42,7 +43,7 @@ export const PublicUserProfilePage = () => {
                 <div className="h-20 w-20 overflow-hidden rounded-2xl border border-white/10 bg-white/5">
                   {profile.user.avatarUrl ? (
                     <img
-                      src={profile.user.avatarUrl}
+                      src={getAvatarUrl(profile.user.avatarUrl, 'preview') ?? profile.user.avatarUrl}
                       alt={profile.user.username}
                       className="h-full w-full object-cover"
                     />

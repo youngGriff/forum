@@ -31,7 +31,9 @@ export class DrizzleModerationAuditRepository implements IModerationAuditReposit
     return rows[0] as ModerationAuditLog;
   }
 
-  async findMany(filters: ModerationAuditLogFilters): Promise<PaginatedResult<ModerationAuditLogListItem>> {
+  async findMany(
+    filters: ModerationAuditLogFilters,
+  ): Promise<PaginatedResult<ModerationAuditLogListItem>> {
     if (filters.allowedCategoryIds && filters.allowedCategoryIds.length === 0) {
       return { items: [], pagination: { totalLength: 0, currentLength: 0, offset: 0 } };
     }

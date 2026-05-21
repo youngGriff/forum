@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { getAccountProfile, updateAccountProfile, uploadAvatar } from '../../api/auth.api';
 import { authStore } from '../../store/authStore';
 import { normalizeApiError } from '../../lib/apiErrors';
+import { getAvatarUrl } from '../../lib/avatar';
 import { queryKeys } from '../../lib/queryKeys';
 import { accountProfileSettingsSchema, AccountProfileSettingsFormValues } from '../../schemas/authSchemas';
 import { FormWrapper } from '../ui/form-wrapper/form-wrapper';
@@ -29,7 +30,8 @@ export const ProfileSettingsSection = ({ profile }: { profile: any }) => {
   });
 
   const watchedUsername = profileForm.watch('username');
-  const displayedAvatarUrl = pendingAvatarPreviewUrl ?? profile?.user.avatarUrl ?? null;
+  const displayedAvatarUrl =
+    pendingAvatarPreviewUrl ?? getAvatarUrl(profile?.user.avatarUrl, 'preview');
   const trimmedUsername = watchedUsername.trim();
   const isUsernameDirty = profile ? trimmedUsername !== profile.user.username : false;
   const hasPendingAvatar = Boolean(pendingAvatarFile);

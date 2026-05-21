@@ -18,7 +18,7 @@ export class UpdateAccountProfileUseCase {
 
     const username = input.username?.trim();
 
-    const patch: { username?: string; } = {};
+    const patch: { username?: string } = {};
 
     if (username !== undefined) {
       if (username.length < 3 || username.length > 50) {

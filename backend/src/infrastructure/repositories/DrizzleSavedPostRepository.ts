@@ -66,9 +66,7 @@ export class DrizzleSavedPostRepository implements ISavedPostRepository {
       .innerJoin(categories, eq(threads.categoryId, categories.id))
       .innerJoin(users, eq(posts.authorId, users.id))
       .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
-      .where(
-        and(eq(savedPosts.userId, userId), isNull(posts.deletedAt), isNull(threads.deletedAt)),
-      )
+      .where(and(eq(savedPosts.userId, userId), isNull(posts.deletedAt), isNull(threads.deletedAt)))
       .orderBy(desc(savedPosts.createdAt))
       .limit(limit);
 

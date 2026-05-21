@@ -1,4 +1,5 @@
 export * from './IEmailService';
+export * from './IFileTransformationService';
 export * from './IFileStorage';
 export * from './ILogger';
 export * from './INotificationService';

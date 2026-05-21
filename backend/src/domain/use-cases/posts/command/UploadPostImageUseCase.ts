@@ -2,22 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { IBanRepository } from '../../../repositories/IBanRepository';
 import { IFileRepository } from '../../../repositories/IFileRepository';
 import { IFileStorage } from '../../../services/IFileStorage';
+import { IFileTransformationService } from '../../../services/IFileTransformationService';
 import { ILogger } from '../../../services/ILogger';
-import type { File } from '../../../entities/File';
-
-const MIME_TYPE_EXTENSION_MAP: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-};
+import { FileType, FileVariantName, type File } from '../../../entities/File';
+import { getAvatarVariantPathFromOriginal } from '../../../utils/avatarPath';
 
 const toAltText = (originalName: string) => {
   const withoutExtension = originalName.replace(/\.[^.]+$/, '');
-  const normalized = withoutExtension
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const normalized = withoutExtension.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
 
   return normalized.slice(0, 80) || 'image';
 };
@@ -43,6 +35,7 @@ export class UploadPostImageUseCase {
   constructor(
     private readonly banRepository: IBanRepository,
     private readonly fileStorage: IFileStorage,
+    private readonly fileTransformationService: IFileTransformationService,
     private readonly fileRepository: IFileRepository,
     private readonly bucket: string,
     private readonly logger: ILogger,
@@ -51,15 +44,17 @@ export class UploadPostImageUseCase {
   async execute(input: UploadPostImageInput): Promise<UploadPostImageOutput> {
     await this.banRepository.assertCanWrite(input.userId);
 
-    const fileExtension = MIME_TYPE_EXTENSION_MAP[input.file.mimeType] ?? 'jpg';
-    const key = `post-images/${input.userId}/${randomUUID()}.${fileExtension}`;
+    const uploadId = randomUUID();
+    const storageBaseKey = `post-images/${input.userId}/${uploadId}`;
+    const originalKey = `${storageBaseKey}/original`;
     const altText = toAltText(input.file.originalName);
 
     let createdFile: File | null = null;
+    const uploadedVariantKeys: string[] = [];
 
     try {
       const storedFile = await this.fileStorage.putFile({
-        key,
+        key: originalKey,
         body: input.file.buffer,
         contentType: input.file.mimeType,
         cacheControl: 'public, max-age=31536000, immutable',
@@ -68,13 +63,37 @@ export class UploadPostImageUseCase {
 
       createdFile = await this.fileRepository.create({
         bucket: this.bucket,
-        storageKey: key,
+        storageKey: storageBaseKey,
         publicUrl: storedFile.url,
+        type: FileType.PostImageAttachment,
         originalName: input.file.originalName,
         mimeType: input.file.mimeType,
         size: input.file.buffer.length,
         createdBy: input.userId,
       });
+
+      const transformedVariants = await this.fileTransformationService.transform({
+        fileType: FileType.PostImageAttachment,
+        sourceBuffer: input.file.buffer,
+      });
+      for (const [variantName, variantFile] of Object.entries(transformedVariants)) {
+        if (!variantFile) {
+          continue;
+        }
+
+        const variantKey = getAvatarVariantPathFromOriginal(
+          originalKey,
+          variantName as FileVariantName,
+        );
+        await this.fileStorage.putFile({
+          key: variantKey,
+          body: variantFile.buffer,
+          contentType: variantFile.contentType,
+          cacheControl: 'public, max-age=31536000, immutable',
+          contentDisposition: 'inline',
+        });
+        uploadedVariantKeys.push(variantKey);
+      }
 
       return {
         url: storedFile.url,
@@ -82,7 +101,8 @@ export class UploadPostImageUseCase {
         altText,
       };
     } catch (error) {
-      await this.cleanupFailedUpload(createdFile, key);
+      await this.cleanupVariantUploads(uploadedVariantKeys);
+      await this.cleanupFailedUpload(createdFile, originalKey);
       throw error;
     }
   }
@@ -101,5 +121,13 @@ export class UploadPostImageUseCase {
         error,
       });
     }
+  }
+
+  private async cleanupVariantUploads(variantKeys: string[]): Promise<void> {
+    if (variantKeys.length === 0) {
+      return;
+    }
+
+    await Promise.allSettled(variantKeys.map((key) => this.fileStorage.deleteFile(key)));
   }
 }

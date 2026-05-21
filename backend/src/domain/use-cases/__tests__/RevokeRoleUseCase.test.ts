@@ -12,7 +12,9 @@ describe('RevokeRoleUseCase', () => {
       auditRepo,
     );
 
-    await expect(uc.execute({ requesterId: 'r1', userId: 'u1', role: 'admin' })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      uc.execute({ requesterId: 'r1', userId: 'u1', role: 'admin' }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it('rejects member role', async () => {
@@ -22,7 +24,9 @@ describe('RevokeRoleUseCase', () => {
       auditRepo,
     );
 
-    await expect(uc.execute({ requesterId: 'r1', userId: 'u1', role: 'member' })).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      uc.execute({ requesterId: 'r1', userId: 'u1', role: 'member' }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it('rejects moderator without category', async () => {
@@ -32,7 +36,9 @@ describe('RevokeRoleUseCase', () => {
       auditRepo,
     );
 
-    await expect(uc.execute({ requesterId: 'r1', userId: 'u1', role: 'moderator' })).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      uc.execute({ requesterId: 'r1', userId: 'u1', role: 'moderator' }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it('rejects if role not found', async () => {
@@ -42,7 +48,9 @@ describe('RevokeRoleUseCase', () => {
       auditRepo,
     );
 
-    await expect(uc.execute({ requesterId: 'r1', userId: 'u1', role: 'moderator', categoryId: 'c1' })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      uc.execute({ requesterId: 'r1', userId: 'u1', role: 'moderator', categoryId: 'c1' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('revokes role', async () => {
@@ -50,7 +58,10 @@ describe('RevokeRoleUseCase', () => {
     const createAudit = vi.fn().mockResolvedValue(undefined);
     const uc = new RevokeRoleUseCase(
       {
-        findByUserId: vi.fn().mockResolvedValueOnce([{ role: 'admin', categoryId: null }]).mockResolvedValueOnce([{ role: 'moderator', categoryId: 'c1' }]),
+        findByUserId: vi
+          .fn()
+          .mockResolvedValueOnce([{ role: 'admin', categoryId: null }])
+          .mockResolvedValueOnce([{ role: 'moderator', categoryId: 'c1' }]),
         revokeRole,
       } as any,
       { canAssignModerator: vi.fn().mockReturnValue(true) } as any,

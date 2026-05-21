@@ -29,7 +29,9 @@
     "fastify-plugin": "^5.0.0",
     "ioredis": "^5.10.1",
     "nodemailer": "^6.10.1",
+    "pino-roll": "^4.0.0",
     "postgres": "^3.4.0",
+    "sharp": "^0.34.4",
     "socket.io": "^4.8.3"
   },
   "devDependencies": {

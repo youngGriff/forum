@@ -42,7 +42,14 @@ export const createForumUseCases = (infra: Infrastructure) => {
       reportRepository,
       moderationAuditRepository,
     },
-    services: { fileStorage, logger, permissionService, notificationService, realtimeService },
+    services: {
+      fileStorage,
+      fileTransformationService,
+      logger,
+      permissionService,
+      notificationService,
+      realtimeService,
+    },
     uow,
   } = infra;
 
@@ -157,6 +164,7 @@ export const createForumUseCases = (infra: Infrastructure) => {
   const uploadPostImageUseCase = new UploadPostImageUseCase(
     banRepository,
     fileStorage,
+    fileTransformationService,
     fileRepository,
     env.storage.bucket,
     logger,

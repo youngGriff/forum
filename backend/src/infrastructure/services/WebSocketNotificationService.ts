@@ -98,18 +98,14 @@ export class WebSocketNotificationService implements INotificationService {
   }
 
   async notifyModeration(dto: ModerationNotificationDTO): Promise<void> {
-    await this.notifyUser(
-      dto.recipientId,
-      'moderation',
-      {
-        action: dto.action,
-        reason: dto.reason,
-        expiresAt: dto.expiresAt ?? null,
-        threadId: dto.threadId,
-        postId: dto.postId,
-        threadTitle: dto.threadTitle,
-      },
-    );
+    await this.notifyUser(dto.recipientId, 'moderation', {
+      action: dto.action,
+      reason: dto.reason,
+      expiresAt: dto.expiresAt ?? null,
+      threadId: dto.threadId,
+      postId: dto.postId,
+      threadTitle: dto.threadTitle,
+    });
   }
 
   async notifyReportReceived(
@@ -174,9 +170,7 @@ export class WebSocketNotificationService implements INotificationService {
 
   async notifyMentions(dtos: MentionNotificationDTO[]): Promise<void> {
     const uniqueDtos = Array.from(
-      new Map(
-        dtos.map((dto) => [`${dto.recipientId}:${dto.postId}`, dto] as const),
-      ).values(),
+      new Map(dtos.map((dto) => [`${dto.recipientId}:${dto.postId}`, dto] as const)).values(),
     );
 
     if (uniqueDtos.length === 0) {
@@ -214,9 +208,7 @@ export class WebSocketNotificationService implements INotificationService {
         }),
       );
 
-      filteredDtos.push(
-        ...group.filter((dto) => eligibleRecipientIds.has(dto.recipientId)),
-      );
+      filteredDtos.push(...group.filter((dto) => eligibleRecipientIds.has(dto.recipientId)));
     }
 
     if (filteredDtos.length === 0) {

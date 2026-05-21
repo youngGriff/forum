@@ -25,23 +25,25 @@ export class GetModerationAuditLogsUseCase {
     private readonly permissionService: IPermissionService,
   ) {}
 
-  async execute(input: GetModerationAuditLogsInput): Promise<PaginatedResult<{
-    actor: PublicUser | null;
-    targetUser: PublicUser | null;
-    id: string;
-    action: ModerationAuditAction;
-    actorUserId: string;
-    targetUserId: string | null;
-    categoryId: string | null;
-    threadId: string | null;
-    postId: string | null;
-    reportId: string | null;
-    metadata: Record<string, unknown>;
-    createdAt: Date;
-    category: { id: string; name: string; slug: string } | null;
-    thread: { id: string; title: string } | null;
-    report: { id: string } | null;
-  }>> {
+  async execute(input: GetModerationAuditLogsInput): Promise<
+    PaginatedResult<{
+      actor: PublicUser | null;
+      targetUser: PublicUser | null;
+      id: string;
+      action: ModerationAuditAction;
+      actorUserId: string;
+      targetUserId: string | null;
+      categoryId: string | null;
+      threadId: string | null;
+      postId: string | null;
+      reportId: string | null;
+      metadata: Record<string, unknown>;
+      createdAt: Date;
+      category: { id: string; name: string; slug: string } | null;
+      thread: { id: string; title: string } | null;
+      report: { id: string } | null;
+    }>
+  > {
     const requesterRoles = await this.userRoleRepository.findByUserId(input.requesterId);
     const isAdmin = this.permissionService.isAdmin(requesterRoles);
     const moderatorCategoryIds = requesterRoles

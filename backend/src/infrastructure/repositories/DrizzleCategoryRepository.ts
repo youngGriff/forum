@@ -26,7 +26,10 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
         threadCount: count(threads.id),
       })
       .from(categories)
-      .leftJoin(threads, sql`${threads.categoryId} = ${categories.id} and ${threads.deletedAt} is null`)
+      .leftJoin(
+        threads,
+        sql`${threads.categoryId} = ${categories.id} and ${threads.deletedAt} is null`,
+      )
       .groupBy(categories.id)
       .orderBy(asc(categories.displayOrder), asc(categories.name))
       .limit(limit);

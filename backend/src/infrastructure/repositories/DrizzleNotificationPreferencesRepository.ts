@@ -1,11 +1,6 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { Db } from '../db';
-import {
-  mutedCategories,
-  mutedThreads,
-  notificationPreferences,
-  users,
-} from '../db/schema';
+import { mutedCategories, mutedThreads, notificationPreferences, users } from '../db/schema';
 import {
   FilterNotificationRecipientsInput,
   INotificationPreferencesRepository,
@@ -43,9 +38,7 @@ const toPreferences = (
   reaction: row?.reaction ?? DEFAULT_NOTIFICATION_PREFERENCES.reaction,
 });
 
-export class DrizzleNotificationPreferencesRepository
-  implements INotificationPreferencesRepository
-{
+export class DrizzleNotificationPreferencesRepository implements INotificationPreferencesRepository {
   constructor(private readonly db: Db) {}
 
   async getPreferences(userId: string): Promise<NotificationPreferences> {
@@ -160,7 +153,10 @@ export class DrizzleNotificationPreferencesRepository
       .leftJoin(
         mutedCategories,
         input.respectCategoryMute && input.categoryId
-          ? and(eq(mutedCategories.userId, users.id), eq(mutedCategories.categoryId, input.categoryId))
+          ? and(
+              eq(mutedCategories.userId, users.id),
+              eq(mutedCategories.categoryId, input.categoryId),
+            )
           : sql`false`,
       )
       .where(

@@ -62,9 +62,7 @@ export class GetThreadUseCase {
     const quotedPosts = await this.postRepository.findByIds(quoteIds);
     const missingQuoteAuthorIds = Array.from(
       new Set(
-        quotedPosts
-          .map((post) => post.authorId)
-          .filter((authorId) => !authorMap.has(authorId)),
+        quotedPosts.map((post) => post.authorId).filter((authorId) => !authorMap.has(authorId)),
       ),
     );
     const missingQuoteAuthors =

@@ -28,6 +28,7 @@ import { MarkdownContent } from './MarkdownContent';
 import { getMentionSuggestions } from '../../api/users.api';
 import { PublicUser } from '../../api/types';
 import { normalizeApiError } from '../../lib/apiErrors';
+import { getAvatarUrl } from '../../lib/avatar';
 
 type MarkdownEditorProps = {
   value: string;
@@ -600,7 +601,11 @@ export const MarkdownEditor = ({
                 <>
                   <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/5 text-xs font-semibold text-cyan-200">
                     {user.avatarUrl ? (
-                      <img src={user.avatarUrl} alt={user.username} className="h-full w-full object-cover" />
+                      <img
+                        src={getAvatarUrl(user.avatarUrl, 'preview') ?? user.avatarUrl}
+                        alt={user.username}
+                        className="h-full w-full object-cover"
+                      />
                     ) : (
                       user.username[0]?.toUpperCase() ?? '?'
                     )}
