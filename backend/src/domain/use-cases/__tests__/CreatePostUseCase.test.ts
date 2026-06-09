@@ -36,7 +36,7 @@ describe('CreatePostUseCase', () => {
     ...overrides,
   });
 
-  const author: PublicUser = { id: 'author-1', username: 'alice', avatarUrl: null };
+  const author: PublicUser = { id: 'author-1', username: 'alice', avatar: null };
 
   it('rejects quote ids from another thread', async () => {
     const foreignQuote = makePost({ threadId: 'thread-2' });

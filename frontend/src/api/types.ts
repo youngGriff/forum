@@ -1,7 +1,14 @@
+export type AvatarVariant = 'original' | 'preview' | 'small';
+
+export type AvatarPayload = {
+  fileType: number;
+  variants: Record<string, string>;
+};
+
 export type PublicUser = {
   id: string;
   username: string;
-  avatarUrl: string | null;
+  avatar: AvatarPayload | null;
 };
 
 export type Role = 'admin' | 'moderator';
@@ -46,7 +53,7 @@ export type AccountProfileResponse = {
       id: string;
       email: string;
       username: string;
-      avatarUrl: string | null;
+      avatar: AvatarPayload | null;
       emailVerifiedAt: string | null;
       createdAt: string;
     };
@@ -189,7 +196,7 @@ export type ChangePasswordResponse = {
 
 export type AvatarUploadResponse = {
   data: {
-    avatarUrl: string;
+    avatar: AvatarPayload;
   };
 };
 

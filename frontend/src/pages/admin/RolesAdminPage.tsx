@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from '../../components/ui/select';
 import { normalizeApiError } from '../../lib/apiErrors';
-import { getAvatarUrl } from '../../lib/avatar';
+import { getAvatarVariantUrl } from '../../lib/avatar';
 
 export const RolesAdminPage = () => {
   const queryClient = useQueryClient();
@@ -100,9 +100,13 @@ export const RolesAdminPage = () => {
                 renderValue={(item) => item.username}
                 renderItem={(u) => (
                   <div className="flex w-full min-w-0 items-center gap-2">
-                    {u.avatarUrl ? (
+                    {u.avatar ? (
                       <img
-                        src={getAvatarUrl(u.avatarUrl, 'preview') ?? u.avatarUrl}
+                        src={
+                          getAvatarVariantUrl(u.avatar, 'preview') ??
+                          getAvatarVariantUrl(u.avatar, 'original') ??
+                          undefined
+                        }
                         alt={u.username}
                         className="h-6 w-6 shrink-0 rounded-full object-cover"
                       />

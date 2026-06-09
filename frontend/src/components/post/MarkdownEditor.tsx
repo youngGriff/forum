@@ -28,7 +28,7 @@ import { MarkdownContent } from './MarkdownContent';
 import { getMentionSuggestions } from '../../api/users.api';
 import { PublicUser } from '../../api/types';
 import { normalizeApiError } from '../../lib/apiErrors';
-import { getAvatarUrl } from '../../lib/avatar';
+import { getAvatarVariantUrl } from '../../lib/avatar';
 
 type MarkdownEditorProps = {
   value: string;
@@ -600,9 +600,13 @@ export const MarkdownEditor = ({
               renderItem={(user) => (
                 <>
                   <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/5 text-xs font-semibold text-cyan-200">
-                    {user.avatarUrl ? (
+                    {user.avatar ? (
                       <img
-                        src={getAvatarUrl(user.avatarUrl, 'preview') ?? user.avatarUrl}
+                        src={
+                          getAvatarVariantUrl(user.avatar, 'preview') ??
+                          getAvatarVariantUrl(user.avatar, 'original') ??
+                          undefined
+                        }
                         alt={user.username}
                         className="h-full w-full object-cover"
                       />

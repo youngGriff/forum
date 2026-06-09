@@ -46,7 +46,7 @@ export class GetPublicUserActivityUseCase {
         user: {
           id: user.id,
           username: user.username,
-          avatarUrl: user.avatarUrl,
+          avatar: user.avatar,
           createdAt: user.createdAt,
         },
         type: input.type,
@@ -65,7 +65,7 @@ export class GetPublicUserActivityUseCase {
       user: {
         id: user.id,
         username: user.username,
-        avatarUrl: user.avatarUrl,
+        avatar: user.avatar,
         createdAt: user.createdAt,
       },
       type: input.type,

@@ -7,6 +7,7 @@ import { ActivityCategoryFilter } from '../../domain/types/ActivityCategoryFilte
 import { Pagination, PaginatedResult } from '../../domain/types/Pagination';
 import { ForumHomeThread } from '../../domain/types/ForumHomeThread';
 import { PublicProfileThread } from '../../domain/types/PublicProfileThread';
+import { toUserAvatarPayload } from './userAvatarPayload';
 
 export class DrizzleThreadRepository implements IThreadRepository {
   constructor(private readonly db: Db) {}
@@ -174,7 +175,8 @@ export class DrizzleThreadRepository implements IThreadRepository {
         author: {
           id: users.id,
           username: users.username,
-          avatarUrl: files.publicUrl,
+          avatarPublicUrl: files.publicUrl,
+          avatarFileType: files.type,
         },
       })
       .from(threads)
@@ -189,7 +191,7 @@ export class DrizzleThreadRepository implements IThreadRepository {
       author: {
         id: row.author.id,
         username: row.author.username,
-        avatarUrl: row.author.avatarUrl,
+        avatar: toUserAvatarPayload(row.author.avatarFileType, row.author.avatarPublicUrl),
       },
     }));
   }
@@ -218,7 +220,8 @@ export class DrizzleThreadRepository implements IThreadRepository {
         author: {
           id: users.id,
           username: users.username,
-          avatarUrl: files.publicUrl,
+          avatarPublicUrl: files.publicUrl,
+          avatarFileType: files.type,
         },
       })
       .from(threads)
@@ -239,7 +242,7 @@ export class DrizzleThreadRepository implements IThreadRepository {
       author: {
         id: row.author.id,
         username: row.author.username,
-        avatarUrl: row.author.avatarUrl,
+        avatar: toUserAvatarPayload(row.author.avatarFileType, row.author.avatarPublicUrl),
       },
     }));
   }

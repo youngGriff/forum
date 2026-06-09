@@ -3,6 +3,7 @@ import { Db } from '../db';
 import { categories, files, threadSubscriptions, threads, users } from '../db/schema';
 import { IThreadSubscriptionRepository } from '../../domain/repositories/IThreadSubscriptionRepository';
 import { SubscribedThread } from '../../domain/types/SubscribedThread';
+import { toUserAvatarPayload } from './userAvatarPayload';
 
 export class DrizzleThreadSubscriptionRepository implements IThreadSubscriptionRepository {
   constructor(private readonly db: Db) {}
@@ -56,7 +57,8 @@ export class DrizzleThreadSubscriptionRepository implements IThreadSubscriptionR
         author: {
           id: users.id,
           username: users.username,
-          avatarUrl: files.publicUrl,
+          avatarPublicUrl: files.publicUrl,
+          avatarFileType: files.type,
         },
       })
       .from(threadSubscriptions)
@@ -73,7 +75,7 @@ export class DrizzleThreadSubscriptionRepository implements IThreadSubscriptionR
       author: {
         id: row.author.id,
         username: row.author.username,
-        avatarUrl: row.author.avatarUrl,
+        avatar: toUserAvatarPayload(row.author.avatarFileType, row.author.avatarPublicUrl),
       },
     }));
   }

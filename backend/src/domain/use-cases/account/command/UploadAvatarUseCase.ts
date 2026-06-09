@@ -5,6 +5,7 @@ import { IFileRepository } from '../../../repositories/IFileRepository';
 import { IFileTransformationService } from '../../../services/IFileTransformationService';
 import { ILogger } from '../../../services/ILogger';
 import { FileType, FileVariantName, type File } from '../../../entities/File';
+import { UserAvatarPayload } from '../../../entities/User';
 import { getAvatarBasePath, getAvatarUrl, getAvatarVariantPathFromOriginal } from '../../../utils/avatarPath';
 
 export type UploadAvatarInput = {
@@ -17,7 +18,7 @@ export type UploadAvatarInput = {
 };
 
 export type UploadAvatarOutput = {
-  avatarUrl: string;
+  avatar: UserAvatarPayload;
 };
 
 export class UploadAvatarUseCase {
@@ -66,22 +67,43 @@ export class UploadAvatarUseCase {
         fileType: FileType.UserAvatar,
         sourceBuffer: input.file.buffer,
       });
-      for (const [variantName, variantFile] of Object.entries(transformedVariants)) {
-        if (!variantFile) {
-          continue;
-        }
+      const variantUrls: Record<string, string> = {
+        [FileVariantName.Original]: storedFile.url,
+      };
+      const variantUploads = Object.entries(transformedVariants).flatMap(
+        ([variantName, variantFile]) => {
+          if (!variantFile) {
+            return [];
+          }
 
-        const variantKey = getAvatarVariantPathFromOriginal(
-          originalKey,
-          variantName as FileVariantName,
+          const variantKey = getAvatarVariantPathFromOriginal(
+            originalKey,
+            variantName as FileVariantName,
+          );
+
+          return [
+            {
+              variantName,
+              key: variantKey,
+              body: variantFile.buffer,
+              contentType: variantFile.contentType,
+            },
+          ];
+        },
+      );
+      if (variantUploads.length > 0) {
+        const uploadedVariants = await this.fileStorage.putManyFiles(
+          variantUploads.map((upload) => ({
+            key: upload.key,
+            body: upload.body,
+            contentType: upload.contentType,
+            cacheControl: 'public, max-age=31536000, immutable',
+          })),
         );
-        await this.fileStorage.putFile({
-          key: variantKey,
-          body: variantFile.buffer,
-          contentType: variantFile.contentType,
-          cacheControl: 'public, max-age=31536000, immutable',
-        });
-        uploadedVariantKeys.push(variantKey);
+        uploadedVariantKeys.push(...uploadedVariants.map((file) => file.key));
+        for (const upload of variantUploads) {
+          variantUrls[upload.variantName] = this.fileStorage.getPublicUrl(upload.key);
+        }
       }
 
       await this.userRepository.updateProfile(user.id, {
@@ -93,7 +115,10 @@ export class UploadAvatarUseCase {
       }
 
       return {
-        avatarUrl: storedFile.url,
+        avatar: {
+          fileType: FileType.UserAvatar,
+          variants: variantUrls,
+        },
       };
     } catch (error) {
       await this.cleanupVariantUploads(uploadedVariantKeys);

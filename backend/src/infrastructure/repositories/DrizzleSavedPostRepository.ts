@@ -3,6 +3,7 @@ import { Db } from '../db';
 import { categories, files, posts, savedPosts, threads, users } from '../db/schema';
 import { ISavedPostRepository } from '../../domain/repositories/ISavedPostRepository';
 import { SavedPost } from '../../domain/types/SavedPost';
+import { toUserAvatarPayload } from './userAvatarPayload';
 
 export class DrizzleSavedPostRepository implements ISavedPostRepository {
   constructor(private readonly db: Db) {}
@@ -57,7 +58,8 @@ export class DrizzleSavedPostRepository implements ISavedPostRepository {
         author: {
           id: users.id,
           username: users.username,
-          avatarUrl: files.publicUrl,
+          avatarPublicUrl: files.publicUrl,
+          avatarFileType: files.type,
         },
       })
       .from(savedPosts)
@@ -75,7 +77,7 @@ export class DrizzleSavedPostRepository implements ISavedPostRepository {
       author: {
         id: row.author.id,
         username: row.author.username,
-        avatarUrl: row.author.avatarUrl,
+        avatar: toUserAvatarPayload(row.author.avatarFileType, row.author.avatarPublicUrl),
       },
     }));
   }

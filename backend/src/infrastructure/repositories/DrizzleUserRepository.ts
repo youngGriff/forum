@@ -3,6 +3,7 @@ import { Db } from '../db';
 import { files, users } from '../db/schema';
 import { CreateUserDTO, IUserRepository } from '../../domain/repositories/IUserRepository';
 import { PublicUser, User } from '../../domain/entities/User';
+import { toUserAvatarPayload } from './userAvatarPayload';
 
 export class DrizzleUserRepository implements IUserRepository {
   constructor(private readonly db: Db) {}
@@ -14,7 +15,8 @@ export class DrizzleUserRepository implements IUserRepository {
         email: users.email,
         username: users.username,
         passwordHash: users.passwordHash,
-        avatarUrl: files.publicUrl,
+        avatarPublicUrl: files.publicUrl,
+        avatarFileType: files.type,
         avatarFileId: users.avatarFileId,
         emailVerifiedAt: users.emailVerifiedAt,
         deletedAt: users.deletedAt,
@@ -26,7 +28,24 @@ export class DrizzleUserRepository implements IUserRepository {
       .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
       .where(and(eq(users.id, id), isNull(users.deletedAt)))
       .limit(1);
-    return rows[0] ?? null;
+    const row = rows[0];
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      email: row.email,
+      username: row.username,
+      passwordHash: row.passwordHash,
+      avatar: toUserAvatarPayload(row.avatarFileType, row.avatarPublicUrl),
+      avatarFileId: row.avatarFileId,
+      emailVerifiedAt: row.emailVerifiedAt,
+      deletedAt: row.deletedAt,
+      deletedBy: row.deletedBy,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
   }
 
   async findByEmail(email: string): Promise<User | null> {
@@ -36,7 +55,8 @@ export class DrizzleUserRepository implements IUserRepository {
         email: users.email,
         username: users.username,
         passwordHash: users.passwordHash,
-        avatarUrl: files.publicUrl,
+        avatarPublicUrl: files.publicUrl,
+        avatarFileType: files.type,
         avatarFileId: users.avatarFileId,
         emailVerifiedAt: users.emailVerifiedAt,
         deletedAt: users.deletedAt,
@@ -48,7 +68,24 @@ export class DrizzleUserRepository implements IUserRepository {
       .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
       .where(and(eq(users.email, email), isNull(users.deletedAt)))
       .limit(1);
-    return rows[0] ?? null;
+    const row = rows[0];
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      email: row.email,
+      username: row.username,
+      passwordHash: row.passwordHash,
+      avatar: toUserAvatarPayload(row.avatarFileType, row.avatarPublicUrl),
+      avatarFileId: row.avatarFileId,
+      emailVerifiedAt: row.emailVerifiedAt,
+      deletedAt: row.deletedAt,
+      deletedBy: row.deletedBy,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
   }
 
   async findByUsername(username: string): Promise<User | null> {
@@ -58,7 +95,8 @@ export class DrizzleUserRepository implements IUserRepository {
         email: users.email,
         username: users.username,
         passwordHash: users.passwordHash,
-        avatarUrl: files.publicUrl,
+        avatarPublicUrl: files.publicUrl,
+        avatarFileType: files.type,
         avatarFileId: users.avatarFileId,
         emailVerifiedAt: users.emailVerifiedAt,
         deletedAt: users.deletedAt,
@@ -70,7 +108,24 @@ export class DrizzleUserRepository implements IUserRepository {
       .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
       .where(and(eq(users.username, username), isNull(users.deletedAt)))
       .limit(1);
-    return rows[0] ?? null;
+    const row = rows[0];
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      email: row.email,
+      username: row.username,
+      passwordHash: row.passwordHash,
+      avatar: toUserAvatarPayload(row.avatarFileType, row.avatarPublicUrl),
+      avatarFileId: row.avatarFileId,
+      emailVerifiedAt: row.emailVerifiedAt,
+      deletedAt: row.deletedAt,
+      deletedBy: row.deletedBy,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
   }
 
   async findPublicByIds(ids: string[]): Promise<PublicUser[]> {
@@ -82,11 +137,19 @@ export class DrizzleUserRepository implements IUserRepository {
       .select({
         id: users.id,
         username: users.username,
-        avatarUrl: files.publicUrl,
+        avatarPublicUrl: files.publicUrl,
+        avatarFileType: files.type,
       })
       .from(users)
       .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
-      .where(inArray(users.id, ids));
+      .where(inArray(users.id, ids))
+      .then((rows) =>
+        rows.map((row) => ({
+          id: row.id,
+          username: row.username,
+          avatar: toUserAvatarPayload(row.avatarFileType, row.avatarPublicUrl),
+        })),
+      );
   }
 
   async searchPublicByUsernamePrefix(query: string, limit: number): Promise<PublicUser[]> {
@@ -94,13 +157,21 @@ export class DrizzleUserRepository implements IUserRepository {
       .select({
         id: users.id,
         username: users.username,
-        avatarUrl: files.publicUrl,
+        avatarPublicUrl: files.publicUrl,
+        avatarFileType: files.type,
       })
       .from(users)
       .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
       .where(and(isNull(users.deletedAt), ilike(users.username, `${query}%`)))
       .orderBy(sql`char_length(${users.username})`, asc(users.username))
-      .limit(limit);
+      .limit(limit)
+      .then((rows) =>
+        rows.map((row) => ({
+          id: row.id,
+          username: row.username,
+          avatar: toUserAvatarPayload(row.avatarFileType, row.avatarPublicUrl),
+        })),
+      );
   }
 
   async findPublicByUsernames(usernames: string[]): Promise<PublicUser[]> {
@@ -112,11 +183,19 @@ export class DrizzleUserRepository implements IUserRepository {
       .select({
         id: users.id,
         username: users.username,
-        avatarUrl: files.publicUrl,
+        avatarPublicUrl: files.publicUrl,
+        avatarFileType: files.type,
       })
       .from(users)
       .leftJoin(files, and(eq(users.avatarFileId, files.id), isNull(files.deletedAt)))
-      .where(and(inArray(users.username, usernames), isNull(users.deletedAt)));
+      .where(and(inArray(users.username, usernames), isNull(users.deletedAt)))
+      .then((rows) =>
+        rows.map((row) => ({
+          id: row.id,
+          username: row.username,
+          avatar: toUserAvatarPayload(row.avatarFileType, row.avatarPublicUrl),
+        })),
+      );
   }
 
   async create(dto: CreateUserDTO): Promise<User> {
@@ -131,7 +210,7 @@ export class DrizzleUserRepository implements IUserRepository {
       .returning();
     return {
       ...rows[0],
-      avatarUrl: null,
+      avatar: null,
     };
   }
 

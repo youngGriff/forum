@@ -70,7 +70,7 @@ describe('CreateThreadUseCase', () => {
       updatedAt: new Date(),
     });
     const subscribe = vi.fn().mockResolvedValue(undefined);
-    const author = { id: 'user-1', username: 'alice', avatarUrl: null };
+    const author = { id: 'user-1', username: 'alice', avatar: null };
 
     const uow = {
       categoryRepository: { findById: vi.fn().mockResolvedValue({ id: 'cat-1' }) },

@@ -14,7 +14,8 @@ const toAltText = (originalName: string) => {
   return normalized.slice(0, 80) || 'image';
 };
 
-const toInlineMarkdown = (altText: string, url: string) => `![${altText}](${url})`;
+const toLinkedPreviewMarkdown = (altText: string, previewUrl: string, originalUrl: string) =>
+  `[![${altText}](${previewUrl})](${originalUrl})`;
 
 export type UploadPostImageInput = {
   userId: string;
@@ -76,28 +77,44 @@ export class UploadPostImageUseCase {
         fileType: FileType.PostImageAttachment,
         sourceBuffer: input.file.buffer,
       });
-      for (const [variantName, variantFile] of Object.entries(transformedVariants)) {
-        if (!variantFile) {
-          continue;
-        }
+      const variantUrls: Partial<Record<FileVariantName, string>> = {};
+      const variantUploads = Object.entries(transformedVariants).flatMap(
+        ([variantName, variantFile]) => {
+          if (!variantFile) {
+            return [];
+          }
 
-        const variantKey = getAvatarVariantPathFromOriginal(
-          originalKey,
-          variantName as FileVariantName,
+          return [
+            {
+              variantName: variantName as FileVariantName,
+              key: getAvatarVariantPathFromOriginal(originalKey, variantName as FileVariantName),
+              body: variantFile.buffer,
+              contentType: variantFile.contentType,
+            },
+          ];
+        },
+      );
+      if (variantUploads.length > 0) {
+        const uploadedVariants = await this.fileStorage.putManyFiles(
+          variantUploads.map((upload) => ({
+            key: upload.key,
+            body: upload.body,
+            contentType: upload.contentType,
+            cacheControl: 'public, max-age=31536000, immutable',
+            contentDisposition: 'inline',
+          })),
         );
-        await this.fileStorage.putFile({
-          key: variantKey,
-          body: variantFile.buffer,
-          contentType: variantFile.contentType,
-          cacheControl: 'public, max-age=31536000, immutable',
-          contentDisposition: 'inline',
-        });
-        uploadedVariantKeys.push(variantKey);
+        uploadedVariantKeys.push(...uploadedVariants.map((file) => file.key));
+        for (const upload of variantUploads) {
+          variantUrls[upload.variantName] = this.fileStorage.getPublicUrl(upload.key);
+        }
       }
+
+      const previewUrl = variantUrls[FileVariantName.Preview] ?? storedFile.url;
 
       return {
         url: storedFile.url,
-        markdown: toInlineMarkdown(altText, storedFile.url),
+        markdown: toLinkedPreviewMarkdown(altText, previewUrl, storedFile.url),
         altText,
       };
     } catch (error) {

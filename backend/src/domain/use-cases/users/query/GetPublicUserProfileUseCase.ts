@@ -38,7 +38,7 @@ export class GetPublicUserProfileUseCase {
       user: {
         id: user.id,
         username: user.username,
-        avatarUrl: user.avatarUrl,
+        avatar: user.avatar,
         createdAt: user.createdAt,
       },
       badges: {

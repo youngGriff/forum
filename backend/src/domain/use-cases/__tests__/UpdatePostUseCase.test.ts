@@ -35,7 +35,7 @@ describe('UpdatePostUseCase', () => {
     ...overrides,
   });
 
-  const author: PublicUser = { id: 'user-1', username: 'alice', avatarUrl: null };
+  const author: PublicUser = { id: 'user-1', username: 'alice', avatar: null };
 
   it('rejects quoted posts from another thread', async () => {
     const post = makePost();

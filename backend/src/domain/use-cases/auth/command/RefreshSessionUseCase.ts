@@ -71,5 +71,5 @@ export class RefreshSessionUseCase {
 const toPublicUser = (user: User): PublicUser => ({
   id: user.id,
   username: user.username,
-  avatarUrl: user.avatarUrl,
+  avatar: user.avatar,
 });

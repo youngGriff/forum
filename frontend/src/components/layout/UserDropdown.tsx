@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, ChevronDown, LogOut, Settings } from 'lucide-react';
 import { PublicUser } from '../../api/types';
-import { getAvatarUrl } from '../../lib/avatar';
+import { getAvatarVariantUrl } from '../../lib/avatar';
 import { LogoutButton } from './LogoutButton';
 
 export const UserDropdown = ({ user }: { user: NonNullable<PublicUser> }) => {
@@ -31,9 +31,14 @@ export const UserDropdown = ({ user }: { user: NonNullable<PublicUser> }) => {
         onClick={() => setIsOpen((prev) => !prev)}
         className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3 text-white/80 transition hover:border-cyan-300/20 hover:text-cyan-200 sm:inline-flex"
       >
-        {user.avatarUrl ? (
+        {user.avatar ? (
           <img
-            src={getAvatarUrl(user.avatarUrl, 'small') ?? user.avatarUrl}
+            src={
+              getAvatarVariantUrl(user.avatar, 'small') ??
+              getAvatarVariantUrl(user.avatar, 'preview') ??
+              getAvatarVariantUrl(user.avatar, 'original') ??
+              undefined
+            }
             alt={user.username}
             className="h-7 w-7 rounded-full object-cover"
           />

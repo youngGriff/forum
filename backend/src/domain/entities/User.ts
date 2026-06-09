@@ -1,9 +1,18 @@
+import { FileVariantName } from './File';
+
+export type UserAvatarVariants = Partial<Record<FileVariantName, string>>;
+
+export type UserAvatarPayload = {
+  fileType: number;
+  variants: UserAvatarVariants;
+};
+
 export type User = {
   id: string;
   email: string;
   username: string;
   passwordHash: string;
-  avatarUrl: string | null;
+  avatar: UserAvatarPayload | null;
   avatarFileId: string | null;
   emailVerifiedAt: Date | null;
   deletedAt: Date | null;
@@ -15,5 +24,5 @@ export type User = {
 export type PublicUser = {
   id: string;
   username: string;
-  avatarUrl: string | null;
+  avatar: UserAvatarPayload | null;
 };

@@ -1,22 +1,12 @@
-export type AvatarVariant = 'original' | 'preview' | 'small';
+import { AvatarPayload, AvatarVariant } from '../api/types';
 
-const VARIANT_SEGMENT_PATTERN = /\/(original|preview|small)(?=([?#]|$))/;
-
-export const getAvatarUrl = (
-  avatarUrl: string | null | undefined,
+export const getAvatarVariantUrl = (
+  avatar: AvatarPayload | null | undefined,
   variant: AvatarVariant,
 ): string | null => {
-  if (!avatarUrl) {
+  if (!avatar) {
     return null;
   }
 
-  if (avatarUrl.startsWith('blob:') || avatarUrl.startsWith('data:')) {
-    return avatarUrl;
-  }
-
-  if (!VARIANT_SEGMENT_PATTERN.test(avatarUrl)) {
-    return avatarUrl;
-  }
-
-  return avatarUrl.replace(VARIANT_SEGMENT_PATTERN, `/${variant}`);
+  return avatar.variants[variant] ?? null;
 };

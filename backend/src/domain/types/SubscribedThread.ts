@@ -1,3 +1,5 @@
+import { PublicUser } from '../entities/User';
+
 export type SubscribedThread = {
   id: string;
   title: string;
@@ -11,9 +13,5 @@ export type SubscribedThread = {
     name: string;
     slug: string;
   };
-  author: {
-    id: string;
-    username: string;
-    avatarUrl: string | null;
-  };
+  author: PublicUser;
 };

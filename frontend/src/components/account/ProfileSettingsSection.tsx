@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { getAccountProfile, updateAccountProfile, uploadAvatar } from '../../api/auth.api';
 import { authStore } from '../../store/authStore';
 import { normalizeApiError } from '../../lib/apiErrors';
-import { getAvatarUrl } from '../../lib/avatar';
+import { getAvatarVariantUrl } from '../../lib/avatar';
 import { queryKeys } from '../../lib/queryKeys';
 import { accountProfileSettingsSchema, AccountProfileSettingsFormValues } from '../../schemas/authSchemas';
 import { FormWrapper } from '../ui/form-wrapper/form-wrapper';
@@ -31,7 +31,9 @@ export const ProfileSettingsSection = ({ profile }: { profile: any }) => {
 
   const watchedUsername = profileForm.watch('username');
   const displayedAvatarUrl =
-    pendingAvatarPreviewUrl ?? getAvatarUrl(profile?.user.avatarUrl, 'preview');
+    pendingAvatarPreviewUrl ??
+    getAvatarVariantUrl(profile?.user.avatar, 'preview') ??
+    getAvatarVariantUrl(profile?.user.avatar, 'original');
   const trimmedUsername = watchedUsername.trim();
   const isUsernameDirty = profile ? trimmedUsername !== profile.user.username : false;
   const hasPendingAvatar = Boolean(pendingAvatarFile);
@@ -78,7 +80,7 @@ export const ProfileSettingsSection = ({ profile }: { profile: any }) => {
         user: {
           id: result.data.user.id,
           username: result.data.user.username,
-          avatarUrl: result.data.user.avatarUrl,
+          avatar: result.data.user.avatar,
         },
         activeBan: result.data.activeBan,
         permissions: result.data.permissions,

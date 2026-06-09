@@ -74,10 +74,10 @@ describe('GetThreadUseCase', () => {
         findPublicByIds: vi
           .fn()
           .mockResolvedValueOnce([
-            { id: 'user-1', username: 'thread-author', avatarUrl: null },
-            { id: 'user-2', username: 'reply-author', avatarUrl: null },
+            { id: 'user-1', username: 'thread-author', avatar: null },
+            { id: 'user-2', username: 'reply-author', avatar: null },
           ])
-          .mockResolvedValueOnce([{ id: 'user-3', username: 'quoted-author', avatarUrl: null }]),
+          .mockResolvedValueOnce([{ id: 'user-3', username: 'quoted-author', avatar: null }]),
       } as any,
       { getSummaryMany: vi.fn().mockResolvedValue(new Map()) } as any,
       { isSubscribed: vi.fn().mockResolvedValue(false) } as any,

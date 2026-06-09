@@ -6,7 +6,7 @@ import { getCategories, searchPosts, searchThreads } from '../api/threads.api';
 import { PostSearchResult, PublicUser } from '../api/types';
 import { getMentionSuggestions } from '../api/users.api';
 import { AutocompleteInput } from '../components/ui/autocomplete';
-import { getAvatarUrl } from '../lib/avatar';
+import { getAvatarVariantUrl } from '../lib/avatar';
 import { queryKeys } from '../lib/queryKeys';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -336,9 +336,13 @@ export const SearchPage = () => {
             renderValue={(user) => user.username}
             renderItem={(user) => (
               <div className="flex w-full min-w-0 items-center gap-2">
-                {user.avatarUrl ? (
+                {user.avatar ? (
                   <img
-                    src={getAvatarUrl(user.avatarUrl, 'preview') ?? user.avatarUrl}
+                    src={
+                      getAvatarVariantUrl(user.avatar, 'preview') ??
+                      getAvatarVariantUrl(user.avatar, 'original') ??
+                      undefined
+                    }
                     alt={user.username}
                     className="h-6 w-6 shrink-0 rounded-full object-cover"
                   />

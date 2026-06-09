@@ -2,12 +2,13 @@ import { NotFoundError } from '../../../errors';
 import { IBanRepository } from '../../../repositories/IBanRepository';
 import { IUserRepository } from '../../../repositories/IUserRepository';
 import { IUserRoleRepository } from '../../../repositories/IUserRoleRepository';
+import { UserAvatarPayload } from '../../../entities/User';
 
 export type CurrentUserResult = {
   user: {
     id: string;
     username: string;
-    avatarUrl: string | null;
+    avatar: UserAvatarPayload | null;
   };
   activeBan: {
     reason: string;
@@ -41,7 +42,7 @@ export class GetCurrentUserUseCase {
       user: {
         id: user.id,
         username: user.username,
-        avatarUrl: user.avatarUrl,
+        avatar: user.avatar,
       },
       activeBan: activeBan
         ? {

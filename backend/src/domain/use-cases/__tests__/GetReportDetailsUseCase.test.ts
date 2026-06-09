@@ -54,9 +54,9 @@ describe('GetReportDetailsUseCase', () => {
       } as any,
       {
         findPublicByIds: vi.fn().mockResolvedValue([
-          { id: 'u2', username: 'reporter', avatarUrl: null },
-          { id: 'u3', username: 'author', avatarUrl: null },
-          { id: 'u4', username: 'mod', avatarUrl: null },
+          { id: 'u2', username: 'reporter', avatar: null },
+          { id: 'u3', username: 'author', avatar: null },
+          { id: 'u4', username: 'mod', avatar: null },
         ]),
       } as any,
       { findByUserId: vi.fn().mockResolvedValue([{ role: 'moderator', categoryId: 'c1' }]) } as any,

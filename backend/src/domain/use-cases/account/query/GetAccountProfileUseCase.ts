@@ -2,13 +2,14 @@ import { NotFoundError } from '../../../errors';
 import { IBanRepository } from '../../../repositories/IBanRepository';
 import { IUserRepository } from '../../../repositories/IUserRepository';
 import { IUserRoleRepository } from '../../../repositories/IUserRoleRepository';
+import { UserAvatarPayload } from '../../../entities/User';
 
 export type AccountProfileResult = {
   user: {
     id: string;
     email: string;
     username: string;
-    avatarUrl: string | null;
+    avatar: UserAvatarPayload | null;
     emailVerifiedAt: Date | null;
     createdAt: Date;
   };
@@ -45,7 +46,7 @@ export class GetAccountProfileUseCase {
         id: user.id,
         email: user.email,
         username: user.username,
-        avatarUrl: user.avatarUrl,
+        avatar: user.avatar,
         emailVerifiedAt: user.emailVerifiedAt,
         createdAt: user.createdAt,
       },
