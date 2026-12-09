@@ -120,7 +120,7 @@ const plugin: FastifyPluginAsync<SocketIoPluginOptions> = async (fastify, option
 
   options.realtimeService.attachServer(io);
 
-  io.use(async (socket, next) => {
+  io.use((socket, next) => {
     const cookies = parseCookieHeader(socket.handshake.headers.cookie);
     const accessToken = cookies.accessToken;
 
@@ -131,7 +131,7 @@ const plugin: FastifyPluginAsync<SocketIoPluginOptions> = async (fastify, option
     }
 
     try {
-      const payload = await fastify.jwt.verify<{ id: string }>(accessToken);
+      const payload = fastify.jwt.verify<{ id: string }>(accessToken);
       socket.data.userId = typeof payload.id === 'string' ? payload.id : null;
     } catch {
       socket.data.userId = null;

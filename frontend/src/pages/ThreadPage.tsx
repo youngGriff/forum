@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Bookmark, Quote } from 'lucide-react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   createPost,
   deletePost,
@@ -15,40 +14,22 @@ import {
 import { deleteThread } from '../api/threads.api';
 import { lockThread, pinThread, unlockThread, unpinThread } from '../api/moderation.api';
 import { muteThreadNotifications, unmuteThreadNotifications } from '../api/notifications.api';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '../components/ui/alert-dialog';
+import type { PostItem } from '../api/types';
 import { Button } from '../components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../components/ui/dialog';
-import { Textarea } from '../components/ui/textarea';
-import { queryKeys } from '../lib/queryKeys';
-import { authStore } from '../store/authStore';
-import { wsStore } from '../store/wsStore';
-import { useCanModerateCategory } from '../store/useCanModerateCategory';
-import { normalizeApiError } from '../lib/apiErrors';
+import { PaginationControls } from '../components/ui/pagination-controls';
+import { ReplyComposer } from '../components/thread/ReplyComposer';
+import { ReportPostDialog } from '../components/thread/ReportPostDialog';
+import { ThreadFollowCard } from '../components/thread/ThreadFollowCard';
+import { ThreadHeader } from '../components/thread/ThreadHeader';
+import { ThreadPostCard } from '../components/thread/ThreadPostCard';
 import { useLocalStorageDraft } from '../hooks/useLocalStorageDraft';
 import { usePostReaction } from '../hooks/usePostReaction';
 import { useThreadSubscription } from '../hooks/useThreadSubscription';
-import { PostReactions } from '../components/post/PostReactions';
-import { MarkdownEditor } from '../components/post/MarkdownEditor';
-import { MarkdownContent } from '../components/post/MarkdownContent';
-import { PaginationControls } from '../components/ui/pagination-controls';
-import { getAvatarVariantUrl } from '../lib/avatar';
+import { normalizeApiError } from '../lib/apiErrors';
+import { queryKeys } from '../lib/queryKeys';
+import { authStore } from '../store/authStore';
+import { useCanModerateCategory } from '../store/useCanModerateCategory';
+import { wsStore } from '../store/wsStore';
 
 const quotePostIntoMarkdown = (input: { authorUsername: string; content: string }) => {
   const normalizedLines = input.content
@@ -77,10 +58,10 @@ export const ThreadPage = () => {
   const queryClient = useQueryClient();
   const user = authStore((s) => s.user);
   const userId = user?.id ?? null;
-  const joinThread = wsStore((s) => s.joinThread);
-  const leaveThread = wsStore((s) => s.leaveThread);
   const activeBan = authStore((s) => s.activeBan);
   const isAdmin = authStore((s) => s.permissions.isAdmin);
+  const joinThread = wsStore((s) => s.joinThread);
+  const leaveThread = wsStore((s) => s.leaveThread);
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -104,11 +85,19 @@ export const ThreadPage = () => {
     enabled: Boolean(id),
   });
 
-  const threadLocked = Boolean(data?.data.thread.isLocked);
-  const threadPinned = Boolean(data?.data.thread.isPinned);
-  const isSubscribed = Boolean(data?.data.thread.isSubscribed);
-  const isMuted = Boolean(data?.data.thread.isMuted);
-  const editingPost = data?.data.posts.find((post) => post.id === editingPostId) ?? null;
+  const thread = data?.data.thread;
+  const category = data?.data.category;
+  const posts = data?.data.posts ?? [];
+  const threadLocked = Boolean(thread?.isLocked);
+  const threadPinned = Boolean(thread?.isPinned);
+  const isSubscribed = Boolean(thread?.isSubscribed);
+  const isMuted = Boolean(thread?.isMuted);
+  const editingPost = posts.find((post) => post.id === editingPostId) ?? null;
+  const canWrite = Boolean(userId) && !activeBan && !threadLocked;
+  const canDeleteThread =
+    Boolean(userId) && !activeBan && (Boolean(isAdmin) || thread?.authorId === userId);
+  const canModerateThisCategory = useCanModerateCategory(category?.id);
+
   const {
     value: content,
     setValue: setContent,
@@ -129,10 +118,11 @@ export const ThreadPage = () => {
     storageKey: editingPostId && id ? `thread:${id}:edit-draft:${editingPostId}` : null,
     initialValue: editingPost?.content ?? '',
   });
-  const canWrite = Boolean(userId) && !activeBan && !threadLocked;
-  const canDeleteThread =
-    Boolean(userId) && !activeBan && (Boolean(isAdmin) || data?.data.thread.authorId === userId);
-  const canModerateThisCategory = useCanModerateCategory(data?.data.category.id);
+
+  const clearActionFeedback = () => {
+    setActionError(null);
+    setActionNotice(null);
+  };
 
   const banMessage = useMemo(() => {
     if (!activeBan) return null;
@@ -212,8 +202,8 @@ export const ThreadPage = () => {
       setActionError(null);
       await queryClient.invalidateQueries({ queryKey: ['threads'] });
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
-      if (data?.data.category.slug) {
-        navigate(`/c/${data.data.category.slug}`, { replace: true });
+      if (category?.slug) {
+        navigate(`/c/${category.slug}`, { replace: true });
       } else {
         navigate('/', { replace: true });
       }
@@ -234,10 +224,8 @@ export const ThreadPage = () => {
       setActionNotice('Thread locked.');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
-      if (data?.data.category.slug) {
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.threads.all(data.data.category.slug),
-        });
+      if (category?.slug) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(category.slug) });
       }
     },
     onError: (err) => setActionError(normalizeApiError(err).message),
@@ -253,10 +241,8 @@ export const ThreadPage = () => {
       setActionNotice('Thread unlocked.');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
-      if (data?.data.category.slug) {
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.threads.all(data.data.category.slug),
-        });
+      if (category?.slug) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(category.slug) });
       }
     },
     onError: (err) => setActionError(normalizeApiError(err).message),
@@ -272,10 +258,8 @@ export const ThreadPage = () => {
       setActionNotice('Thread pinned.');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
-      if (data?.data.category.slug) {
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.threads.all(data.data.category.slug),
-        });
+      if (category?.slug) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(category.slug) });
       }
     },
     onError: (err) => setActionError(normalizeApiError(err).message),
@@ -291,10 +275,8 @@ export const ThreadPage = () => {
       setActionNotice('Thread unpinned.');
       await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(id ?? '') });
       await queryClient.invalidateQueries({ queryKey: ['moderation', 'audit'] });
-      if (data?.data.category.slug) {
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.threads.all(data.data.category.slug),
-        });
+      if (category?.slug) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.threads.all(category.slug) });
       }
     },
     onError: (err) => setActionError(normalizeApiError(err).message),
@@ -332,7 +314,7 @@ export const ThreadPage = () => {
       updatePost(
         input.postId,
         input.content,
-        data?.data.posts.find((post) => post.id === input.postId)?.quoteIds ?? [],
+        posts.find((post) => post.id === input.postId)?.quoteIds ?? [],
       ),
     onSuccess: async () => {
       setEditError(null);
@@ -368,9 +350,7 @@ export const ThreadPage = () => {
 
   const toggleThreadMuteMutation = useMutation({
     mutationFn: async (nextMuted: boolean) =>
-      nextMuted
-        ? muteThreadNotifications(id ?? '')
-        : unmuteThreadNotifications(id ?? ''),
+      nextMuted ? muteThreadNotifications(id ?? '') : unmuteThreadNotifications(id ?? ''),
     onSuccess: async (_data, nextMuted) => {
       setActionError(null);
       setActionNotice(nextMuted ? 'Thread notifications muted.' : 'Thread notifications restored.');
@@ -402,6 +382,58 @@ export const ThreadPage = () => {
     setSearchParams(next);
   };
 
+  const handleQuotePost = (post: PostItem) => {
+    const quoteBlock = quotePostIntoMarkdown({
+      authorUsername: post.author.username,
+      content: post.content,
+    });
+
+    setFormError(null);
+    setReplyQuoteIds((current) => {
+      if (current.includes(post.id) || current.length >= 5) {
+        return current;
+      }
+
+      return [...current, post.id];
+    });
+    setContent((current) => {
+      const prefix = current.trim().length > 0 ? `${current.trimEnd()}\n\n` : '';
+      return `${prefix}${quoteBlock}`;
+    });
+
+    requestAnimationFrame(() => {
+      replyTextareaRef.current?.focus();
+      replyTextareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  };
+
+  const handleReplySubmit = () => {
+    setFormError(null);
+    if (!content.trim()) {
+      setFormError('Write something first.');
+      return;
+    }
+    if (!canWrite) return;
+    createPostMutation.mutate();
+  };
+
+  const handleEditSubmit = (postId: string, nextContent: string) => {
+    setEditError(null);
+    if (!nextContent) {
+      setEditError('Write something first.');
+      return;
+    }
+    updatePostMutation.mutate({ postId, content: nextContent });
+  };
+
+  const handleReportDialogOpenChange = (open: boolean) => {
+    if (!open) {
+      setReportPostId(null);
+      setReportReason('');
+      setReportReasonError(null);
+    }
+  };
+
   useEffect(() => {
     if (previousPageRef.current !== page) {
       headerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -411,178 +443,54 @@ export const ThreadPage = () => {
 
   return (
     <div>
-      <div
-        ref={headerRef}
-        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
-      >
-        <div>
-          <h1 className="text-2xl font-semibold">{data?.data.thread.title ?? `Thread: ${id}`}</h1>
-          <p className="mt-2 text-white/70">
-            {data?.data.category.name
-              ? `In ${data.data.category.name} · ${data.data.thread.viewCount} views`
-              : 'Posts will appear here.'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {threadPinned ? (
-            <span className="rounded-full bg-cyan-400/15 px-2 py-1 text-xs text-cyan-200">
-              Pinned
-            </span>
-          ) : null}
-          {threadLocked ? (
-            <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs text-amber-200">
-              Locked
-            </span>
-          ) : null}
-
-          {canModerateThisCategory ? (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={pinMutation.isPending || unpinMutation.isPending}
-                onClick={() => {
-                  setActionError(null);
-                  setActionNotice(null);
-                  if (threadPinned) unpinMutation.mutate();
-                  else pinMutation.mutate();
-                }}
-              >
-                {threadPinned ? 'Unpin' : 'Pin'}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={lockMutation.isPending || unlockMutation.isPending}
-                onClick={() => {
-                  setActionError(null);
-                  setActionNotice(null);
-                  if (threadLocked) unlockMutation.mutate();
-                  else lockMutation.mutate();
-                }}
-              >
-                {threadLocked ? 'Unlock' : 'Lock'}
-              </Button>
-              {id ? (
-                <Link
-                  className="text-sm text-white/60 hover:text-cyan-200"
-                  to={`/moderation/audit?threadId=${id}`}
-                >
-                  History
-                </Link>
-              ) : null}
-            </>
-          ) : null}
-
-          {canDeleteThread ? (
-            <AlertDialog open={deleteThreadOpen} onOpenChange={setDeleteThreadOpen}>
-              <AlertDialogTrigger asChild>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  disabled={deleteThreadMutation.isPending}
-                  onClick={() => {
-                    setActionError(null);
-                    setActionNotice(null);
-                  }}
-                >
-                  Delete thread
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete this thread?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This action soft-deletes the thread and cannot be undone from the UI.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel asChild>
-                    <Button variant="secondary">Cancel</Button>
-                  </AlertDialogCancel>
-                  <AlertDialogAction asChild>
-                    <Button
-                      variant="destructive"
-                      disabled={deleteThreadMutation.isPending}
-                      onClick={() => {
-                        deleteThreadMutation.mutate(undefined, {
-                          onSuccess: () => setDeleteThreadOpen(false),
-                        });
-                      }}
-                    >
-                      Delete thread
-                    </Button>
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          ) : null}
-        </div>
-      </div>
+      <ThreadHeader
+        headerRef={headerRef}
+        threadId={id}
+        title={thread?.title ?? `Thread: ${id}`}
+        categoryName={category?.name}
+        viewCount={thread?.viewCount}
+        isPinned={threadPinned}
+        isLocked={threadLocked}
+        canModerate={canModerateThisCategory}
+        canDeleteThread={canDeleteThread}
+        deleteThreadOpen={deleteThreadOpen}
+        isPinPending={pinMutation.isPending || unpinMutation.isPending}
+        isLockPending={lockMutation.isPending || unlockMutation.isPending}
+        isDeletePending={deleteThreadMutation.isPending}
+        onDeleteThreadOpenChange={setDeleteThreadOpen}
+        onTogglePin={() => {
+          if (threadPinned) unpinMutation.mutate();
+          else pinMutation.mutate();
+        }}
+        onToggleLock={() => {
+          if (threadLocked) unlockMutation.mutate();
+          else lockMutation.mutate();
+        }}
+        onDeleteThread={() => {
+          deleteThreadMutation.mutate(undefined, {
+            onSuccess: () => setDeleteThreadOpen(false),
+          });
+        }}
+        onActionStart={clearActionFeedback}
+      />
       {actionError ? <p className="mt-3 text-sm text-red-400">{actionError}</p> : null}
       {actionNotice ? <p className="mt-3 text-sm text-emerald-200/90">{actionNotice}</p> : null}
 
       {user ? (
-        <section
-          className={
-            isSubscribed
-              ? 'mt-6 rounded-2xl border border-cyan-300/20 bg-cyan-400/10 p-5'
-              : 'mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5'
-          }
-        >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-cyan-300/75">Thread follow</p>
-              <h2 className="mt-2 text-lg font-semibold text-white">
-                {isSubscribed ? 'You follow this thread' : 'Stay in the loop'}
-              </h2>
-              <p className="mt-2 text-sm text-white/65">
-                {isSubscribed
-                  ? 'New replies and thread lock events from this discussion will show up in your notifications.'
-                  : 'Follow this thread to keep it in your subscriptions list and get notified about updates.'}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                type="button"
-                variant={isSubscribed ? 'default' : 'secondary'}
-                disabled={toggleSubscriptionMutation.isPending}
-                onClick={() => {
-                  setActionError(null);
-                  setActionNotice(null);
-                  toggleSubscriptionMutation.mutate({ nextSubscribed: !isSubscribed });
-                }}
-              >
-                {toggleSubscriptionMutation.isPending
-                  ? 'Updating...'
-                  : isSubscribed
-                    ? 'Following'
-                  : 'Follow thread'}
-              </Button>
-              <Button
-                type="button"
-                variant={isMuted ? 'default' : 'secondary'}
-                disabled={toggleThreadMuteMutation.isPending}
-                onClick={() => {
-                  setActionError(null);
-                  setActionNotice(null);
-                  toggleThreadMuteMutation.mutate(!isMuted);
-                }}
-              >
-                {toggleThreadMuteMutation.isPending
-                  ? 'Updating...'
-                  : isMuted
-                    ? 'Muted'
-                    : 'Mute thread'}
-              </Button>
-              <Link to="/account" className="text-sm text-white/60 transition hover:text-cyan-200">
-                View all followed threads
-              </Link>
-            </div>
-          </div>
-        </section>
+        <ThreadFollowCard
+          isSubscribed={isSubscribed}
+          isMuted={isMuted}
+          isSubscriptionPending={toggleSubscriptionMutation.isPending}
+          isMutePending={toggleThreadMuteMutation.isPending}
+          onToggleSubscription={() => {
+            clearActionFeedback();
+            toggleSubscriptionMutation.mutate({ nextSubscribed: !isSubscribed });
+          }}
+          onToggleMute={() => {
+            clearActionFeedback();
+            toggleThreadMuteMutation.mutate(!isMuted);
+          }}
+        />
       ) : null}
 
       {isLoading ? <p className="mt-6 text-white/50">Loading thread...</p> : null}
@@ -598,7 +506,7 @@ export const ThreadPage = () => {
         </div>
       ) : null}
 
-      {!isLoading && !threadErrorMessage && data?.data.posts.length === 0 ? (
+      {!isLoading && !threadErrorMessage && posts.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-8 text-center">
           <p className="text-lg text-white">No replies yet</p>
           <p className="mt-2 text-sm text-white/55">
@@ -610,266 +518,66 @@ export const ThreadPage = () => {
       ) : null}
 
       <div className="mt-6 space-y-4">
-        {data?.data.posts.map((post) => (
-          <article
+        {posts.map((post) => (
+          <ThreadPostCard
             key={post.id}
-            id={`post-${post.id}`}
-            className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/5 text-xs font-semibold text-cyan-200">
-                  {post.author.avatar ? (
-                    <img
-                      src={
-                        getAvatarVariantUrl(post.author.avatar, 'preview') ??
-                        getAvatarVariantUrl(post.author.avatar, 'original') ??
-                        undefined
-                      }
-                      alt={post.author.username}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    post.author.username[0]?.toUpperCase() ?? '?'
-                  )}
-                </div>
-                <div>
-                  <Link
-                    className="text-sm text-cyan-200 transition hover:text-cyan-100"
-                    to={`/u/${post.author.username}`}
-                  >
-                    {post.author.username}
-                  </Link>
-                  {post.updatedAt !== post.createdAt ? (
-                    <p className="mt-1 text-xs text-white/35">
-                      edited {new Date(post.updatedAt).toLocaleString()}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {userId ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant={post.isSaved ? 'success' : 'ghost'}
-                      size="sm"
-                      disabled={toggleSavedPostMutation.isPending}
-                      title={post.isSaved ? 'Remove from saved posts' : 'Save this post'}
-                      onClick={() => {
-                        setActionError(null);
-                        setActionNotice(null);
-                        toggleSavedPostMutation.mutate({
-                          postId: post.id,
-                          nextSaved: !post.isSaved,
-                        });
-                      }}
-                    >
-                      <Bookmark className="h-4 w-4" />
-                      {post.isSaved ? 'Saved' : 'Save'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={!canWrite}
-                      title={canWrite ? 'Insert quote into reply' : 'You cannot reply right now'}
-                      onClick={() => {
-                        const quoteBlock = quotePostIntoMarkdown({
-                          authorUsername: post.author.username,
-                          content: post.content,
-                        });
-
-                        setFormError(null);
-                        setReplyQuoteIds((current) => {
-                          if (current.includes(post.id) || current.length >= 5) {
-                            return current;
-                          }
-
-                          return [...current, post.id];
-                        });
-                        setContent((current) => {
-                          const prefix = current.trim().length > 0 ? `${current.trimEnd()}\n\n` : '';
-                          return `${prefix}${quoteBlock}`;
-                        });
-
-                        requestAnimationFrame(() => {
-                          replyTextareaRef.current?.focus();
-                          replyTextareaRef.current?.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'center',
-                          });
-                        });
-                      }}
-                    >
-                      <Quote className="h-4 w-4" />
-                      Quote
-                    </Button>
-                  </>
-                ) : null}
-
-                {userId && !activeBan && post.authorId !== userId ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={reportPostMutation.isPending}
-                    onClick={() => {
-                      setActionError(null);
-                      setActionNotice(null);
-                      setReportPostId(post.id);
-                      setReportReason('');
-                      setReportReasonError(null);
-                    }}
-                  >
-                    Report
-                  </Button>
-                ) : null}
-
-                {isAdmin && post.authorId !== userId ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => navigate(`/moderation/users/${post.authorId}/ban`)}
-                  >
-                    Ban
-                  </Button>
-                ) : null}
-
-                {userId && !activeBan && (isAdmin || userId === post.authorId) ? (
-                  <AlertDialog
-                    open={deletePostId === post.id}
-                    onOpenChange={(open) => setDeletePostId(open ? post.id : null)}
-                  >
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        disabled={deletePostMutation.isPending}
-                        onClick={() => {
-                          setActionError(null);
-                          setActionNotice(null);
-                        }}
-                      >
-                        Delete
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete this post?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          The post will be soft-deleted and hidden from the regular thread view.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel asChild>
-                          <Button variant="secondary">Cancel</Button>
-                        </AlertDialogCancel>
-                        <AlertDialogAction asChild>
-                          <Button
-                            variant="destructive"
-                            disabled={deletePostMutation.isPending}
-                            onClick={() => {
-                              deletePostMutation.mutate(
-                                { postId: post.id },
-                                { onSuccess: () => setDeletePostId(null) },
-                              );
-                            }}
-                          >
-                            Delete post
-                          </Button>
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                ) : null}
-
-                {userId && !activeBan && userId === post.authorId && !threadLocked ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={updatePostMutation.isPending}
-                    onClick={() => {
-                      setEditError(null);
-                      setEditingPostId(post.id);
-                      requestAnimationFrame(() => {
-                        editTextareaRef.current?.focus();
-                      });
-                    }}
-                  >
-                    Edit
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-            {editingPostId === post.id ? (
-              <form
-                className="mt-3"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  setEditError(null);
-                  if (!editContent.trim()) {
-                    setEditError('Write something first.');
-                    return;
-                  }
-                  updatePostMutation.mutate({ postId: post.id, content: editContent.trim() });
-                }}
-              >
-                <MarkdownEditor
-                  value={editContent}
-                  onChange={setEditContent}
-                  disabled={updatePostMutation.isPending}
-                  textareaRef={editTextareaRef}
-                  minHeightClassName="min-h-28"
-                  onUploadImage={handleComposerImageUpload}
-                />
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs text-white/50">{editContent.trim().length}/10000</p>
-                    {editDraftMessage ? (
-                      <p className="mt-1 text-xs text-white/45">{editDraftMessage}</p>
-                    ) : null}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => {
-                        setEditingPostId(null);
-                        setEditError(null);
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                    <Button type="submit" disabled={updatePostMutation.isPending}>
-                      Save
-                    </Button>
-                  </div>
-                </div>
-                {editError ? <p className="mt-2 text-sm text-red-400">{editError}</p> : null}
-              </form>
-            ) : (
-              <>
-                <div className="mt-3">
-                  <MarkdownContent content={post.content} quotes={post.quotes} />
-                </div>
-                <PostReactions
-                  post={post}
-                  currentUserId={userId}
-                  isBanned={Boolean(activeBan)}
-                  isPending={toggleReactionMutation.isPending}
-                  onToggle={(nextReaction) => {
-                    setActionError(null);
-                    setActionNotice(null);
-                    toggleReactionMutation.mutate({ postId: post.id, nextReaction });
-                  }}
-                />
-              </>
-            )}
-          </article>
+            post={post}
+            currentUserId={userId}
+            isAdmin={Boolean(isAdmin)}
+            isBanned={Boolean(activeBan)}
+            canWrite={canWrite}
+            threadLocked={threadLocked}
+            isEditing={editingPostId === post.id}
+            editContent={editContent}
+            editError={editError}
+            editDraftMessage={editDraftMessage}
+            deleteDialogOpen={deletePostId === post.id}
+            isSavePending={toggleSavedPostMutation.isPending}
+            isReportPending={reportPostMutation.isPending}
+            isDeletePending={deletePostMutation.isPending}
+            isUpdatePending={updatePostMutation.isPending}
+            isReactionPending={toggleReactionMutation.isPending}
+            editTextareaRef={editTextareaRef}
+            onActionStart={clearActionFeedback}
+            onSaveToggle={(targetPost) => {
+              toggleSavedPostMutation.mutate({
+                postId: targetPost.id,
+                nextSaved: !targetPost.isSaved,
+              });
+            }}
+            onQuote={handleQuotePost}
+            onReport={(postId) => {
+              setReportPostId(postId);
+              setReportReason('');
+              setReportReasonError(null);
+            }}
+            onBanAuthor={(authorId) => navigate(`/moderation/users/${authorId}/ban`)}
+            onDeleteOpenChange={(open) => setDeletePostId(open ? post.id : null)}
+            onConfirmDelete={() => {
+              deletePostMutation.mutate(
+                { postId: post.id },
+                { onSuccess: () => setDeletePostId(null) },
+              );
+            }}
+            onEditStart={() => {
+              setEditError(null);
+              setEditingPostId(post.id);
+              requestAnimationFrame(() => {
+                editTextareaRef.current?.focus();
+              });
+            }}
+            onEditCancel={() => {
+              setEditingPostId(null);
+              setEditError(null);
+            }}
+            onEditContentChange={setEditContent}
+            onEditSubmit={(nextContent) => handleEditSubmit(post.id, nextContent)}
+            onToggleReaction={(nextReaction) => {
+              clearActionFeedback();
+              toggleReactionMutation.mutate({ postId: post.id, nextReaction });
+            }}
+            onUploadImage={handleComposerImageUpload}
+          />
         ))}
       </div>
 
@@ -883,134 +591,45 @@ export const ThreadPage = () => {
         />
       ) : null}
 
-      <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm text-white/70">Reply</p>
-            <p className="mt-1 text-xs text-white/45">
-              Markdown supported. Use quotes, emphasis, links, and code blocks.
-            </p>
-          </div>
-          {threadLocked ? (
-            <span className="text-xs text-amber-200/90">Thread is locked</span>
-          ) : null}
-        </div>
+      <ReplyComposer
+        isAuthenticated={Boolean(user)}
+        isBanned={Boolean(activeBan)}
+        banMessage={banMessage}
+        isThreadLocked={threadLocked}
+        canWrite={canWrite}
+        content={content}
+        draftMessage={replyDraftMessage}
+        formError={formError}
+        isPending={createPostMutation.isPending}
+        textareaRef={replyTextareaRef}
+        onContentChange={setContent}
+        onSubmit={handleReplySubmit}
+        onUploadImage={handleComposerImageUpload}
+      />
 
-        {!user ? (
-          <p className="mt-3 text-sm text-white/60">
-            <Link className="transition text-cyan-200 hover:text-cyan-100" to="/login">Sign in to reply.</Link>
-          </p>
-        ) : activeBan ? (
-          <p className="mt-3 text-sm text-red-300">{banMessage}</p>
-        ) : (
-          <form
-            className="mt-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setFormError(null);
-              if (!content.trim()) {
-                setFormError('Write something first.');
-                return;
-              }
-              if (!canWrite) return;
-              createPostMutation.mutate();
-            }}
-          >
-            <MarkdownEditor
-              value={content}
-              onChange={setContent}
-              placeholder="Write your reply..."
-              disabled={!canWrite || createPostMutation.isPending}
-              textareaRef={replyTextareaRef}
-              previewEmptyMessage="Nothing to preview yet. Start writing and your markdown will render here."
-              onUploadImage={handleComposerImageUpload}
-            />
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs text-white/50">{content.trim().length}/10000</p>
-                <p className="mt-1 text-xs text-white/45">{replyDraftMessage}</p>
-              </div>
-              <Button type="submit" disabled={!canWrite || createPostMutation.isPending}>
-                Post reply
-              </Button>
-            </div>
-            {formError ? <p className="mt-2 text-sm text-red-400">{formError}</p> : null}
-          </form>
-        )}
-      </div>
-
-      <Dialog
+      <ReportPostDialog
         open={Boolean(reportPostId)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setReportPostId(null);
-            setReportReason('');
-            setReportReasonError(null);
-          }
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Report post</DialogTitle>
-            <DialogDescription>
-              Leave enough detail for moderators to understand why this post should be reviewed.
-            </DialogDescription>
-          </DialogHeader>
+        reason={reportReason}
+        reasonError={reportReasonError}
+        isPending={reportPostMutation.isPending}
+        onOpenChange={handleReportDialogOpenChange}
+        onReasonChange={setReportReason}
+        onReasonErrorChange={setReportReasonError}
+        onSubmit={(reason) => {
+          if (!reportPostId) return;
 
-          <Textarea
-            className="mt-4 min-h-28 resize-y"
-            value={reportReason}
-            onChange={(event) => {
-              setReportReason(event.target.value);
-              if (reportReasonError) {
-                setReportReasonError(null);
-              }
-            }}
-            placeholder="Explain what is wrong with this post"
-          />
-          <p className="mt-2 text-xs text-white/45">{reportReason.trim().length}/1000</p>
-          {reportReasonError ? (
-            <p className="mt-2 text-sm text-red-400">{reportReasonError}</p>
-          ) : null}
-
-          <DialogFooter>
-            <Button
-              variant="secondary"
-              onClick={() => {
+          reportPostMutation.mutate(
+            { postId: reportPostId, reason },
+            {
+              onSuccess: () => {
                 setReportPostId(null);
                 setReportReason('');
                 setReportReasonError(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={reportPostMutation.isPending}
-              onClick={() => {
-                const trimmed = reportReason.trim();
-                if (trimmed.length < 10) {
-                  setReportReasonError('Please provide at least 10 characters.');
-                  return;
-                }
-                if (!reportPostId) return;
-
-                reportPostMutation.mutate(
-                  { postId: reportPostId, reason: trimmed },
-                  {
-                    onSuccess: () => {
-                      setReportPostId(null);
-                      setReportReason('');
-                      setReportReasonError(null);
-                    },
-                  },
-                );
-              }}
-            >
-              Send report
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+              },
+            },
+          );
+        }}
+      />
     </div>
   );
 };
